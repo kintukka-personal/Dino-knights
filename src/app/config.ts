@@ -1,5 +1,9 @@
 import type { CampaignRun, Challenge } from '../campaign/run';
 import type { BoonId, StandSetup } from '../data/boons';
+import type { Reward } from '../conquest/run';
+import type { ConquestBattle, PlaceId } from '../conquest/types';
+import type { RelicId } from '../data/relics';
+import type { RivalId } from '../data/rivals';
 import type { Realm } from '../data/defs';
 
 export type Difficulty = 'recruit' | 'warlord' | 'tyrant';
@@ -26,6 +30,10 @@ export interface GameConfig {
   startingResources: 'standard' | 'rich';
   /** Last Stand: which boons can turn up, and the twists of a weekly challenge */
   stand?: StandSetup;
+  /** the named warlord leading the first opponent */
+  rival?: RivalId;
+  /** the battle of a Conquest: where it is and what the player brings */
+  conquest?: ConquestBattle;
   /** what the player brings into a mission: upgrades, choices and challenge. Part of the config so replays repeat it. */
   campaign?: CampaignRun;
 }
@@ -70,6 +78,8 @@ export interface GameSummary {
   waves?: number;
   /** Last Stand: boons collected, in order */
   boons?: BoonId[];
+  /** Conquest: what is left of the company, and what the champion carries out of the battle */
+  conquest?: { army: string[]; relics: RelicId[] };
   /** the player's champion level at the end */
   championLevel?: number;
   /** 1 to 3 for a won mission */
@@ -87,6 +97,13 @@ export interface AppHooks {
   startWeekly(week: string): void;
   /** hand a weekly result to the phone's share sheet, or copy it */
   shareResult(s: GameSummary): void;
+  /** open the Conquest map, leaving any finished battle behind */
+  openConquest(): void;
+  startConquest(realm: Realm, lasting: boolean): void;
+  /** throw the current Conquest away */
+  endConquest(): void;
+  fightPlace(id: PlaceId): void;
+  takeReward(r: Reward): void;
   /** resume after pause */
   resume(): void;
   restart(): void;

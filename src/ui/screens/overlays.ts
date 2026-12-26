@@ -2,6 +2,7 @@ import { BOONS } from '../../data/boons';
 import { boonBadge } from '../kit/boons';
 import { REALMS } from '../../data/defs';
 import type { Realm } from '../../data/defs';
+import { MAX_DEFEATS } from '../../conquest/run';
 import { sideRealms, type GameSummary } from '../../app/config';
 import { bannerColors } from '../../sim/world';
 import { h, mmss } from '../kit/h';
@@ -71,7 +72,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
   const resumeBtn = Button({ label: 'Resume battle', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
   const items = [
     resumeBtn,
-    Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
+    Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', ctx.services.conquest.restartCosts ? `This counts as a defeat, and units you've lost stay dead. ${MAX_DEFEATS} defeats end the Conquest.` : 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
     Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => (ctx.hooks.saveNow() ? withClose('Quit this battle?', 'Your battle is saved. Choose Resume battle in the main menu to come back to it. You can only have one saved battle at a time.', 'Quit battle', () => ctx.hooks.quitToMenu()) : withClose('Quit this battle?', 'This battle isn\'t saved. You\'ll lose your progress.', 'Quit battle', () => ctx.hooks.quitToMenu())) }),
@@ -190,8 +191,11 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
     const weekly = survival ? extra.weekly : undefined;
     const nextId = extra.nextMission;
     const next = nextId ? Button({ label: 'Next mission', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startMission(nextId) }) : null;
-    const again = Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
-    primary = next ?? again;
+    const cq = extra.conquest;
+    const map = s.config.conquest && !extra.isReplay ? Button({ label: cq?.reward ? 'Choose a reward' : 'Return to map', icon: 'map', variant: win || cq?.lasting ? 'primary' : 'secondary', size: 'lg', onClick: () => ctx.hooks.openConquest() }) : null;
+    // A won place stays won, and with lasting losses a lost battle can't be taken back.
+    const again = map && (win || cq?.lasting) ? null : Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
+    primary = next ?? again ?? map;
     const easier = extra.easier ? Button({ label: 'Try on Easy', icon: 'shield', size: 'lg', onClick: () => ctx.hooks.restartEasier() }) : null;
     const tips = tipsFor(s.config.playerRealm, isTouch());
     // Advice about bases means nothing in a mission that never had one.
@@ -201,11 +205,12 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
       h(
         'div',
         { class: `dk-over__box dk-panel ${win || extra.record || (weekly && weekly.score >= weekly.best) || extra.medals?.length ? 'is-win' : 'is-loss'}` },
-        h('p', { class: 'dk-over__kicker' }, weekly ? 'Weekly challenge' : survival ? 'Last Stand' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
+        h('p', { class: 'dk-over__kicker' }, weekly ? 'Weekly challenge' : survival ? 'Last Stand' : s.config.conquest ? 'Conquest' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
         h('h2', { class: 'dk-over__outcome' }, weekly ? `${weekly.score.toLocaleString('en-US')} points` : survival ? (extra.record ? 'New record' : `Reached wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
         s.stars ? starRow(s.stars, 'dk-over__stars') : null,
         h('p', { class: 'dk-over__reason' }, reasonLine(s)),
         h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20)), s.championLevel ? Badge(`Champion level ${s.championLevel}`, 'brass', 'crown') : null),
+        cq?.lasting ? h('p', { class: 'dk-over__tip' }, `${cq.lost === 0 ? 'Your whole army survived.' : `${cq.lost} ${cq.lost === 1 ? 'unit' : 'units'} from your army died.`}${win ? '' : cq.status === 'lost' ? ' That was your last defeat.' : ` ${cq.defeatsLeft} more ${cq.defeatsLeft === 1 ? 'defeat ends' : 'defeats end'} the Conquest.`}`) : null,
         weekly ? h('p', { class: 'dk-over__tip' }, weekly.score >= weekly.best ? 'That\'s your best score this week.' : `Your best this week: ${weekly.best.toLocaleString('en-US')} points.`) : null,
         extra.medals?.length ? h('p', { class: 'dk-over__medals' }, `${extra.medals.join(' and ')} ${extra.medals.length === 1 ? 'medal' : 'medals'} won.`, ...(extra.unlocked?.length ? [` New ${extra.unlocked.length === 1 ? 'boon' : 'boons'}: ${extra.unlocked.map((b) => BOONS[b].name).join(', ')}.`] : [])) : null,
         s.boons?.length ? h('ul', { class: 'dk-over__boons', 'aria-label': 'Boons you chose' }, ...s.boons.map((b) => h('li', null, boonBadge(b), BOONS[b].name))) : null,
@@ -217,6 +222,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
           weekly ? Button({ label: 'Share result', icon: 'copy', onClick: () => ctx.hooks.shareResult(s) }) : null,
           Button({ label: 'Watch replay', icon: 'film', onClick: () => ctx.hooks.watchReplay() }),
           again,
+          map,
           easier,
           next,
           Button({ label: 'Main menu', icon: 'house', onClick: () => ctx.hooks.quitToMenu() }),

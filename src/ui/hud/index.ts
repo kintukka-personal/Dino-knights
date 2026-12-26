@@ -14,6 +14,7 @@ import type { Component, HudCtx } from './component';
 import { makeSfx } from './dom';
 import { createMinimap } from './minimap';
 import { createObjectives } from './objectives';
+import { createRelics } from './relics';
 import { createSelection } from './selection';
 import { createTopbar } from './topbar';
 import { createTouchbar } from './touchbar';
@@ -48,13 +49,14 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
   const banner = createBanner(ctx);
 
   const champion = createChampion(ctx);
+  const relics = createRelics(ctx);
   const siege = createSiege(ctx);
   const chatter = createChatter(ctx);
   const target = createTarget(ctx);
   const decree = createDecree(ctx);
 
-  const parts: Component[] = [top, ctl, objectives, siege, chatter, banner, alerts, minimap, selection, card, champion, touchbar, target, decree];
-  const tools = h('div', { class: 'hud-tools' }, champion.el, touchbar.el, target.el);
+  const parts: Component[] = [top, ctl, objectives, siege, chatter, banner, alerts, minimap, selection, card, champion, relics, touchbar, target, decree];
+  const tools = h('div', { class: 'hud-tools' }, champion.el, relics.el, touchbar.el, target.el);
   const bottom = h('div', { class: 'hud-bottom' }, tools, minimap.el, selection.el, card.el);
   banner.el.prepend(siege.el, chatter.el);
   wrap.classList.toggle('is-landless', game.world.players[game.localPlayer]?.landless === true);

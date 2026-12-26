@@ -23,6 +23,11 @@ const hooks: AppHooks = {
   resumeSaved: () => note('resumeSaved'),
   saveNow: () => true,
   startMission: (id) => note(`startMission ${id}`),
+  openConquest: () => note('openConquest'),
+  startConquest: (r, lasting) => note(`startConquest ${r} ${lasting}`),
+  endConquest: () => note('endConquest'),
+  fightPlace: (id) => note(`fightPlace ${id}`),
+  takeReward: (r) => note(`takeReward ${r.id}`),
   resume: () => note('resume'),
   restart: () => {
     note('restart');
@@ -74,6 +79,7 @@ const services: ShellServices = {
     challenge: 'normal', challenges: [{ id: 'easy', label: 'Easy', desc: 'Smaller forces.' }, { id: 'normal', label: 'Normal', desc: 'As written.' }, { id: 'hard', label: 'Hard', desc: 'Larger forces.' }],
     stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, track: 'Supplies', owned: true }, { id: 'b', name: 'Battle-hardened', desc: 'Champion starts at level 2.', cost: 4, track: 'Champion', owned: false }],
   },
+  conquest: { run: null, wins: { crown: 1 }, hardWins: 0, saved: null, restartCosts: false },
   progress: { next: 'm2', bestWave: 7, stands: { crown: 7 }, medals: 1, weekly: { week: '2026-W52', realm: 'horde', twists: ['risen', 'twofronts'], daysLeft: 3, best: { score: 1240, waves: 11 } }, won: 1, quickDifficulty: 'warlord' },
 };
 

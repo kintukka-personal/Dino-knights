@@ -1,3 +1,5 @@
+import { RELIC } from '../data/relics';
+import { hasRelic } from './relicstate';
 import { BASE_TIERS, MAX_POP, REALMS, UNITS, type UnitDef } from '../data/defs';
 import { MT, TICK_RATE, toMT } from './core';
 import { BOON, TWIST } from '../data/boons';
@@ -160,7 +162,7 @@ export function harvestRate(world: World, base: Entity): number {
   const p = player(world, base.owner);
   const tier = BASE_TIERS[base.tier - 1];
   if (!tier) return 0;
-  return Math.max(1, Math.round(tier.income * REALMS[p.realm].harvestMult * p.incomeMult * (hasDecree(world, p.id, 'harvest') ? 1.25 : 1) * (hasTwist(world, 'bounty') ? TWIST.gather : 1)));
+  return Math.max(1, Math.round(tier.income * REALMS[p.realm].harvestMult * p.incomeMult * (hasDecree(world, p.id, 'harvest') ? 1.25 : 1) * (hasTwist(world, 'bounty') ? TWIST.gather : 1) * (hasRelic(world, p.id, 'plow') ? 1 + RELIC.plow : 1)));
 }
 
 /** Resources per second the player is gathering right now. */

@@ -10,7 +10,7 @@ import { kbd } from './dom';
 import { hudIcon, type HudIconName } from './icons';
 import { tierName } from './logic';
 
-const ICON: Record<DecreeId, HudIconName | IconName> = {
+export const DECREE_ICON: Record<DecreeId, HudIconName | IconName> = {
   sharp: 'sword', hides: 'shield', swift: 'speed', harvest: 'feed', muster: 'hourglass', thrift: 'coins',
   walls: 'bricks', mending: 'heart', warcry: 'roar', spoils: 'skull', windfall: 'iron', levy: 'people',
 };
@@ -62,7 +62,7 @@ export function createDecree({ game, sfx }: HudCtx): DecreeComponent {
     if (p?.offer && !answered.has(tier)) {
       return {
         key: tier, title: 'Choose a decree', sub: `You reached your first ${tierName(p.decreeTier)}. Choose one bonus for this battle.`,
-        cards: p.offer.map((id) => ({ id, svg: hudIcon(ICON[id]), kind: DECREES[id].kind, name: DECREES[id].name, desc: DECREES[id].desc, cmd: { type: 'decree', player, id } })),
+        cards: p.offer.map((id) => ({ id, svg: hudIcon(DECREE_ICON[id]), kind: DECREES[id].kind, name: DECREES[id].name, desc: DECREES[id].desc, cmd: { type: 'decree', player, id } })),
       };
     }
     const s = game.world.stand;

@@ -86,6 +86,15 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   - **Weekly challenge.** The ISO week (UTC) picks the realm, the map seed and the twists. The boon pool is always the full one, so
     everyone plays the same battle. The score is 100 a wave and 5 a kill. There is no server: players share the text themselves.
   - Boons and twists sit in `GameConfig.stand` and `world.stand`, and choosing one is a command, so replays and saves repeat them.
+- **Conquest** (`src/conquest`). Ten places on a map joined by roads, each a short battle: assault, hold or hunt. Winning opens the
+  places next to it and offers a reward (relic, decree or troops). Blackspire is the last battle, against Overlord Mordane.
+  - The champion starts one level higher for every two wins. Relics, decrees and the army carry over.
+  - **Lasting losses.** Off by default. Units in the army that die are gone for the rest of the Conquest, and three defeats end it.
+    Restarting a battle counts as a defeat. With it off, a place can be tried any number of times.
+  - A hunt has three camps, ten minutes and one relic. Assaults and holds have no camps, so relics arrive one at a time.
+  - The run is saved in the browser (`dino-knights.conquest.v1`).
+- **Warlords** (`src/data/rivals.ts`). Six captains and Mordane. Each has a realm, an army they favour, a way of fighting and lines to
+  say. They hold the places in a Conquest, and a custom battle can use any of them.
 - **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
 - **Resume battle.** One saved battle, kept in the browser. See Saves below.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
@@ -122,6 +131,8 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   | The Horde | Rampage: the champion heals and fights faster | Battle cry: allies attack and move faster | Roar: freezes enemies |
   | The Marsh Lords | Mire: damages and slows enemies | Healing rain: heals 40% | Mist: hides allies, even while they fight |
 
+- **Relics** (`src/data/relics.ts`, `src/sim/relics.ts`). Twelve. A cleared mercenary camp drops one, any unit picks it up by walking
+  over it, and the champion carries up to three. Picking up and dropping happen in the sim, so replays and saves repeat them.
 - **Decrees** (`src/data/decrees.ts`, `src/sim/decrees.ts`). Three choices at each new tier. The sim draws the offer from its
   own RNG and the choice is a command, so replays hold. The computer player chooses too.
 - **Veterans and recovery.** Two, five and nine kills give ranks. Units out of combat heal beside a planted base.
@@ -143,8 +154,6 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 1. **Done: control and variety.** Save and resume, queued orders, hold position, champion powers by realm.
 2. **Done: Last Stand with builds.** 22 boons, medals, permanent unlocks and a weekly challenge.
-3. **Next: Conquest, rival warlords and champion relics.** Conquest is a map of eight to ten short battles where the player
-   picks the route and the rewards, with lasting losses as a hard option. Six named rivals each fight in their own style. Mercenary
-   camps drop relics, and a champion carries up to three.
+3. **Done: Conquest, warlords and champion relics.**
 
 Later, because they need a server: online battles and a worldwide leaderboard.

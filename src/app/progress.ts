@@ -29,13 +29,16 @@ export interface Progress {
   lost: number;
   /** wins in a row; a loss resets it */
   streak: number;
+  /** Conquests won as each realm, and how many of them with lasting losses */
+  conquests: Partial<Record<Realm, number>>;
+  hardConquests: number;
   /** campaign: how hard, what was bought, what was decided */
   challenge: Challenge;
   perks: string[];
   choices: Record<string, string>;
 }
 
-export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, stands: {}, weekly: null, won: 0, lost: 0, streak: 0, challenge: 'normal', perks: [], choices: {} });
+export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, stands: {}, weekly: null, won: 0, lost: 0, streak: 0, conquests: {}, hardConquests: 0, challenge: 'normal', perks: [], choices: {} });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -56,6 +59,9 @@ export function sanitizeProgress(raw: unknown): Progress {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const stars: Record<string, number> = {};
   if (typeof r.stars === 'object' && r.stars !== null) for (const [k, v] of Object.entries(r.stars)) stars[k] = Math.min(3, count(v));
+  const taken = (typeof r.conquests === 'object' && r.conquests !== null ? r.conquests : {}) as Record<string, unknown>;
+  const conquests: Progress['conquests'] = {};
+  for (const realm of ['crown', 'horde', 'marsh'] as const) if (count(taken[realm]) > 0) conquests[realm] = count(taken[realm]);
   const best = (typeof r.stands === 'object' && r.stands !== null ? r.stands : {}) as Record<string, unknown>;
   const stands: Progress['stands'] = {};
   for (const realm of ['crown', 'horde', 'marsh'] as const) if (count(best[realm]) > 0) stands[realm] = count(best[realm]);
@@ -72,6 +78,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     challenge: CHALLENGES.find((c) => c.id === r.challenge)?.id ?? 'normal',
     choices, perks: affordable(names, sumStars(stars)),
     completed: Array.isArray(r.completed) ? r.completed.filter((x): x is string => typeof x === 'string') : [],
+    conquests, hardConquests: count(r.hardConquests),
     stars, stands, weekly, bestWave: count(r.bestWave), won: count(r.won), lost: count(r.lost), streak: count(r.streak),
   };
 }
@@ -95,6 +102,8 @@ export function saveProgress(p: Progress): void {
 /** Progress after a finished game. Never lowers a record. */
 export function recordGame(p: Progress, s: GameSummary): Progress {
   const next: Progress = { ...p, completed: [...p.completed], stars: { ...p.stars } };
+  // A Conquest keeps its own record, in conquest/run.ts.
+  if (s.config.conquest) return p;
   const won = s.outcome === 'victory';
   const id = s.config.missionId;
   if (s.config.mode === 'mission' && id) {
@@ -117,6 +126,8 @@ export function recordGame(p: Progress, s: GameSummary): Progress {
   }
   return next;
 }
+
+export const recordConquest = (p: Progress, realm: Realm, lasting: boolean): Progress => ({ ...p, conquests: { ...p.conquests, [realm]: (p.conquests[realm] ?? 0) + 1 }, hardConquests: p.hardConquests + (lasting ? 1 : 0) });
 
 export const medalCount = (p: Progress): number => medalTotal(p.stands);
 

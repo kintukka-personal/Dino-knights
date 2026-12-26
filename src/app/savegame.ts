@@ -2,7 +2,7 @@
 // Loading one plays those orders back as fast as the machine can, so nothing about the battle has to be guessed.
 import type { Game, LoggedCommand } from '../game';
 import { hashWorld } from '../sim/world';
-import { missionById } from '../campaign/missions';
+import { missionFor } from '../conquest/battle';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 
 const KEY = 'dino-knights.battle.v1';
@@ -41,7 +41,7 @@ export function parseSave(text: string | null): SavedBattle | null {
     if (!Number.isInteger(r.tick) || (r.tick as number) < 0 || !Number.isInteger(r.hash)) return null;
     if (!r.log.every((l) => isObject(l) && Number.isInteger(l.tick) && isObject(l.cmd))) return null;
     const config = { ...DEFAULT_CONFIG, ...(r.config as Partial<GameConfig>) };
-    if (config.mode === 'mission' && !missionById(config.missionId ?? '')) return null;
+    if (config.mode === 'mission' && !missionFor(config)) return null;
     return { ...(r as unknown as SavedBattle), config, groups: Array.isArray(r.groups) ? (r.groups as SavedBattle['groups']) : [], view: isObject(r.view) ? (r.view as unknown as SavedBattle['view']) : null };
   } catch {
     return null;

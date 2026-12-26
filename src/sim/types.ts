@@ -2,6 +2,8 @@
 import type { BoonId, TwistId } from '../data/boons';
 import type { PlayerStats } from '../app/config';
 import type { PowerId } from '../data/champions';
+import type { RelicId } from '../data/relics';
+import type { RivalId } from '../data/rivals';
 import type { DecreeId } from '../data/decrees';
 import type { DamageType, Realm } from '../data/defs';
 import type { Rng } from './core';
@@ -142,6 +144,18 @@ export interface SiegeState {
   total: number;
   /** multiplies every wave's budget */
   strength: number;
+  /** a unit this enemy sends more of than usual */
+  favor?: string;
+}
+
+/** A relic lying on the ground. Milli-tiles. */
+export interface GroundRelic {
+  relic: RelicId;
+  x: number;
+  y: number;
+  /** the side that dropped it, or -1. It can't pick it up again before `restUntil`. */
+  by: number;
+  restUntil: number;
 }
 
 /** Last Stand: what the defender has collected, and the rules of this run. */
@@ -181,6 +195,10 @@ export interface Player {
   decrees: DecreeId[];
   /** three decrees waiting for a choice */
   offer: DecreeId[] | null;
+  /** carried by the champion, in the order they were found */
+  relics: RelicId[];
+  /** the named warlord leading this side, if any */
+  rival: RivalId | null;
   /** highest base tier already rewarded with an offer */
   decreeTier: number;
   /** fights without a base: missions decide when this side has lost, not its Siege Corps count */
@@ -221,6 +239,7 @@ export interface World {
   pending: Pending[];
   /** player id of the neutral warbands, or -1 */
   neutral: number;
+  relics: GroundRelic[];
   siege: SiegeState | null;
   stand: StandState | null;
   /** numbers a mission script keeps between ticks: meters, timers, triggers already fired */
@@ -250,6 +269,7 @@ export type Command =
   | { type: 'power'; player: number; power: PowerId }
   | { type: 'decree'; player: number; id: DecreeId }
   | { type: 'boon'; player: number; id: BoonId }
+  | { type: 'dropRelic'; player: number; id: RelicId }
   | { type: 'resign'; player: number };
 
 export interface CommandResult {

@@ -354,6 +354,16 @@ export class Fx {
         if (e.owner !== this.localPlayer) return;
         this.floatText(e.x, e.y, `+${e.feed + e.iron}`, COL.gold, `b${Math.round(e.x)},${Math.round(e.y)}`);
         break;
+      case 'relicDrop':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.ring(e.x, e.y, 170, 0.8, COL.gold, 0.85);
+        this.rise(e.x, e.y, 14, COL.gold, 70);
+        break;
+      case 'relicTaken':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.flash(e.x, e.y, 200, COL.gold, 0.6);
+        this.rise(e.x, e.y, 18, COL.gold, 80);
+        break;
       case 'nodeDepleted':
         this.dust(e.x + 0.5, e.y + 0.5, 10, 70, 44, COL.dust);
         break;

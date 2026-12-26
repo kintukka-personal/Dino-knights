@@ -5,6 +5,7 @@
 
 import type { PowerId } from '../data/champions';
 import type { DecreeId } from '../data/decrees';
+import type { RelicId } from '../data/relics';
 import type { BoonId } from '../data/boons';
 
 export type SimEvent =
@@ -36,6 +37,11 @@ export type SimEvent =
   | { type: 'decree'; owner: number; decree: DecreeId }
   | { type: 'boonOffer'; owner: number }
   | { type: 'boon'; owner: number; boon: BoonId }
+  /** left on the ground by a camp (owner -1) or a champion */
+  | { type: 'relicDrop'; relic: RelicId; owner: number; x: number; y: number }
+  | { type: 'relicTaken'; relic: RelicId; owner: number; x: number; y: number }
+  /** a unit reached a relic its champion has no room for */
+  | { type: 'relicFull'; relic: RelicId; owner: number }
   /** a fallen enemy got up again */
   | { type: 'risen'; id: number; owner: number; x: number; y: number }
   | { type: 'wave'; wave: number; boss: boolean; x: number; y: number }

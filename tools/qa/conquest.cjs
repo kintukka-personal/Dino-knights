@@ -1,0 +1,198 @@
+// Conquest: start a run, read the map, fight, take a reward, lose, resume, and see the end. Also relics in the HUD and a named warlord in a custom battle.
+// Usage: node tools/qa/conquest.cjs [url]
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const URL_ = (process.argv[2] || 'http://localhost:5173/').replace(/\/?$/, '/');
+const OUT = process.env.QA_OUT || '/tmp/dino-qa';
+fs.mkdirSync(OUT, { recursive: true });
+const KEY = 'dino-knights.conquest.v1';
+
+async function run(browser, name, options) {
+  const press = (loc) => (options.hasTouch ? loc.tap() : loc.click());
+  const ctx = await browser.newContext(options);
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${name}: ${m.text().slice(0, 160)}`); });
+  page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+  const step = async (n, f) => { try { await f(); console.log('OK  ', name, n); } catch (e) { console.log('FAIL', name, n, '-', e.message.split('\n')[0]); problems.push(`${name}: ${n}`); await shot(`fail-${n.replace(/\W+/g, '-').slice(0, 30)}`).catch(() => {}); } };
+  const ok = (v, m) => { if (!v) throw new Error(m); };
+  const shot = (n) => page.screenshot({ path: `${OUT}/conquest-${name}-${n}.png` });
+  const stored = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  const inGame = () => page.waitForFunction(() => window.__dk && window.__dk.game && window.__dk.game.config.conquest && !window.__dk.game.world.over, null, { timeout: 60000 });
+  const wide = () => page.evaluate(() => { const m = document.querySelector('.dk-conquest .dk-screen__main'); return m.scrollWidth - m.clientWidth; });
+  const title = async () => { await page.goto(URL_, { waitUntil: 'load' }); await page.locator('.dk-title.is-active').waitFor(); await page.waitForTimeout(500); };
+  const open = async () => { await title(); await press(page.getByRole('button', { name: /^conquest/i }).first()); await page.locator('.dk-conquest.is-active').waitFor(); await page.waitForTimeout(600); };
+  /** End the battle at once: every enemy, wave and camp is gone. */
+  const win = () => page.evaluate(() => { const g = window.__dk.game; const w = g.world; for (const e of [...w.entities.values()]) if (e.owner !== 0) w.entities.delete(e.id); if (w.siege) { w.siege.wave = w.siege.cleared = w.siege.total; } });
+  const over = async () => { await page.locator('.dk-over.is-on').waitFor({ timeout: 20000 }); await page.waitForTimeout(1300); };
+
+  await step('the title fits on the screen and leads to Conquest', async () => {
+    await title();
+    await shot('title');
+    const cut = await page.evaluate(() => { const b = [...document.querySelectorAll('.dk-title button')].map((x) => x.getBoundingClientRect()); const s = document.querySelector('.dk-title'); return b.some((r) => r.bottom > innerHeight) && s.scrollHeight <= s.clientHeight + 1 && ![...s.querySelectorAll('*')].some((x) => /auto|scroll/.test(getComputedStyle(x).overflowY)) && !/auto|scroll/.test(getComputedStyle(s).overflowY); });
+    ok(!cut, 'menu items are cut off');
+    await open();
+    ok((await page.locator('.dk-cq__realm').count()) === 3, 'realms');
+    ok((await wide()) <= 1, 'scrolls sideways');
+    await shot('new');
+  });
+  await step('a new run shows the map, and locked places say why', async () => {
+    await press(page.locator('.dk-cq__realm[data-realm="horde"]'));
+    await press(page.getByRole('button', { name: 'Start Conquest' }));
+    await page.locator('.dk-cq__place').first().waitFor();
+    await page.waitForTimeout(500);
+    ok((await page.locator('.dk-cq__place').count()) === 10, 'places');
+    ok((await page.locator('.dk-cq__place.is-open').count()) === 2, 'open places');
+    ok((await wide()) <= 1, 'scrolls sideways');
+    const bad = await page.evaluate(() => { const f = document.querySelector('.dk-cq__map').getBoundingClientRect(); const r = [...document.querySelectorAll('.dk-cq__place')].map((e) => ({ id: e.dataset.place, r: e.getBoundingClientRect() })); const out = r.filter((q) => q.r.left < f.left - 1 || q.r.right > f.right + 1 || q.r.top < f.top || q.r.bottom > f.bottom).map((q) => `${q.id} leaves the map`); r.forEach((a, i) => r.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id} covers ${b.id}`); })); return out; });
+    ok(bad.length === 0, bad.join(', '));
+    await shot('map');
+    await press(page.locator('[data-place="blackspire"]'));
+    ok(/Win a place next to it first/.test(await page.locator('.dk-cq__side').innerText()), 'lock text');
+    await page.locator('.dk-cq__side').scrollIntoViewIfNeeded();
+    await shot('boss');
+  });
+  await step('a battle starts with the company, and a win pays a reward', async () => {
+    await press(page.locator('[data-place="redmill"]'));
+    await press(page.getByRole('button', { name: 'Fight for Redmill' }));
+    await inGame();
+    await page.locator('.hud-say:not([hidden])').waitFor({ timeout: 40000 });
+    await page.waitForTimeout(400);
+    await shot('taunt');
+    await win();
+    await over();
+    await shot('won');
+    await press(page.getByRole('button', { name: 'Choose a reward' }));
+    await page.locator('.dk-cq__reward').first().waitFor();
+    await page.waitForTimeout(600);
+    ok((await page.locator('.dk-cq__reward').count()) === 3, 'rewards');
+    ok((await wide()) <= 1, 'scrolls sideways');
+    await shot('reward');
+    await press(page.locator('.dk-cq__reward').first());
+    await page.locator('.dk-cq__map').waitFor();
+    const r = await stored();
+    ok(r.won.join() === 'redmill' && !r.pending, JSON.stringify(r));
+    await page.waitForTimeout(300);
+    await shot('map2');
+  });
+  await step('relics show next to the champion and can be dropped', async () => {
+    await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.relics = ['horn', 'scale', 'plow']; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
+    await open();
+    await press(page.locator('[data-place="quarry"]'));
+    await press(page.getByRole('button', { name: 'Fight for Old Quarry' }));
+    await inGame();
+    await page.waitForTimeout(1500);
+    ok((await page.locator('.hud-relic').count()) === 3, 'relic buttons');
+    const clash = await page.evaluate(() => { const a = document.querySelector('.hud-relics').getBoundingClientRect(); return a.left < 0 || a.right > innerWidth || a.bottom > innerHeight || [...document.querySelectorAll('.hud-hero, .hud-mm, .hud-selcol, .hud-cardcol, .hud-obj, .hud-ctl, .hud-tbtn')].some((n) => { const b = n.getBoundingClientRect(); return b.width && b.height && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 && !n.contains(document.querySelector('.hud-relics')); }); });
+    ok(!clash, 'the relics cover something');
+    await shot('relics');
+    // The second press has three seconds to land. A tap can take longer than that on a machine with no graphics card, so it's made from inside the page.
+    const again = page.evaluate(() => new Promise((done, fail) => {
+      const end = performance.now() + 15000;
+      const look = () => { const b = document.querySelector('.hud-relic.is-armed'); if (b) { b.click(); done(true); } else if (performance.now() > end) fail(new Error('never armed')); else requestAnimationFrame(look); };
+      look();
+    }));
+    await Promise.all([press(page.locator('.hud-relic').first()), again]);
+    await page.waitForFunction(() => window.__dk.game.world.relics.length === 1 && window.__dk.game.world.players[0].relics.length === 2, null, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    await shot('dropped');
+  });
+  await step('an unfinished battle can be resumed from the map', async () => {
+    ok(await page.evaluate(() => window.__dkHooks.saveNow()), 'not saved');
+    const tick = await page.evaluate(() => JSON.parse(localStorage.getItem('dino-knights.battle.v1')).tick);
+    await open();
+    await press(page.locator('.dk-cq__side').getByRole('button', { name: 'Resume battle' }));
+    await inGame();
+    ok((await page.evaluate(() => window.__dk.game.world.tick)) >= tick, 'started over');
+    ok((await page.evaluate(() => window.__dk.game.world.players[0].relics.length)) === 2, 'relics changed');
+  });
+  await step('losing offers another try, and the map keeps its places', async () => {
+    await page.evaluate(() => { const g = window.__dk.game; g.paused = false; g.issue({ type: 'resign', player: 0 }); });
+    await over();
+    ok((await page.getByRole('button', { name: 'Try again' }).count()) === 1, 'no retry');
+    await shot('lost');
+    await press(page.getByRole('button', { name: 'Return to map' }));
+    await page.locator('.dk-cq__map').waitFor();
+    const r = await stored();
+    ok(r.defeats === 1 && r.won.length === 1 && r.relics.length === 3, JSON.stringify(r));
+  });
+  await step('with lasting losses a restart costs a defeat', async () => {
+    await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.lasting = true; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
+    await open();
+    await press(page.locator('[data-place="quarry"]'));
+    await press(page.getByRole('button', { name: 'Fight for Old Quarry' }));
+    await inGame();
+    await page.evaluate(() => { const w = window.__dk.game.world; const e = [...w.entities.values()].find((x) => x.owner === 0 && x.defId === 'royal_guard'); w.entities.delete(e.id); });
+    await page.waitForTimeout(600);
+    // The first Escape clears the selection.
+    await page.evaluate(() => window.__dk.game.selected.clear());
+    await page.keyboard.press('Escape');
+    await page.locator('.dk-pause.is-on').waitFor();
+    await press(page.locator('.dk-pause').getByRole('button', { name: 'Restart battle' }));
+    ok(/counts as a defeat/.test(await page.locator('.dk-modal').innerText()), 'dialog');
+    await shot('restart');
+    const had = (await stored()).army.length;
+    // Loading takes a moment, and until it's done the page still holds the old battle.
+    await page.evaluate(() => { window.__dk.old = true; });
+    await press(page.locator('.dk-modal').getByRole('button', { name: 'Restart battle' }));
+    await page.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k)).defeats === n, [KEY, 2]);
+    await page.waitForFunction(() => window.__dk && !window.__dk.old, null, { timeout: 60000 });
+    await inGame();
+    ok((await stored()).army.length === had - 1, 'the dead came back');
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.__dk.game.issue({ type: 'resign', player: 0 }));
+    await over();
+    ok((await page.getByRole('button', { name: 'Try again' }).count()) === 0, 'a lost battle can be retried');
+    await shot('last');
+    await press(page.getByRole('button', { name: 'Return to map' }));
+    await page.locator('.dk-cq__end').waitFor();
+    await page.waitForTimeout(500);
+    await shot('end');
+  });
+  await step('beating Mordane wins the Conquest', async () => {
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'marsh', lasting: false, won: ['redmill', 'gallow', 'stonebridge', 'caves', 'saltmarket'], army: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider', 'flanker', 'flanker', 'powderback', 'powderback'], decrees: ['sharp', 'hides'], relics: ['horn', 'bell', 'sword'], purse: { feed: 200, iron: 150 }, defeats: 1, pending: null, status: 'active' })), KEY);
+    await open();
+    await shot('late');
+    await press(page.locator('[data-place="blackspire"]'));
+    await press(page.getByRole('button', { name: 'Fight for Blackspire' }));
+    await inGame();
+    ok((await page.evaluate(() => window.__dk.game.world.players[1].relics.length)) === 3, 'boss relics');
+    await page.waitForTimeout(800);
+    await win();
+    await over();
+    await press(page.getByRole('button', { name: 'Return to map' }));
+    await page.locator('.dk-cq__end.is-won').waitFor();
+    await page.waitForTimeout(500);
+    await shot('victory');
+    ok((await page.evaluate(() => JSON.parse(localStorage.getItem('dino-knights.campaign.v1')).conquests.marsh)) === 1, 'not recorded');
+    await press(page.getByRole('button', { name: 'New Conquest' }));
+    await page.locator('.dk-cq__realm').first().waitFor();
+  });
+  await step('a custom battle can have a named warlord', async () => {
+    await title();
+    await press(page.getByRole('button', { name: /^custom battle/i }).first());
+    await page.locator('.dk-rivalpick select').selectOption('skye');
+    await page.waitForTimeout(500);
+    ok(/Captain Skye/.test(await page.locator('.dk-summary').innerText()), 'summary');
+    await page.locator('.dk-rivalpick').scrollIntoViewIfNeeded();
+    await shot('custom');
+    await press(page.getByRole('button', { name: 'Start battle' }));
+    await page.waitForFunction(() => window.__dk && window.__dk.game && window.__dk.game.world.players[1].rival === 'skye', null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__dk.game.said.length > 0, null, { timeout: 15000 });
+  });
+  await ctx.close();
+  return problems;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const all = await Promise.all([
+    run(browser, 'desktop', { viewport: { width: 1440, height: 900 } }),
+    run(browser, 'phone', { ...devices['iPhone 13'] }),
+    run(browser, 'landscape', { ...devices['iPhone 13 landscape'] }),
+  ]);
+  await browser.close();
+  const problems = all.flat();
+  console.log(problems.length ? `\n${problems.length} problem(s):\n${problems.join('\n')}` : '\nNo problems.');
+  process.exit(problems.length ? 1 : 0);
+})();

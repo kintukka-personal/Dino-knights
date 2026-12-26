@@ -590,3 +590,14 @@
 @media (max-height: 500px) {
   .hud-banner:has(.hud-say:not([hidden])) { left: auto; right: var(--gap); transform: none; align-items: flex-end; }
 }
+
+/* ---------- relics ---------- */
+.hud-relics { --cut: 6px; display: flex; gap: 5px; padding: 6px; }
+.hud-relics[hidden] { display: none; }
+.hud-relic { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 8px; cursor: pointer; overflow: hidden; }
+.hud-relic .dk-boon { width: 42px; height: 42px; }
+.hud-relic .dk-boon .dk-icon { width: 22px; height: 22px; }
+.hud-relic:hover .dk-boon { filter: brightness(1.25); }
+.hud-relic__drop { position: absolute; inset: 1px; display: none; place-items: center; border-radius: 8px; background: #000000c4; color: #f0937f; }
+.hud .hud-relic__drop { font: 600 12px/1 var(--font-display); }
+.hud-relic.is-armed .hud-relic__drop { display: grid; }

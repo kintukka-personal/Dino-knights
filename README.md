@@ -16,10 +16,10 @@ npm run dev        # http://localhost:5173
 ```
 
 Menu: **Start campaign** (later **Continue campaign**) opens the next mission, and the first one teaches the basics.
-**Quick battle** starts a battle against one enemy on a new map. **Last Stand** is endless waves, with boons to choose, medals to win
+**Conquest** is a set of short battles on a route you choose, with rewards you keep. **Quick battle** starts a battle against one enemy on a new map. **Last Stand** is endless waves, with boons to choose, medals to win
 and a weekly challenge. **Campaign** is twelve missions in four
 chapters, with story scenes between them, four decisions, three difficulties and a war chest where stars buy upgrades.
-**Custom battle** sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
+**Custom battle** sets realms, an enemy warlord, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
 
 Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a battle directly.
 `?quick=1&survival=1&realm=crown` starts a Last Stand. Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
@@ -79,6 +79,15 @@ more damage. Beating 5, 10, 15 and 20 waves earns a medal for the realm you play
 **Weekly challenge.** A Last Stand with the same realm, map and twists for everyone, and every boon unlocked. It changes on
 Monday at midnight UTC. A wave is worth 100 points and a kill 5. **Share result** copies your score. It earns no medals.
 
+**Conquest.** Ten places on a map, joined by roads. Winning one opens the places next to it and lets you choose a relic, a decree or
+new troops, which you keep until the end. Win at Blackspire to finish. With **Lasting losses** on, units in your army that die
+stay dead, and three defeats end the Conquest.
+
+**Warlords.** Six enemy captains each fight in one way: Bram shells you, Ysolde charges, Skarn rushes, Gall raids, Mirelle steals
+bases and Skye attacks from the air. Overlord Mordane is the last battle of a Conquest. You can also choose any of them in a custom battle.
+
+**Relics.** A cleared mercenary camp drops one of twelve. Walk any unit over it and your champion carries it, up to three at once.
+
 **Veterans and healing.** Units rank up after two, five and nine kills. They heal near a base when they are out of combat.
 
 **The map.** Seeded lakes, cliffs, resource clusters and mercenary camps that guard some of the feed and iron and
@@ -111,6 +120,7 @@ select your army, queue orders, draw a box and clear the selection. Hold any but
 - `src/campaign/`: mission scripts and objectives, the story (`story.ts`), difficulty and upgrades (`run.ts`).
 - `src/game.ts`: the fixed-timestep loop, selection, control groups, the command log, objectives.
 - `src/data/boons.ts`: boons, twists and medals. `src/sim/boons.ts`: what they do. `src/app/weekly.ts`: the challenge of a week and its score.
+- `src/conquest/`: the Conquest map, the run and its rewards, and the battles. `src/data/rivals.ts`: the warlords. `src/data/relics.ts` and `src/sim/relics.ts`: relics.
 - `src/app/savegame.ts`: the saved battle, which is a replay plus the moment to stop at.
 - `src/render/`: PixiJS rendering. Reads sim state only. Painted terrain, decorations, fog, particles, sprite gait.
 - `src/audio/`: WebAudio. Synthesized effects, voices, generative music per realm, plus a few rendered samples.

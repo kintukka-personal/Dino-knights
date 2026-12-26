@@ -8,6 +8,9 @@ import { MT } from './core';
 import { startSiege } from './siege';
 import { startStand } from './boons';
 import { poolFor } from '../data/boons';
+import { RIVALS, type RivalId } from '../data/rivals';
+import { giveRelic } from './relics';
+import { rescaleHp } from './entities';
 import { UNITS } from '../data/defs';
 
 /** Income multiplier applied to every computer opponent. */
@@ -38,6 +41,16 @@ function placeChampion(world: World, owner: number, cx: number, cy: number, towa
   spawnChampion(world, owner, Math.round((t.x + 0.5) * MT), Math.round((t.y + 0.5) * MT));
 }
 
+/** Put a named warlord in charge of a side, with the decrees and relics they are known for. */
+export function installRival(world: World, owner: number, id: RivalId): void {
+  const p = world.players[owner];
+  if (!p) return;
+  p.rival = id;
+  for (const d of RIVALS[id].decrees) if (!p.decrees.includes(d)) p.decrees.push(d);
+  if (p.champion) for (const r of RIVALS[id].relics) giveRelic(world, owner, r);
+  for (const e of world.entities.values()) if (e.owner === owner) rescaleHp(world, e);
+}
+
 /** Everything a fresh skirmish needs: map, every side, starting carriers and small armies, warbands. */
 export function createSkirmish(config: GameConfig): World {
   const survival = config.mode === 'survival';
@@ -63,6 +76,7 @@ export function createSkirmish(config: GameConfig): World {
     const p = world.players[id];
     if (p && id > 0) p.incomeMult = DIFFICULTY_INCOME[config.difficulty];
   });
+  if (config.rival && !survival) installRival(world, 1, config.rival);
   if (survival) {
     startSiege(world, 1, 0, SIEGE_STRENGTH[config.difficulty]);
     startStand(world, 0, config.stand ?? { pool: poolFor(0), twists: [] });

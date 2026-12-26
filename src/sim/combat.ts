@@ -1,6 +1,9 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
 import { BANNER, HASTE, SHIELD } from '../data/champions';
 import { BOON, TWIST } from '../data/boons';
+import { RELIC } from '../data/relics';
+import { campFell } from './relics';
+import { hasRelic, inAura } from './relicstate';
 import { boonFactor, onDeath, onHit, onStruck } from './boons';
 import { hasBoon, hasTwist } from './standstate';
 import { creditKill, championFell } from './champion';
@@ -72,6 +75,9 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
   let dmg = base * (1 + attacker.vet.damage) * DAMAGE_MATRIX[dtype][tdef.armor];
   if (!adef.isCarrier && hasDecree(world, attacker.owner, 'sharp')) dmg *= 1.15;
   if (attacker.ralliedUntil > world.tick) dmg *= 1 + BANNER.damage;
+  if (adef.isChampion && hasRelic(world, attacker.owner, 'sword')) dmg *= 1 + RELIC.sword;
+  if (!adef.isCarrier && inAura(world, attacker, 'horn')) dmg *= 1 + RELIC.horn;
+  if (!tdef.isCarrier && inAura(world, target, 'shield')) dmg *= 1 - RELIC.shield;
   // Flank: busy targets are exposed.
   if (adef.id === 'flanker' && target.target !== 0 && target.target !== attacker.id) dmg *= 1.5;
   // Charge: a long run-up before the first hit.
@@ -111,6 +117,7 @@ export function killEntity(world: World, victim: Entity, killerOwner: number, ki
   const vp = world.players[victim.owner];
   if (vp) vp.stats.unitsLost++;
   if (def.isChampion) championFell(world, victim);
+  if (victim.home) campFell(world, victim);
   onDeath(world, victim, killerOwner, world.entities.get(killerId));
   const kp = killerOwner >= 0 ? world.players[killerOwner] : undefined;
   if (!kp || killerOwner === victim.owner) return;
@@ -178,6 +185,7 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
     type: 'attack', attacker: e.id, target: t.id, defId: e.defId, owner: e.owner,
     x: e.x / MT, y: e.y / MT, tx: t.x / MT, ty: t.y / MT, ranged, splash: prof.splash > 0,
   });
+  if (unitDef(e).isChampion && !isStructure(t) && hasRelic(world, e.owner, 'fang')) t.miredUntil = Math.max(t.miredUntil, world.tick + RELIC.fang * TICK_RATE);
   if (!ranged) {
     onHit(world, e.id, e.owner, t, false);
     damageEntity(world, t, damage, e.id, e.owner);

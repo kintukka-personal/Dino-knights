@@ -2,6 +2,7 @@ import { BASE_TIERS, UNITS } from '../data/defs';
 import { MT, TICK_RATE } from './core';
 import { castPower } from './champion';
 import { chooseDecree } from './decrees';
+import { dropRelic } from './relics';
 import { chooseBoon } from './boons';
 import { canTarget } from './combat';
 import { validCaptureTarget } from './capture';
@@ -229,6 +230,8 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       return chooseDecree(world, cmd.player, cmd.id);
     case 'boon':
       return chooseBoon(world, cmd.player, cmd.id);
+    case 'dropRelic':
+      return dropRelic(world, cmd.player, cmd.id);
     case 'resign': {
       p.eliminated = true;
       p.resigned = true;

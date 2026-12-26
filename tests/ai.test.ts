@@ -80,7 +80,8 @@ describe('difficulty and personality', () => {
   it('recruit is measurably weaker than tyrant at minute 10', () => {
     const sum = { recruit: { gathered: 0, army: 0 }, tyrant: { gathered: 0, army: 0 } };
     for (const d of ['recruit', 'tyrant'] as const) {
-      for (const seed of [1, 2, 3]) {
+      // Income swings by half from map to map, so three maps were too few to compare averages.
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const r = runMatch({ seed, realms: ['crown', 'crown'], difficulties: ['warlord', d], sampleAt: [10 * minute], maxTicks: 10 * minute });
         const s = (r.samples[0] ?? r.final).players[1]!;
         sum[d].gathered += s.gathered;
@@ -89,7 +90,7 @@ describe('difficulty and personality', () => {
     }
     expect(sum.tyrant.gathered).toBeGreaterThan(sum.recruit.gathered * 1.3);
     expect(sum.tyrant.army).toBeGreaterThan(sum.recruit.army * 1.2);
-  }, 120000);
+  }, 300000);
 
   it('recruit profile is slower, smaller and expands late; tyrant is fast and expands early', () => {
     for (const realm of REALMS) {

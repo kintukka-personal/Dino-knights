@@ -12,6 +12,7 @@ import {
   unitStats, upgradeInfo, upgradeProgress, type Subgroup,
 } from './logic';
 import { CHAMPIONS, RANK_NAMES } from '../../data/champions';
+import { RIVALS } from '../../data/rivals';
 import type { Entity } from '../../sim/types';
 
 const TRAIT_ICON: Record<string, IconName> = {
@@ -174,7 +175,8 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const tierBar = isCarrierDef(e.defId) ? h('div', { class: 'hud-one__tier' }) : null;
   if (tierBar) pic.append(tierBar);
 
-  const name = h('div', { class: 'hud-one__name' }, def?.isChampion ? CHAMPIONS[realm].name : (def?.name ?? e.defId));
+  const rival = game.world.players[e.owner]?.rival;
+  const name = h('div', { class: 'hud-one__name' }, def?.isChampion ? (rival ? RIVALS[rival].name : CHAMPIONS[realm].name) : (def?.name ?? e.defId));
   const state = h('span', { class: 'hud-state' });
   const sub = h('div', { class: 'hud-one__sub' });
   const hp = bar('');

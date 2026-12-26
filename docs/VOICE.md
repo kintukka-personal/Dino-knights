@@ -102,6 +102,9 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | queue (an order), hold position | waypoint, chain, stance |
 | occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
 | Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
+| Conquest, place (on its map), army (the units you keep) | run, node, company, roguelike |
+| warlord, captain (the six), Overlord Mordane | rival, boss, commander |
+| relic (your champion carries it) | artifact, item, loot |
 | boon (chosen in Last Stand), twist (a weekly rule), medal | perk, buff, mutator, modifier, achievement |
 | beat a wave | clear, survive |
 | march together, automatic (powers) | formation speed, autocast |
@@ -131,6 +134,7 @@ These are the mistakes we made before. Look for them when you review.
 
 - Story scenes, characters and choices: `src/campaign/story.ts`
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
+- Warlords and what they say: `src/data/rivals.ts`. Relics: `src/data/relics.ts`. Conquest places: `src/conquest/map.ts`
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
 - Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
 - Tagline: "Your fortress rides a dinosaur. Occupy good land, then take theirs." The README uses it too, so change both or neither.

@@ -16,6 +16,12 @@ export function spawnCamps(world: World, neutralPlayer: number): void {
   for (const camp of world.map.camps) spawnCamp(world, neutralPlayer, camp);
 }
 
+/** A camp the map didn't come with. */
+export function addCamp(world: World, owner: number, camp: Camp): void {
+  world.map.camps.push(camp);
+  spawnCamp(world, owner, camp);
+}
+
 function spawnCamp(world: World, owner: number, camp: Camp): void {
   const roster = ROSTERS[Math.max(1, Math.min(3, camp.strength))] ?? [];
   roster.forEach((defId, i) => {
