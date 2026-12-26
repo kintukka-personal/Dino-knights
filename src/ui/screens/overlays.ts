@@ -1,3 +1,5 @@
+import { BOONS } from '../../data/boons';
+import { boonBadge } from '../kit/boons';
 import { REALMS } from '../../data/defs';
 import type { Realm } from '../../data/defs';
 import { sideRealms, type GameSummary } from '../../app/config';
@@ -7,7 +9,7 @@ import { Button, Modal, Badge, Kbd } from '../kit/components';
 import { settings } from '../kit/settings';
 import { realmMark, starRow } from './common';
 import { isTouch } from '../kit/touch';
-import { WAR_TIPS } from './tips';
+import { tipsFor } from './tips';
 import type { GameOverExtra, ScreenContext, ShellServices } from './types';
 
 export interface Overlay {
@@ -185,30 +187,34 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
       ),
     );
     const survival = s.config.mode === 'survival';
+    const weekly = survival ? extra.weekly : undefined;
     const nextId = extra.nextMission;
     const next = nextId ? Button({ label: 'Next mission', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startMission(nextId) }) : null;
     const again = Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
     primary = next ?? again;
     const easier = extra.easier ? Button({ label: 'Try on Easy', icon: 'shield', size: 'lg', onClick: () => ctx.hooks.restartEasier() }) : null;
-    // Some tips only make sense with a mouse.
-    const tips = WAR_TIPS.filter((x) => !isTouch() || !/hover|right-click/i.test(x));
+    const tips = tipsFor(s.config.playerRealm, isTouch());
     // Advice about bases means nothing in a mission that never had one.
     const tip = win || (s.config.mode === 'mission' && !s.stats[0]?.feedGathered) ? null : tips[Math.floor(s.ticks / 20) % tips.length];
     root.replaceChildren(
       h('div', { class: 'dk-overlay__scrim' }),
       h(
         'div',
-        { class: `dk-over__box dk-panel ${win ? 'is-win' : survival && extra.record ? 'is-win' : 'is-loss'}` },
-        h('p', { class: 'dk-over__kicker' }, survival ? 'Last Stand' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
-        h('h2', { class: 'dk-over__outcome' }, survival ? (extra.record ? 'New record' : `Reached wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
+        { class: `dk-over__box dk-panel ${win || extra.record || (weekly && weekly.score >= weekly.best) || extra.medals?.length ? 'is-win' : 'is-loss'}` },
+        h('p', { class: 'dk-over__kicker' }, weekly ? 'Weekly challenge' : survival ? 'Last Stand' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
+        h('h2', { class: 'dk-over__outcome' }, weekly ? `${weekly.score.toLocaleString('en-US')} points` : survival ? (extra.record ? 'New record' : `Reached wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
         s.stars ? starRow(s.stars, 'dk-over__stars') : null,
         h('p', { class: 'dk-over__reason' }, reasonLine(s)),
         h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20)), s.championLevel ? Badge(`Champion level ${s.championLevel}`, 'brass', 'crown') : null),
-        tip ? h('p', { class: 'dk-over__tip' }, tip) : null,
+        weekly ? h('p', { class: 'dk-over__tip' }, weekly.score >= weekly.best ? 'That\'s your best score this week.' : `Your best this week: ${weekly.best.toLocaleString('en-US')} points.`) : null,
+        extra.medals?.length ? h('p', { class: 'dk-over__medals' }, `${extra.medals.join(' and ')} ${extra.medals.length === 1 ? 'medal' : 'medals'} won.`, ...(extra.unlocked?.length ? [` New ${extra.unlocked.length === 1 ? 'boon' : 'boons'}: ${extra.unlocked.map((b) => BOONS[b].name).join(', ')}.`] : [])) : null,
+        s.boons?.length ? h('ul', { class: 'dk-over__boons', 'aria-label': 'Boons you chose' }, ...s.boons.map((b) => h('li', null, boonBadge(b), BOONS[b].name))) : null,
+        tip && !weekly ? h('p', { class: 'dk-over__tip' }, tip) : null,
         table,
         h(
           'div',
           { class: 'dk-over__actions' },
+          weekly ? Button({ label: 'Share result', icon: 'copy', onClick: () => ctx.hooks.shareResult(s) }) : null,
           Button({ label: 'Watch replay', icon: 'film', onClick: () => ctx.hooks.watchReplay() }),
           again,
           easier,

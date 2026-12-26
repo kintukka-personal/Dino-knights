@@ -411,6 +411,13 @@
 .hud-siege .dk-icon { width: 15px; height: 15px; color: var(--ink-dim); }
 .hud-siege.is-boss .dk-icon, .hud-siege.is-boss b { color: var(--danger); }
 
+.hud-stand { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hud-stand[hidden] { display: none; }
+.hud-boons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 420px; pointer-events: auto; }
+.hud-boons:empty { display: none; }
+.hud-boons__one .dk-boon { width: 28px; height: 28px; }
+.hud-boons__one .dk-boon .dk-icon { width: 15px; height: 15px; }
+
 /* ---------- guide ring ---------- */
 .hud .is-coached { position: relative; z-index: 3; animation: hud-coach 1.1s ease-in-out infinite alternate; }
 .hud .cmd.is-coached { background: var(--brass-hi); }
@@ -430,6 +437,12 @@
 .hud-decree__kind { font: 600 11px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 .hud-decree__name { font: 600 20px/1.15 var(--font-display); }
 .hud-decree__desc { font-size: 17px; line-height: 1.35; color: var(--ink-dim); }
+.hud-decree__card[data-kind='Fire'] { --boon: var(--boon-fire); }
+.hud-decree__card[data-kind='Frost'] { --boon: var(--boon-frost); }
+.hud-decree__card[data-kind='Blood'] { --boon: var(--boon-blood); }
+.hud-decree__card[data-kind='Stone'] { --boon: var(--boon-stone); }
+.hud-decree__card .hud-decree__ic .dk-icon { color: var(--boon, var(--brass-hi)); }
+.hud-decree__note { margin-top: auto; padding: 5px 10px; font-size: 15px; line-height: 1.2; color: var(--brass-hi); border: 1px solid color-mix(in srgb, var(--brass) 60%, transparent); border-radius: 3px; background: #0004; }
 .hud-decree__card .hud-kbd { position: absolute; left: 10px; top: 10px; }
 :root[data-reduced-motion='true'] .hud .is-coached { animation: none; }
 .hud-mm { grid-area: map; }
@@ -451,6 +464,7 @@
   .hud-autoall { display: flex; }
   .hud-tbtn { width: 46px; height: 46px; }
   .hud-tools { gap: 6px; }
+  .hud .hud-decree { background: #000000e0; }
   .hud-decree__cards { gap: 8px; }
   .hud .hud-decree__title { font-size: 24px; }
   .hud .hud-decree__sub { font-size: 16px; margin: 4px 0 12px; }
@@ -521,6 +535,7 @@
   .hud-decree__cards { grid-template-columns: 1fr; }
   .hud-decree__card { display: grid; grid-template-columns: 32px 1fr; text-align: left; column-gap: 12px; row-gap: 2px; }
   .hud-decree__ic { grid-row: 1 / span 3; }
+  .hud-decree__note { grid-column: 2; justify-self: start; margin-top: 4px; }
   .hud-queue { align-self: flex-start; }
 }
 
@@ -534,6 +549,19 @@
   .hud-obj__panel { width: 260px; flex: none; }
   .hud-obj.is-collapsed .hud-obj__panel { width: 150px; }
   .hud-note, .hud-note.is-guide { max-width: 440px; font-size: 15px; line-height: 1.25; }
+}
+
+/* Last Stand on a phone: the wave counter goes below the tip, however long the tip is. On its side, it goes beside it. */
+@media (max-width: 900px), (max-height: 500px) { .hud-siege { height: auto; min-height: 36px; padding: 6px 14px; } .hud-siege__next { white-space: normal; line-height: 1.2; } }
+@media (max-width: 900px) and (min-height: 501px) { .hud.is-stand .hud-banner { top: calc(var(--gap) + 50px + var(--tip-h, 0px)); } }
+@media (max-width: 560px) { .hud.is-stand .hud-banner { top: calc(var(--gap) + 96px + var(--tip-h, 0px)); } }
+@media (max-height: 500px) {
+  .hud.is-stand .hud-banner { left: auto; right: var(--gap); transform: none; align-items: flex-end; }
+  .hud.is-stand .hud-stand { align-items: flex-end; }
+  .hud.is-stand .hud-siege { max-width: 260px; }
+  .hud.is-stand .hud-boons { justify-content: flex-end; max-width: 260px; }
+  .hud.is-stand .hud-note { max-width: min(440px, calc(100vw - 290px)); }
+  .hud.is-stand .hud-alerts { top: calc(var(--gap) + 132px); }
 }
 
 :root[data-touch='true'] .hud .hud-pow .hud-kbd, :root[data-touch='true'] .hud .hud-tbtn .hud-kbd, :root[data-touch='true'] .hud-decree .hud-kbd { display: none; }

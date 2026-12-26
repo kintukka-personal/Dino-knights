@@ -207,7 +207,7 @@ describe('decrees', () => {
 describe('siege', () => {
   it('grows, and sends a champion every fifth wave', () => {
     expect(waveBudget(5, 1)).toBeGreaterThan(waveBudget(1, 1) * 2);
-    expect([1, 4, 5, 10].map(isBossWave)).toEqual([false, false, true, true]);
+    expect([1, 4, 5, 10].map((n) => isBossWave(n))).toEqual([false, false, true, true]);
   });
 
   it('Last Stand: the enemy has no base, the game goes on, waves arrive and march on the player', () => {

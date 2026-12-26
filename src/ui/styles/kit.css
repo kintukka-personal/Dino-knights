@@ -94,6 +94,8 @@
 .dk-btn--secondary { --frame: linear-gradient(180deg, var(--brass), var(--edge-hi) 50%, var(--edge)); }
 .dk-btn--secondary:hover { color: var(--brass-hi); }
 .dk-btn--primary {
+  /* The shine waits outside the button. Unclipped, it makes phone screens scroll sideways. */
+  overflow: clip;
   --frame: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--edge-hi));
   --surface:
     radial-gradient(120% 140% at 50% -20%, #ffffff55, transparent 55%),

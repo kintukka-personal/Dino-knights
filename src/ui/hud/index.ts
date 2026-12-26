@@ -60,6 +60,12 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
   wrap.classList.toggle('is-landless', game.world.players[game.localPlayer]?.landless === true);
   wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom, decree.el);
 
+  // Phones put the Last Stand wave counter below the tip. hud.css reads the tip's height from --tip-h.
+  const stand = !!game.world.stand;
+  wrap.classList.toggle('is-stand', stand);
+  const tips = stand && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => wrap.style.setProperty('--tip-h', `${objectives.el.offsetHeight}px`)) : null;
+  tips?.observe(objectives.el);
+
   // Ring the button the guide is talking about. Looked up again when the step or the buttons change.
   let ringed: Element | null = null;
   const ring = (): void => {
@@ -83,6 +89,7 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
     busy: () => decree.open,
     dispose() {
       offPrefs();
+      tips?.disconnect();
       game.onPrefs = null;
       game.siting = false;
       for (const p of parts) p.dispose?.();

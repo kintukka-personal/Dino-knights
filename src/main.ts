@@ -8,7 +8,8 @@ import { showScene } from './app/scene';
 import { MusicDirector } from './app/director';
 import { clearBattle, loadBattle, snapshot, storeBattle, type SavedBattle } from './app/savegame';
 import { audio } from './audio';
-import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
+import { isUnlocked, loadProgress, medalCount, medalsWon, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
+import { daysLeft, shareText, weekOf, weeklyConfig, weeklyScore } from './app/weekly';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
 import { CHALLENGES, PERKS } from './campaign/run';
 import { AFTER, BEFORE, CHAPTERS, SECOND, chapterOf, type Scene, type Speaker } from './campaign/story';
@@ -17,6 +18,7 @@ import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
 import assetIndexJson from './data/assetIndex.json';
 import { DEFAULT_CONFIG } from './app/config';
+import { MEDALS, medalsFor, poolFor } from './data/boons';
 import { REALMS, type Realm } from './data/defs';
 import { Game, type LoggedCommand } from './game';
 import { attachInput, type InputHandle } from './input';
@@ -26,6 +28,7 @@ import { championOf } from './sim/champion';
 import { toTiles } from './sim/core';
 import { hashWorld, warbandRealm } from './sim/world';
 import { isCompact, settings } from './ui/kit';
+import { isTouch } from './ui/kit/touch';
 import { mountShell, type Shell, type ShellServices } from './ui/app-shell';
 import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
 
@@ -101,7 +104,7 @@ const services: ShellServices = {
     return null;
   },
   missions: [],
-  progress: { next: null, bestWave: 0, won: 0, quickDifficulty: 'recruit' },
+  progress: { next: null, bestWave: 0, stands: {}, medals: 0, won: 0, quickDifficulty: 'recruit' },
   campaign: { chapters: [], challenge: 'normal', challenges: CHALLENGES, stars: 0, starsLeft: 0, perks: [] },
 };
 
@@ -140,7 +143,14 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
 
 function refreshMissions(): void {
   services.missions.length = 0;
-  services.progress = { next: nextMission(progress), bestWave: progress.bestWave, won: progress.won, quickDifficulty: quickDifficulty(progress), saved: saved ? { title: savedTitle(saved), minutes: Math.floor(saved.tick / 1200) } : null };
+  const today = new Date();
+  const week = weekOf(today);
+  const challenge = weeklyConfig(week);
+  services.progress = {
+    next: nextMission(progress), bestWave: progress.bestWave, stands: progress.stands, medals: medalCount(progress),
+    weekly: { week, realm: challenge.playerRealm, twists: challenge.stand?.twists ?? [], daysLeft: daysLeft(today), best: progress.weekly?.week === week ? progress.weekly : null },
+    won: progress.won, quickDifficulty: quickDifficulty(progress), saved: saved ? { title: savedTitle(saved), minutes: Math.floor(saved.tick / 1200) } : null,
+  };
   services.campaign = {
     chapters: CHAPTERS, challenge: progress.challenge, challenges: CHALLENGES, stars: starTotal(progress), starsLeft: starsLeft(progress),
     perks: PERKS.map((p) => ({ ...p, owned: progress.perks.includes(p.id) })),
@@ -183,7 +193,7 @@ function dropSave(): void {
 function savedTitle(s: SavedBattle): string {
   const c = s.config;
   if (c.mode === 'mission') return missionById(c.missionId ?? '')?.title ?? 'Mission';
-  if (c.mode === 'survival') return `Last Stand as ${REALMS[c.playerRealm].name.replace('The', 'the')}`;
+  if (c.mode === 'survival') return `${c.stand?.week ? 'Weekly challenge' : 'Last Stand'} as ${REALMS[c.playerRealm].name.replace('The', 'the')}`;
   const foes = sideRealms(c).length - 1;
   return foes > 1 ? `${REALMS[c.playerRealm].name} against ${foes} enemies` : `${REALMS[c.playerRealm].name} against ${REALMS[c.enemyRealm].name.replace('The', 'the')}`;
 }
@@ -383,7 +393,7 @@ function onGameOver(game: Game, summary: GameSummary): void {
   audio.ui(won ? 'victory' : 'defeat');
   lastFinished = { config: game.config, mission: s.mission, log: game.isReplay ? s.log : [...game.log] };
   const mission = s.mission;
-  const oldBest = progress.bestWave;
+  const before = progress;
   if (!game.isReplay) {
     dropSave();
     progress = recordGame(progress, summary);
@@ -392,7 +402,13 @@ function onGameOver(game: Game, summary: GameSummary): void {
   }
   const i = mission ? MISSIONS.indexOf(mission) : -1;
   const next = won && i >= 0 ? MISSIONS[i + 1]?.id : undefined;
-  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > oldBest && game.config.mode === 'survival', isReplay: game.isReplay, easier: !won && !!mission && !game.isReplay && game.config.campaign?.challenge !== 'easy' };
+  const medals = !game.isReplay && game.config.mode === 'survival' && !game.config.stand?.week ? medalsWon(before, progress, game.config.playerRealm) : 0;
+  const stand = game.config.stand?.week ? { weekly: { score: weeklyScore(summary), best: progress.weekly?.week === game.config.stand.week ? progress.weekly.score : weeklyScore(summary) } } : {};
+  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > before.bestWave && game.config.mode === 'survival' && !game.config.stand?.week, isReplay: game.isReplay, easier: !won && !!mission && !game.isReplay && game.config.campaign?.challenge !== 'easy',
+    medals: medals > 0 ? MEDALS.slice(medalsFor(before.stands[game.config.playerRealm] ?? 0)).slice(0, medals).map((x) => x.name) : [],
+    unlocked: poolFor(medalCount(progress)).filter((b) => !poolFor(medalCount(before)).includes(b)),
+    ...stand,
+  };
   window.setTimeout(() => {
     if (session !== s) return;
     if (won && mission && !game.isReplay) {
@@ -403,6 +419,20 @@ function onGameOver(game: Game, summary: GameSummary): void {
       shell.showGameOver(summary, extra);
     }
   }, 1800);
+}
+
+async function shareResult(s: GameSummary): Promise<void> {
+  const text = shareText(s, location.origin + location.pathname);
+  try {
+    if (isTouch() && navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      shell.toast('Result copied. Paste it anywhere.', 'ok');
+    }
+  } catch (err) {
+    // Closing the share sheet is a choice, not a failure.
+    if ((err as Error).name !== 'AbortError') shell.toast('Your browser didn\'t allow copying. Allow clipboard access and try again.', 'error');
+  }
 }
 
 // ---- app hooks ---------------------------------------------------------------------------
@@ -445,9 +475,11 @@ const hooks: AppHooks = {
     const foes = REALM_IDS.filter((r) => r !== realm);
     const seed = 1 + Math.floor(Math.random() * 999999);
     void startGame({
-      config: { mode: 'survival', seed, playerRealm: realm, enemyRealm: foes[seed % foes.length] as Realm, extraEnemies: [], mapSize: 'small', fog: false, neutrals: false, difficulty: 'warlord', startingResources: 'standard' },
+      config: { mode: 'survival', seed, playerRealm: realm, enemyRealm: foes[seed % foes.length] as Realm, extraEnemies: [], mapSize: 'small', fog: false, neutrals: false, difficulty: 'warlord', startingResources: 'standard', stand: { pool: poolFor(medalCount(progress)), twists: [] } },
     });
   },
+  startWeekly: (week) => void startGame({ config: weeklyConfig(week) }),
+  shareResult: (s) => void shareResult(s),
   resume: () => {
     const s = session;
     if (!s) return;
@@ -461,8 +493,8 @@ const hooks: AppHooks = {
     const last = s ? { config: s.config, mission: s.mission } : lastFinished;
     if (!last) return;
     if (s && !s.isReplay) dropSave();
-    // A fresh Last Stand gets a fresh map; everything else restarts exactly as it was.
-    if (last.config.mode === 'survival') hooks.startLastStand(last.config.playerRealm);
+    // A fresh Last Stand gets a fresh map; everything else, the weekly challenge included, restarts exactly as it was.
+    if (last.config.mode === 'survival' && !last.config.stand?.week) hooks.startLastStand(last.config.playerRealm);
     else void startGame({ fromConfig: last.config, mission: last.mission });
   },
   quitToMenu: () => {

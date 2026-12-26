@@ -1,5 +1,7 @@
 import { BASE_TIERS, MAX_POP, REALMS, UNITS, type UnitDef } from '../data/defs';
 import { MT, TICK_RATE, toMT } from './core';
+import { BOON, TWIST } from '../data/boons';
+import { hasBoon, hasTwist } from './standstate';
 import { baseMaxHp, carriersOf, createEntity, distMT, hasDecree, layerOf, player, unitDef } from './entities';
 import { findPath, tilePassable } from './pathfinding';
 import type { CommandResult, Entity, World } from './types';
@@ -44,7 +46,7 @@ export function popCapOf(world: World, owner: number): number {
   for (const c of carriersOf(world, owner)) {
     if (c.state === 'planted' || c.state === 'unplanting') cap += BASE_TIERS[c.tier - 1]?.popCap ?? 0;
   }
-  return Math.min(MAX_POP, cap);
+  return Math.min(MAX_POP, cap + (cap > 0 && hasBoon(world, owner, 'tents') ? BOON.tents : 0));
 }
 
 export function refreshPopulation(world: World): void {
@@ -158,7 +160,7 @@ export function harvestRate(world: World, base: Entity): number {
   const p = player(world, base.owner);
   const tier = BASE_TIERS[base.tier - 1];
   if (!tier) return 0;
-  return Math.max(1, Math.round(tier.income * REALMS[p.realm].harvestMult * p.incomeMult * (hasDecree(world, p.id, 'harvest') ? 1.25 : 1)));
+  return Math.max(1, Math.round(tier.income * REALMS[p.realm].harvestMult * p.incomeMult * (hasDecree(world, p.id, 'harvest') ? 1.25 : 1) * (hasTwist(world, 'bounty') ? TWIST.gather : 1)));
 }
 
 /** Resources per second the player is gathering right now. */

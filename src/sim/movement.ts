@@ -1,4 +1,6 @@
 import { MT, TICK_RATE, dist } from './core';
+import { TWIST } from '../data/boons';
+import { hasTwist } from './standstate';
 import { collisionRadius, hasDecree, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
 import { BANNER, HASTE, MIRE } from '../data/champions';
 import { tilePassable } from './pathfinding';
@@ -24,6 +26,7 @@ export function speedOf(world: World, e: Entity): number {
   if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;
   // Two boosts at once are no faster than the better one.
   s *= 1 + Math.max(e.ralliedUntil > world.tick ? BANNER.speed : 0, e.hastedUntil > world.tick ? HASTE.speed : 0);
+  if (e.owner === world.siege?.player && hasTwist(world, 'swiftfoes')) s *= 1 + TWIST.swift;
   if (e.miredUntil > world.tick) s *= 1 - MIRE.slow;
   return Math.max(1, Math.round((s * MT) / TICK_RATE));
 }

@@ -2,6 +2,8 @@ import { BASE_TIERS, REALMS, UNITS, type Layer, type UnitDef } from '../data/def
 import { MT, toMT } from './core';
 import { WATER, inBounds, tileIndex, terrainAt } from './map';
 import type { DecreeId } from '../data/decrees';
+import { BOON } from '../data/boons';
+import { hasBoon } from './standstate';
 import type { Entity, Player, World } from './types';
 
 export function unitDef(e: Entity): UnitDef {
@@ -43,7 +45,7 @@ export function inWater(world: World, e: Entity): boolean {
 
 export function baseMaxHp(world: World, e: Entity): number {
   const def = unitDef(e);
-  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp) * (hasDecree(world, e.owner, 'hides') ? 1.2 : 1));
+  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp) * (hasDecree(world, e.owner, 'hides') ? 1.2 : 1) * (def.isChampion && hasBoon(world, e.owner, 'giant') ? 1 + BOON.giant.hp : 1));
   const tier = BASE_TIERS[e.tier - 1];
   return Math.round(def.hp * (tier?.hpMultiplier ?? 1) * realmOf(world, e.owner).baseHpMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1));
 }
@@ -55,7 +57,7 @@ export function createEntity(world: World, owner: number, defId: string, x: numb
     id: world.nextId++, owner, defId, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp,
     path: [], state: 'idle', order: { type: 'none' }, plan: [], target: 0, cooldown: 0, timer: 0, tier, upgrading: false,
     queue: [], rally: null, facing: 1, cloaked: false, hitFlash: 0, vet: { hp: 0, damage: 0 },
-    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, pace: 0,
+    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, burnUntil: 0, burnBy: 0, burnOwner: 0, risen: false, pace: 0,
   };
   e.maxHp = baseMaxHp(world, e);
   e.hp = e.maxHp;

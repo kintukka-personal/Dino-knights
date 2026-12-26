@@ -1,5 +1,7 @@
 import { MAX_POP, REALMS, START_RESOURCES, UNITS, type Realm } from '../data/defs';
 import { DECREE_IDS } from '../data/decrees';
+import { BOON_IDS } from '../data/boons';
+import { stepStand } from './boons';
 import type { PlayerStats } from '../app/config';
 import { Hasher, Rng, TICK_RATE } from './core';
 import { stepChampions, stepRecovery } from './champion';
@@ -73,7 +75,7 @@ export function createWorld(opts: WorldOptions): World {
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -143,6 +145,7 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   applySeparation(world, buildGrid(world));
   stepChampions(world);
   if (world.siege) stepSiege(world);
+  if (world.stand) stepStand(world);
   if (world.tick % TICK_RATE === 0) {
     stepEconomy(world);
     stepRecovery(world);
@@ -182,6 +185,13 @@ export function hashWorld(world: World): number {
     h.add(world.siege.cleared);
     h.add(world.siege.timer);
   }
+  if (world.stand) {
+    const s = world.stand;
+    h.add(s.given);
+    for (const b of [...s.boons, ...(s.offer ?? [])]) h.add(BOON_IDS.indexOf(b));
+    h.add(s.offer?.length ?? 0);
+    for (const r of s.rising) for (const n of [r.tick, r.x, r.y]) h.add(n);
+  }
   // Keys are written by mission scripts in a fixed order, but sort anyway: the hash must not depend on it.
   for (const k of Object.keys(world.script).sort()) h.add(Math.round(world.script[k] as number));
   for (const n of world.map.nodes) h.add(n.amount);
@@ -211,7 +221,8 @@ export function hashWorld(world: World): number {
     h.add(e.kills);
     h.add(e.frozenUntil);
     h.add(e.ralliedUntil);
-    for (const until of [e.shieldedUntil, e.hastedUntil, e.miredUntil, e.hiddenUntil]) h.add(until);
+    for (const until of [e.shieldedUntil, e.hastedUntil, e.miredUntil, e.hiddenUntil, e.burnUntil]) h.add(until);
+    h.add(e.risen ? 1 : 0);
     h.add(e.plan.length);
     for (const o of e.plan) for (const n of [orders.indexOf(o.type), o.x ?? -1, o.y ?? -1, o.target ?? 0]) h.add(n);
     h.add(Math.round(e.pace * 1000));

@@ -79,7 +79,13 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   mission. A finished mission's scenes can be replayed from the campaign screen.
 - **Campaign difficulty.** Easy, Normal and Hard scale scripted forces (0.65, 1, 1.3) and shift computer opponents one step.
 - **War chest.** Stars buy upgrades that apply from the second mission on. They can be swapped at any time.
-- **Last Stand.** One base against growing waves. A champion leads every fifth. The best wave is saved.
+- **Last Stand.** One base against growing waves. A champion leads every fifth. The best wave is saved per realm.
+  - **Boons** (`src/data/boons.ts`). One of three after every second wave. 22 in six kinds (Fire, Frost, Blood, Stone, Army, Champion).
+    Some need another one first, and an offer says which of your boons it works with. 14 are open from the start.
+  - **Medals.** Bronze, Silver, Gold and Platinum at 5, 10, 15 and 20 waves, per realm, so twelve in all. All boons are open at ten.
+  - **Weekly challenge.** The ISO week (UTC) picks the realm, the map seed and the twists. The boon pool is always the full one, so
+    everyone plays the same battle. The score is 100 a wave and 5 a kill. There is no server: players share the text themselves.
+  - Boons and twists sit in `GameConfig.stand` and `world.stand`, and choosing one is a command, so replays and saves repeat them.
 - **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
 - **Resume battle.** One saved battle, kept in the browser. See Saves below.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
@@ -136,9 +142,8 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 ## Roadmap
 
 1. **Done: control and variety.** Save and resume, queued orders, hold position, champion powers by realm.
-2. **Next: Last Stand with builds.** A choice of three boons every few waves, about twenty that combine, medals at set waves and
-   permanent unlocks. Then a weekly challenge: the same map for everyone, two or three twists, and a score to share.
-3. **After that: Conquest, rival warlords and champion relics.** Conquest is a map of eight to ten short battles where the player
+2. **Done: Last Stand with builds.** 22 boons, medals, permanent unlocks and a weekly challenge.
+3. **Next: Conquest, rival warlords and champion relics.** Conquest is a map of eight to ten short battles where the player
    picks the route and the rewards, with lasting losses as a hard option. Six named rivals each fight in their own style. Mercenary
    camps drop relics, and a champion carries up to three.
 

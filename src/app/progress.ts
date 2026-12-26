@@ -1,16 +1,29 @@
 // What the game remembers between visits: missions, stars, wins and the best Last Stand. Pure helpers plus one storage wrapper.
 import { MISSIONS } from '../campaign/missions';
 import { affordable, CHALLENGES, perkCost, type CampaignRun, type Challenge } from '../campaign/run';
+import { medalsFor, medalTotal } from '../data/boons';
+import type { Realm } from '../data/defs';
 import { CHOICES } from '../campaign/story';
 import type { Difficulty, GameSummary } from './config';
+import { weeklyScore } from './weekly';
 
 const KEY = 'dino-knights.campaign.v1';
+
+export interface WeeklyBest {
+  week: string;
+  score: number;
+  waves: number;
+}
 
 export interface Progress {
   completed: string[];
   /** best stars per mission */
   stars: Record<string, number>;
   bestWave: number;
+  /** most waves beaten as each realm; medals come from these */
+  stands: Partial<Record<Realm, number>>;
+  /** the best score in the latest weekly challenge played */
+  weekly: WeeklyBest | null;
   /** skirmishes won and lost */
   won: number;
   lost: number;
@@ -22,7 +35,7 @@ export interface Progress {
   choices: Record<string, string>;
 }
 
-export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, won: 0, lost: 0, streak: 0, challenge: 'normal', perks: [], choices: {} });
+export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, stands: {}, weekly: null, won: 0, lost: 0, streak: 0, challenge: 'normal', perks: [], choices: {} });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -43,6 +56,11 @@ export function sanitizeProgress(raw: unknown): Progress {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const stars: Record<string, number> = {};
   if (typeof r.stars === 'object' && r.stars !== null) for (const [k, v] of Object.entries(r.stars)) stars[k] = Math.min(3, count(v));
+  const best = (typeof r.stands === 'object' && r.stands !== null ? r.stands : {}) as Record<string, unknown>;
+  const stands: Progress['stands'] = {};
+  for (const realm of ['crown', 'horde', 'marsh'] as const) if (count(best[realm]) > 0) stands[realm] = count(best[realm]);
+  const w = (typeof r.weekly === 'object' && r.weekly !== null ? r.weekly : {}) as Record<string, unknown>;
+  const weekly = typeof w.week === 'string' && /^\d{4}-W\d{2}$/.test(w.week) ? { week: w.week, score: count(w.score), waves: count(w.waves) } : null;
   const saved = (typeof r.choices === 'object' && r.choices !== null ? r.choices : {}) as Record<string, unknown>;
   const choices: Record<string, string> = {};
   for (const c of CHOICES) {
@@ -54,7 +72,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     challenge: CHALLENGES.find((c) => c.id === r.challenge)?.id ?? 'normal',
     choices, perks: affordable(names, sumStars(stars)),
     completed: Array.isArray(r.completed) ? r.completed.filter((x): x is string => typeof x === 'string') : [],
-    stars, bestWave: count(r.bestWave), won: count(r.won), lost: count(r.lost), streak: count(r.streak),
+    stars, stands, weekly, bestWave: count(r.bestWave), won: count(r.won), lost: count(r.lost), streak: count(r.streak),
   };
 }
 
@@ -84,14 +102,26 @@ export function recordGame(p: Progress, s: GameSummary): Progress {
       if (!next.completed.includes(id)) next.completed.push(id);
       next.stars[id] = Math.max(next.stars[id] ?? 0, s.stars ?? 1);
     }
-  } else if (s.config.mode === 'survival') next.bestWave = Math.max(p.bestWave, s.waves ?? 0);
-  else {
+  } else if (s.config.stand?.week) {
+    // The challenge has its own rules, so it earns no medals. A run finished after its week is over never hides a newer one.
+    const run = { week: s.config.stand.week, score: weeklyScore(s), waves: s.waves ?? 0 };
+    if (!p.weekly || run.week > p.weekly.week || (run.week === p.weekly.week && run.score > p.weekly.score)) next.weekly = run;
+  } else if (s.config.mode === 'survival') {
+    const realm = s.config.playerRealm;
+    next.bestWave = Math.max(p.bestWave, s.waves ?? 0);
+    next.stands = { ...p.stands, [realm]: Math.max(p.stands[realm] ?? 0, s.waves ?? 0) };
+  } else {
     next.won += won ? 1 : 0;
     next.lost += won ? 0 : 1;
     next.streak = won ? p.streak + 1 : 0;
   }
   return next;
 }
+
+export const medalCount = (p: Progress): number => medalTotal(p.stands);
+
+/** Medals a finished Last Stand added: wave marks passed for the first time as that realm. */
+export const medalsWon = (before: Progress, after: Progress, realm: Realm): number => medalsFor(after.stands[realm] ?? 0) - medalsFor(before.stands[realm] ?? 0);
 
 /** A mission opens once the one before it is done, and stays open once finished. */
 export function isUnlocked(p: Progress, id: string): boolean {

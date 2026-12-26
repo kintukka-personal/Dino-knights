@@ -408,7 +408,9 @@ export class GameRenderer {
       else if ((e.shieldedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0x9fc4ff, 0.4 + 0.15 * Math.sin(t * 4));
       else if ((e.hastedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0xff8a5a, 0.4 + 0.2 * Math.sin(t * 12));
       else if ((e.ralliedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0xffc860, 0.45 + 0.2 * Math.sin(t * 8));
+      else if (e.risen) tintTarget = 0xa9b8c4;
       else if (e.upgrading) tintTarget = lerpColor(0xffffff, 0xffd890, 0.5 + 0.5 * Math.sin(t * 5));
+      if ((e.burnUntil ?? 0) > w.tick) this.fx.burn(e.x / 1000, e.y / 1000, dt);
       v.tint = lerpColor(v.tint, tintTarget, Math.min(1, dt * 6));
       mesh.tint = v.tint;
 

@@ -2,6 +2,7 @@ import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config'
 import { REALMS } from './data/defs';
 import type { PowerSlot } from './data/champions';
 import { AUTO_CAST_TICKS, autoPower } from './autocast';
+import { BOONS } from './data/boons';
 import { DECREES } from './data/decrees';
 import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
 import type { Line, Marker, Mission, Objective, Step } from './campaign/types';
@@ -281,6 +282,7 @@ export class Game {
     } else if (e.type === 'planFailed' && e.owner === me) this.toast?.(e.reason, 'error');
     else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your base in ${Math.round(e.seconds)} seconds.`, 'error');
     else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
+    else if (e.type === 'boon' && e.owner === me) this.toast?.(`Boon chosen: ${BOONS[e.boon].name}.`, 'ok');
     else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }
 
@@ -380,6 +382,7 @@ export class Game {
       outcome, reason: w.overReason, ticks: w.tick, config: this.config, stats: w.players.map((p) => p.stats),
       championLevel: w.players[this.localPlayer]?.champion?.level,
       ...(w.siege ? { waves: w.siege.cleared } : {}),
+      ...(w.stand ? { boons: [...w.stand.boons] } : {}),
       ...(note ? { note } : {}),
       ...(this.mission && outcome === 'victory' ? { stars: this.stars(this.mission) } : {}),
     };
