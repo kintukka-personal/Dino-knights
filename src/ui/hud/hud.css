@@ -500,3 +500,28 @@
 }
 
 :root[data-touch='true'] .hud .hud-pow .hud-kbd, :root[data-touch='true'] .hud .hud-tbtn .hud-kbd, :root[data-touch='true'] .hud-decree .hud-kbd { display: none; }
+
+/* ---------- characters talking ---------- */
+.hud .hud-say { --cut: 7px; display: grid; grid-template-columns: 58px 1fr; gap: 12px; align-items: center; width: 430px; max-width: 100%; padding: 8px 16px 8px 8px; border: 0; text-align: left; cursor: pointer; color: var(--ink); animation: hud-say 260ms var(--ease); }
+.hud-say__pic { width: 58px; height: 58px; overflow: hidden; border: 1px solid var(--realm-hi); background: var(--realm-dim); }
+.hud-say__img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+.hud-say__img.is-cut { object-fit: contain; padding: 3px; }
+.hud-say__body { display: grid; gap: 3px; }
+.hud-say__who { font: 600 13px/1.1 var(--font-display); letter-spacing: 0.04em; color: var(--realm-hi); }
+.hud-say__text { font: 400 16px/1.3 var(--font-body); }
+@keyframes hud-say { from { opacity: 0; transform: translateY(-10px); } }
+@media (max-width: 900px), (max-height: 500px) {
+  .hud .hud-say { width: 340px; grid-template-columns: 42px 1fr; gap: 8px; padding: 6px 10px 6px 6px; }
+  .hud-say__pic { width: 42px; height: 42px; }
+  .hud-say__text { font-size: 15px; line-height: 1.2; }
+  /* On a small screen the speaker takes the place of the hint for a few seconds. */
+  .hud:has(.hud-say:not([hidden])) .hud-note { visibility: hidden; }
+}
+/* no base, no purse */
+.hud.is-landless .hud-res--feed, .hud.is-landless .hud-res--iron, .hud.is-landless .hud-res--pop, .hud.is-landless .hud-sep { display: none; }
+/* no base to go to */
+.hud.is-landless .hud-tbtn[data-coach='base'] { display: none; }
+/* Sideways phone: the talk box stands clear of the Base and Army buttons. */
+@media (max-height: 500px) {
+  .hud-banner:has(.hud-say:not([hidden])) { left: auto; right: var(--gap); transform: none; align-items: flex-end; }
+}

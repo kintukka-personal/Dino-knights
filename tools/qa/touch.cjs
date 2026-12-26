@@ -146,11 +146,23 @@ async function run(browser, name, viewport) {
   });
   await step('the first mission starts and words its hint for touch', async () => {
     await page.evaluate(() => window.__dkHooks.startMission('first-roots'));
-    await page.waitForTimeout(700);
+    // The opening scene: the chapter card, then every line, by tapping alone.
+    await btn('Begin').tap();
+    await page.waitForTimeout(500);
+    const q = await page.locator('.dk-story__box').boundingBox();
+    ok(q.x >= 0 && q.x + q.width <= viewport.width && q.y >= 0 && q.y + q.height <= viewport.height, 'dialogue off screen');
+    await shot('scene');
+    for (let i = 0; i < 40 && (await page.locator('.dk-story').count()); i++) {
+      await page.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 3);
+      await page.waitForTimeout(150);
+    }
+    ok((await page.locator('.dk-story').count()) === 0, 'tapping did not finish the scene');
+    await page.waitForSelector('.dk-modal__box');
+    await page.waitForTimeout(500);
     await shot('brief');
     const r = await page.locator('.dk-modal__box').boundingBox();
     ok(r.x >= 0 && r.x + r.width <= viewport.width && r.y >= 0 && r.y + r.height <= viewport.height, 'briefing off screen');
-    await btn('Start mission').tap();
+    await page.locator('.dk-modal__box').getByRole('button', { name: 'Start mission' }).tap();
     await page.waitForFunction(() => window.__dk.game.mission && window.__dk.game.guide, null, { timeout: 30000 });
     await page.waitForTimeout(400);
     await shot('mission');

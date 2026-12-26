@@ -1,0 +1,54 @@
+/* Story scenes. Colours from tokens.css only. */
+.dk-story { position: absolute; inset: 0; z-index: 95; overflow: hidden; background: var(--bg-0); color: var(--ink); opacity: 0; transition: opacity 300ms var(--ease); pointer-events: auto; cursor: pointer; }
+.dk-story.is-open { opacity: 1; }
+.dk-story [hidden] { display: none !important; }
+.dk-story__art { position: absolute; inset: -4%; background-size: cover; background-position: 50% 25%; animation: dk-story-drift 40s ease-in-out infinite alternate; }
+.is-calm .dk-story__art { animation: none; }
+.dk-story__shade { position: absolute; inset: 0; background: linear-gradient(180deg, #0e0b0799 0%, #0e0b0755 35%, #0e0b07ee 78%); }
+.dk-story__stage { position: absolute; left: 50%; bottom: 5%; width: min(1100px, 94%); transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+.dk-shell .dk-story__face { grid-row: 1; margin: 0 24px; width: 250px; height: 310px; border: 1px solid var(--realm-hi); border-bottom: 0; background: radial-gradient(circle at 50% 40%, var(--realm), var(--realm-dim) 70%, var(--bg-0)); overflow: hidden; transition: filter 260ms var(--ease), transform 260ms var(--ease); transform-origin: 50% 100%; }
+.dk-story__face.is-left { grid-column: 1; justify-self: start; }
+.dk-story__face.is-right { grid-column: 2; justify-self: end; }
+.dk-story__face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; }
+.dk-story__face img.is-base, .dk-story__face img.is-sprite { object-fit: contain; object-position: 50% 80%; padding: 14px; filter: drop-shadow(0 10px 10px #000a); }
+.dk-story__face.is-quiet { filter: grayscale(0.5) brightness(0.5); transform: scale(0.92); }
+.dk-story__face.is-in { animation: dk-story-in 320ms var(--ease); }
+.dk-story__box { grid-column: 1 / -1; min-height: 190px; display: flex; flex-direction: column; gap: 8px; padding: 18px 26px 16px; background: linear-gradient(180deg, var(--panel-2), var(--bg-1)); border: 1px solid var(--edge-hi); border-top: 2px solid var(--realm-hi); box-shadow: var(--inset-hi), var(--shadow-float); }
+.dk-story__box[data-side='right'] .dk-story__who { flex-direction: row-reverse; }
+.dk-story__who { display: flex; align-items: baseline; gap: 12px; }
+.dk-shell .dk-story__name { font: 700 21px/1.2 var(--font-display); color: var(--realm-hi); }
+.dk-story__role { font-style: italic; color: var(--ink-dim); font-size: 16px; }
+.dk-story__text { flex: 1; font-size: 22px; line-height: 1.45; min-height: 64px; }
+.dk-story__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dk-story__count { font-size: 13px; color: var(--ink-faint); }
+.dk-story__card, .dk-story__ask { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(860px, 92%); max-height: 94%; overflow: auto; text-align: center; cursor: default; }
+.dk-story:has(.dk-story__card, .dk-story__ask) .dk-story__shade { background: radial-gradient(ellipse at 50% 50%, #0e0b07d9 0%, #0e0b07aa 45%, #0e0b0777 100%); }
+.dk-story__kicker { text-shadow: 0 1px 6px #000; font: 600 14px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass-hi); }
+.dk-shell .dk-story__card h2 { font: 700 54px/1.1 var(--font-display); margin: 14px 0; color: var(--ink); text-shadow: 0 3px 14px #000; }
+.dk-shell .dk-story__blurb { font-size: 21px; line-height: 1.45; margin: 0 auto 26px; max-width: 34em; text-shadow: 0 1px 6px #000; }
+.dk-shell .dk-story__ask h2 { font: 700 28px/1.25 var(--font-display); margin: 12px 0 22px; text-shadow: 0 2px 10px #000; }
+.dk-story__opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.dk-story__opt { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-align: left; font: 400 17px/1.4 var(--font-body); color: var(--ink); background: linear-gradient(180deg, var(--panel-2), var(--bg-1)); border: 1px solid var(--edge-hi); cursor: pointer; transition: border-color var(--t-fast), transform var(--t-fast); }
+.dk-story__opt:hover, .dk-story__opt:focus-visible { border-color: var(--brass-hi); transform: translateY(-2px); outline: none; box-shadow: 0 0 0 1px var(--brass-hi); }
+.dk-story__opt b { font: 700 19px/1.25 var(--font-display); color: var(--brass-hi); }
+.dk-story__opt em { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ok); }
+.dk-story__opt em .dk-icon { width: 13px; height: 13px; }
+@keyframes dk-story-drift { from { transform: scale(1) translateX(-1%); } to { transform: scale(1.06) translateX(1%); } }
+@keyframes dk-story-in { from { opacity: 0; transform: translateY(18px); } }
+
+@media (max-width: 700px) {
+  .dk-shell .dk-story__face { width: 150px; height: 190px; margin: 0 8px; }
+  .dk-story__stage { bottom: 2%; }
+  .dk-story__text { font-size: 19px; min-height: 110px; }
+  .dk-story__box { padding: 14px 16px 12px; }
+  .dk-shell .dk-story__card h2 { font-size: 36px; }
+}
+@media (max-height: 500px) {
+  .dk-shell .dk-story__face { width: 104px; height: 118px; }
+  .dk-story__box { min-height: 0; padding: 10px 18px; gap: 4px; }
+  .dk-story__text { font-size: 18px; min-height: 52px; }
+  .dk-shell .dk-story__card h2 { font-size: 34px; margin: 8px 0; }
+  .dk-shell .dk-story__blurb { margin-bottom: 14px; font-size: 18px; }
+  .dk-shell .dk-story__ask h2 { font-size: 21px; margin: 8px 0 12px; }
+  .dk-story__opt { padding: 10px 14px; gap: 4px; font-size: 16px; }
+}

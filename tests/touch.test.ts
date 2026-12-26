@@ -96,6 +96,7 @@ it('pinch keeps the ground under the fingers', () => {
 
 it('mission hints never mention keys or clicks on touch screens', () => {
   const hints = MISSIONS.flatMap((m) => JSON.stringify(m).match(/"text":"[^"]*"/g) ?? []);
+  hints.push(...MISSIONS.flatMap((m) => m.intro));
   expect(hints.length).toBeGreaterThan(0);
-  for (const t of hints) expect(toTouchCopy(t)).not.toMatch(/\bpress [A-Z]\b|click|Esc\b/i);
+  for (const t of hints) expect(toTouchCopy(t)).not.toMatch(/\bpress [A-Z0-9]\b|click|Esc\b/i);
 });

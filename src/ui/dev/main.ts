@@ -33,6 +33,10 @@ const hooks: AppHooks = {
     shell.show('title');
   },
   watchReplay: () => note('watchReplay'),
+  restartEasier: () => note('restartEasier'),
+  playStory: (id) => note(`playStory ${id}`),
+  setChallenge: (c) => note(`setChallenge ${c}`),
+  togglePerk: (id) => note(`togglePerk ${id}`),
 };
 
 function note(msg: string): void {
@@ -57,10 +61,15 @@ const services: ShellServices = {
   },
   artFor: (name) => (art[name] ? `/${art[name]}` : null),
   missions: [
-    { id: 'm1', title: 'The First Planting', realm: 'crown', blurb: 'Plant a base, harvest, and hold the ridge against a raiding party.', objectives: ['Plant a Siege Corps', 'Reach Keep tier', 'Destroy the raiding camp'], locked: false, completed: true, stars: 2, par: 8, art: null },
-    { id: 'm2', title: 'Salt on the Water', realm: 'marsh', blurb: 'Cross the flooded plain with Marsh Rangers and take the river fort from behind.', objectives: ['Cross the flooded plain', 'Capture the river fort'], locked: false, completed: false, stars: 0, par: 8, art: null },
-    { id: 'm3', title: 'Before They Finish', realm: 'horde', blurb: 'The Crown is still building walls. You have until the second Keep.', objectives: ['Destroy the enemy base before it reaches Keep'], locked: true, completed: false, stars: 0, par: 8, art: null },
+    { id: 'm1', title: 'The First Planting', realm: 'crown', blurb: 'Plant a base, harvest, and hold the ridge against a raiding party.', objectives: ['Plant a Siege Corps', 'Reach Keep tier', 'Destroy the raiding camp'], locked: false, completed: true, stars: 2, par: 8, art: null, chapter: 0 },
+    { id: 'm2', title: 'Salt on the Water', realm: 'marsh', blurb: 'Cross the flooded plain with Marsh Rangers and take the river fort from behind.', objectives: ['Cross the flooded plain', 'Capture the river fort'], locked: false, completed: false, stars: 0, par: 8, art: null, chapter: 0 },
+    { id: 'm3', title: 'Before They Finish', realm: 'horde', blurb: 'The Crown is still building walls. You have until the second Keep.', objectives: ['Destroy the enemy base before it reaches Keep'], locked: true, completed: false, stars: 0, par: 8, art: null, chapter: 1 },
   ],
+  campaign: {
+    chapters: [{ title: 'First chapter', realm: 'crown', blurb: 'Two missions.' }, { title: 'Second chapter', realm: 'horde', blurb: 'One mission.' }],
+    challenge: 'normal', challenges: [{ id: 'easy', label: 'Easy', desc: 'Smaller forces.' }, { id: 'normal', label: 'Normal', desc: 'As written.' }, { id: 'hard', label: 'Hard', desc: 'Larger forces.' }],
+    stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, owned: true }, { id: 'b', name: 'Old scars', desc: 'Champion starts at level 2.', cost: 4, owned: false }],
+  },
   progress: { next: 'm2', bestWave: 7, won: 1, quickDifficulty: 'warlord' },
 };
 

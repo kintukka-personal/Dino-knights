@@ -49,6 +49,15 @@ export interface RWorld {
   events?: SimEvent[];
 }
 
+/** A place the mission points at. Tiles. */
+export interface RMarker {
+  x: number;
+  y: number;
+  r: number;
+  label: string;
+  tone: 'goal' | 'mine' | 'enemy' | 'idle';
+}
+
 /** What the renderer needs from Game. Game satisfies this structurally. */
 export interface GameLike {
   readonly world: unknown;
@@ -57,6 +66,7 @@ export interface GameLike {
   readonly selected: Set<number>;
   /** where the current guide step points, in tiles */
   readonly guide?: { point: { x: number; y: number } | null } | null;
+  readonly markers?: readonly RMarker[];
 }
 
 export interface RGame {
@@ -65,6 +75,7 @@ export interface RGame {
   localPlayer: number;
   selected: Set<number>;
   guide?: { point: { x: number; y: number } | null } | null;
+  markers?: readonly RMarker[];
 }
 
 export function asRGame(g: GameLike): RGame {

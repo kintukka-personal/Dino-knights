@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type GameSummary } from '../src/app/config';
-import { emptyProgress, isUnlocked, nextMission, quickDifficulty, recordGame, sanitizeProgress, type Progress } from '../src/app/progress';
+import { emptyProgress, isUnlocked, nextMission, quickDifficulty, recordGame, runOf, sanitizeProgress, starsLeft, togglePerk, type Progress } from '../src/app/progress';
 import { MISSIONS } from '../src/campaign/missions';
 import { Game } from '../src/game';
 import { isRetreat } from '../src/orders';
@@ -48,6 +48,22 @@ describe('saved progress', () => {
     expect(sanitizeProgress({ completed: ['the-raid', 4], stars: { a: 99, b: 'x' }, bestWave: -3 })).toMatchObject({ completed: ['the-raid'], stars: { a: 3, b: 0 }, bestWave: 0 });
     // A save from before Hold the Line existed keeps its finished missions open.
     expect(isUnlocked(sanitizeProgress({ completed: ['the-raid'] }), 'the-raid')).toBe(true);
+  });
+});
+
+describe('the war chest', () => {
+  it('spends stars, refuses what they do not cover and gives the full price back', () => {
+    let p: Progress = { ...emptyProgress(), stars: { 'first-roots': 3, 'hold-the-line': 1 } };
+    p = togglePerk(p, 'granary');
+    expect([p.perks, starsLeft(p)]).toEqual([['granary'], 2]);
+    expect(togglePerk(p, 'sharp').perks).toEqual(['granary']);
+    expect(togglePerk(p, 'nonsense').perks).toEqual(['granary']);
+    p = togglePerk(p, 'granary');
+    expect([p.perks, starsLeft(p)]).toEqual([[], 4]);
+  });
+  it('drops upgrades, choices and settings a save has no right to', () => {
+    const p = sanitizeProgress({ stars: { 'first-roots': 3 }, perks: ['granary', 'sharp', 7], choices: { riders: 'free', ledger: 'eaten', other: 'x' }, challenge: 'silly' });
+    expect(runOf(p)).toEqual({ challenge: 'normal', perks: ['granary'], choices: { riders: 'free' } });
   });
 });
 

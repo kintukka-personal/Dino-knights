@@ -144,7 +144,8 @@ export interface ShellServices {
   spriteFor(unitId: string, realm: Realm): string | null;
   /** key art, crests, backdrops from public/art (null if missing) */
   artFor(name: string): string | null;
-  missions: { id: string; title: string; realm: Realm; blurb: string; objectives: string[]; locked: boolean; completed: boolean; stars: number; par: number; art: string | null }[];
+  missions: MissionInfo[];   // src/ui/screens/types.ts
+  campaign: CampaignInfo;    // chapters, difficulty, war chest
   progress: { next: string | null; bestWave: number; won: number; quickDifficulty: Difficulty };
 }
 export interface Shell {
@@ -184,7 +185,13 @@ export interface Objective { id: string; text: string; hidden?: boolean; optiona
   check(world: World, player: number): boolean }
 export interface Mission { id: string; title: string; realm: Realm; enemyRealm: Realm; blurb: string;
   config: Partial<GameConfig>; intro: string[]; outro: string; hints: { atTick?: number; when?: (w: World) => boolean; text: string }[];
-  objectives: Objective[]; setup(world: World): void; failure?(world: World, player: number): string | null }
+  objectives: Objective[]; setup(world: World, run: CampaignRun): void;
+  update?(world: World, run: CampaignRun): void;        // every half second
+  triggers?: Trigger[]; chatter?: Chatter[]; markers?(world: World): Marker[];
+  leader?(run: CampaignRun): Realm; failure?(world: World, player: number): string | null }
 export const MISSIONS: Mission[];
 export function missionById(id: string): Mission | undefined;
 ```
+`CampaignRun` (`run.ts`: difficulty, upgrades, decisions) travels in `GameConfig.campaign`, so a replay or restart rebuilds the
+same world. Scripts must be pure functions of the world and the run; anything they remember goes in `world.script`, which
+is hashed. Scenes and decisions are data in `story.ts`, played by `src/app/scene.ts`. `types.ts` is the full definition.

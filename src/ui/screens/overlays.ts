@@ -189,7 +189,9 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
     const next = nextId ? Button({ label: 'Next mission', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startMission(nextId) }) : null;
     const again = Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
     primary = next ?? again;
-    const tip = win ? null : WAR_TIPS[Math.floor(s.ticks / 20) % WAR_TIPS.length];
+    const easier = extra.easier ? Button({ label: 'Try on Easy', icon: 'shield', size: 'lg', onClick: () => ctx.hooks.restartEasier() }) : null;
+    // Advice about bases means nothing in a mission that never had one.
+    const tip = win || (s.config.mode === 'mission' && !s.stats[0]?.feedGathered) ? null : WAR_TIPS[Math.floor(s.ticks / 20) % WAR_TIPS.length];
     root.replaceChildren(
       h('div', { class: 'dk-overlay__scrim' }),
       h(
@@ -207,6 +209,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
           { class: 'dk-over__actions' },
           Button({ label: 'Watch replay', icon: 'film', onClick: () => ctx.hooks.watchReplay() }),
           again,
+          easier,
           next,
           Button({ label: 'Main menu', icon: 'house', onClick: () => ctx.hooks.quitToMenu() }),
         ),

@@ -1,5 +1,6 @@
 import type { Realm } from '../../data/defs';
 import type { AppHooks, Difficulty, GameSummary } from '../../app/config';
+import type { Challenge } from '../../campaign/run';
 import type { UiAudio } from '../kit/audio';
 import type { ToastKind } from '../kit/toast';
 
@@ -18,6 +19,18 @@ export interface MissionInfo {
   /** minutes for the time star */
   par: number;
   art: string | null;
+  /** the realm's chapter this mission belongs to */
+  chapter: number;
+}
+
+/** The campaign as the menu shows it. */
+export interface CampaignInfo {
+  chapters: { title: string; realm: Realm; blurb: string }[];
+  challenge: Challenge;
+  challenges: { id: Challenge; label: string; desc: string }[];
+  stars: number;
+  starsLeft: number;
+  perks: { id: string; name: string; desc: string; cost: number; owned: boolean }[];
 }
 
 /** What the player has done so far, for the title and end screens. */
@@ -32,6 +45,8 @@ export interface ProgressInfo {
 /** Extra facts about a finished game that only the application knows. */
 export interface GameOverExtra {
   nextMission?: string;
+  /** a lost mission that can be tried again on Easy */
+  easier?: boolean;
   /** a new best Last Stand */
   record?: boolean;
   isReplay?: boolean;
@@ -45,6 +60,7 @@ export interface ShellServices {
   artFor(name: string): string | null;
   missions: MissionInfo[];
   progress: ProgressInfo;
+  campaign: CampaignInfo;
   /** optional: base art per tier (1..4); the codex falls back to the Siege Corps sprite */
   tierSpriteFor?(tier: number, realm: Realm): string | null;
 }

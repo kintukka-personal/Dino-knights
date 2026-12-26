@@ -28,6 +28,17 @@ export function spawnChampion(world: World, owner: number, x: number, y: number,
   return e;
 }
 
+/** Start a champion above level 1. */
+export function setChampionLevel(world: World, owner: number, level: number): void {
+  const c = world.players[owner]?.champion;
+  const e = c ? world.entities.get(c.id) : undefined;
+  if (!c || !e || c.level >= level) return;
+  c.level = level;
+  c.xp = LEVEL_XP[level - 1] ?? 0;
+  applyLevel(world, e, level);
+  e.hp = e.maxHp;
+}
+
 export function championOf(world: World, owner: number): Entity | null {
   const id = world.players[owner]?.champion?.id;
   return id ? (world.entities.get(id) ?? null) : null;

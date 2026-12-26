@@ -3,6 +3,7 @@ import type { Game } from '../../game';
 import { h } from '../kit/h';
 import { createAlerts } from './alerts';
 import { createChampion } from './champion';
+import { createChatter } from './chatter';
 import { createDecree } from './decree';
 import { createSiege } from './siege';
 import { createTarget } from './target';
@@ -36,13 +37,15 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
 
   const champion = createChampion(ctx);
   const siege = createSiege(ctx);
+  const chatter = createChatter(ctx);
   const target = createTarget(ctx);
   const decree = createDecree(ctx);
 
-  const parts: Component[] = [top, ctl, objectives, siege, banner, alerts, minimap, selection, card, champion, touchbar, target, decree];
+  const parts: Component[] = [top, ctl, objectives, siege, chatter, banner, alerts, minimap, selection, card, champion, touchbar, target, decree];
   const tools = h('div', { class: 'hud-tools' }, champion.el, touchbar.el, target.el);
   const bottom = h('div', { class: 'hud-bottom' }, tools, minimap.el, selection.el, card.el);
-  banner.el.prepend(siege.el);
+  banner.el.prepend(siege.el, chatter.el);
+  wrap.classList.toggle('is-landless', game.world.players[game.localPlayer]?.landless === true);
   wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom, decree.el);
 
   // Ring the button the guide is talking about. Looked up again when the step or the buttons change.

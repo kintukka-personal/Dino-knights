@@ -170,6 +170,32 @@
 .dk-start { width: 100%; }
 
 /* ---------- Campaign ---------- */
+.dk-campbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 26px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--edge); }
+.dk-campbar__diff { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.dk-campbar__note { color: var(--ink-dim); font-size: 16px; }
+.dk-chapters { display: grid; gap: 40px; }
+.dk-chapter { scroll-margin-top: 8px; }
+.dk-chapter__head { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--realm); }
+.dk-chapter__head .dk-crest, .dk-chapter__head > .dk-icon { width: 58px; height: 58px; object-fit: contain; }
+.dk-chapter__kicker { font: 600 13px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass-hi); }
+.dk-chapter__kicker span { margin-left: 12px; color: var(--realm-hi); }
+.dk-shell .dk-chapter__title { font: 700 30px/1.2 var(--font-display); margin: 6px 0 2px; }
+.dk-chapter__blurb { font-size: 18px; color: var(--ink-dim); }
+.dk-chapter.is-shut .dk-chapter__head { opacity: 0.65; }
+.dk-shell .dk-chest__left { font-size: 18px; margin-bottom: 14px; }
+.dk-chest__left b { font-size: 24px; color: var(--brass-hi); }
+.dk-shell .dk-chest__note { margin-top: 14px; color: var(--ink-dim); }
+.dk-chest { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.dk-perk { display: flex; flex-direction: column; gap: 6px; padding: 14px; text-align: left; font: 400 16px/1.35 var(--font-body); color: var(--ink); background: var(--panel-2); border: 1px solid var(--edge-hi); cursor: pointer; }
+.dk-perk:hover, .dk-perk:focus-visible { border-color: var(--brass-hi); outline: none; box-shadow: 0 0 0 1px var(--brass-hi); }
+.dk-perk[aria-disabled] { cursor: not-allowed; opacity: 0.6; }
+.dk-perk.is-owned { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--panel-2)); }
+.dk-perk__top { display: flex; justify-content: space-between; gap: 10px; }
+.dk-perk__top b { font: 700 17px/1.2 var(--font-display); }
+.dk-perk__cost { color: var(--brass-hi); white-space: nowrap; }
+.dk-perk__cost .dk-icon { width: 13px; height: 13px; margin-right: 5px; color: var(--ok); }
+.dk-perk__desc { flex: 1; }
+.dk-perk__state { font-size: 14px; color: var(--ink-dim); }
 .dk-missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 .dk-mission { --cut: 10px; }
 .dk-mission__art { position: relative; height: 120px; overflow: hidden; background: var(--bg-0); }
@@ -185,7 +211,10 @@
 .dk-objectives li { display: flex; gap: 8px; font-size: 15px; line-height: 1.35; align-items: flex-start; }
 .dk-objectives__tick { color: var(--brass); margin-top: 1px; }
 .dk-mission.is-locked .dk-mission__art, .dk-mission.is-locked .dk-mission__title { filter: grayscale(0.8) brightness(0.8); }
-.dk-mission__foot { margin-top: auto; padding-top: 8px; }
+.dk-mission__foot { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; }
+.dk-mission.is-locked { align-self: start; }
+.dk-mission.is-locked .dk-mission__art { height: 72px; }
+.dk-mission.is-locked .dk-mission__blurb { color: var(--ink-faint); }
 
 .dk-mission__par { font-size: 15px; color: var(--brass-hi); }
 .dk-stars { display: inline-flex; gap: 3px; font-size: 20px; line-height: 1; color: var(--ink-faint); }
@@ -451,7 +480,12 @@
   .dk-pause__menu { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
   .dk-pause__foot { display: none; }
   .dk-over__outcome { font-size: 34px; margin-top: 2px; }
-  .dk-brief__art { height: 60px !important; }
+  .dk-brief__art { display: none; }
   .dk-modal__body { max-height: 50vh; padding-block: 12px; }
   .dk-modal__foot { padding-block: 0 12px; }
+}
+
+/* A briefing longer than the screen fades out at the bottom edge, so it reads as "scroll", not as cut off. */
+.dk-shell .dk-modal__body:has(> .dk-brief), .dk-modal__body:has(> .dk-brief) {
+  padding-bottom: 28px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
 }

@@ -9,6 +9,8 @@ import { createAi } from '../src/sim/ai';
 import { createSkirmish } from '../src/sim/scenario';
 import { DEFAULT_CONFIG } from '../src/app/config';
 import type { Entity, World } from '../src/sim/types';
+import { CHAPTERS, storyText } from '../src/campaign/story';
+import { NO_RUN } from '../src/campaign/run';
 
 const units = (w: World, owner: number, defId?: string): Entity[] =>
   [...w.entities.values()].filter((e) => e.owner === owner && !(e.defId === 'siege_corps') && (!defId || e.defId === defId));
@@ -28,8 +30,9 @@ function drive(game: Game, script: (g: Game) => void, maxTicks: number): void {
 const base = (g: Game): Entity => carriersOf(g.world, 0)[0] as Entity;
 
 describe('mission data', () => {
-  it('has five missions with text, hints and objectives, found by id', () => {
-    expect(MISSIONS.map((m) => m.id)).toEqual(['first-roots', 'hold-the-line', 'the-raid', 'the-hunt', 'citadel-war']);
+  it('has twelve missions in four chapters with text, hints and objectives, found by id', () => {
+    expect(MISSIONS.map((m) => m.id)).toEqual(CHAPTERS.flatMap((c) => c.missions));
+    expect([MISSIONS.length, CHAPTERS.length]).toEqual([12, 4]);
     for (const m of MISSIONS) {
       expect(missionById(m.id)).toBe(m);
       expect(m.intro.length).toBeGreaterThanOrEqual(2);
@@ -45,8 +48,12 @@ describe('mission data', () => {
 
   it('follows the voice rules: no exclamation marks or banned words', () => {
     const banned = /epic|legendary|ultimate|unleash|forge your destiny|dominate|immersive|revolutionary|next-gen|embark|utilize|commence|good luck|have fun/i;
+    for (const t of storyText()) {
+      expect(t, t).not.toMatch(/!/);
+      expect(t, t).not.toMatch(banned);
+    }
     for (const m of MISSIONS) {
-      const text = [m.title, m.blurb, m.outro, ...m.intro, ...m.hints.map((h) => h.text), ...m.objectives.map((o) => o.text), ...(m.steps ?? []).map((x) => x.text)];
+      const text = [...(m.chatter ?? []).flatMap((c) => c.lines.map((l) => l.text)), ...(m.triggers ?? []).map((x) => x.notice ?? ''), m.title, m.blurb, m.outro, ...m.intro, ...m.hints.map((h) => h.text), ...m.objectives.map((o) => o.text), ...(m.steps ?? []).map((x) => x.text)];
       for (const t of text) {
         expect(t, t).not.toMatch(/!/);
         expect(t, t).not.toMatch(banned);
@@ -55,7 +62,7 @@ describe('mission data', () => {
   });
 
   it('matches the brief for each mission', () => {
-    const [m1, hold, m2, hunt, m3] = MISSIONS as [Mission, Mission, Mission, Mission, Mission];
+    const [m1, hold, m2, hunt, m3] = ['first-roots', 'hold-the-line', 'the-raid', 'the-hunt', 'citadel-war'].map((id) => missionById(id)) as [Mission, Mission, Mission, Mission, Mission];
     expect([m1.realm, m1.enemyAi, m1.config.fog, m1.config.mapSize, m1.config.neutrals]).toEqual(['crown', false, false, 'small', true]);
     expect([m2.realm, m2.enemyRealm, m2.config.difficulty]).toEqual(['horde', 'crown', 'recruit']);
     expect([m3.realm, m3.enemyRealm, m3.config.difficulty, m3.config.mapSize, m3.config.fog, m3.config.neutrals]).toEqual(['marsh', 'crown', 'warlord', 'medium', true, true]);
@@ -68,9 +75,10 @@ describe('mission data', () => {
     for (const m of MISSIONS) {
       const g = newGame(m, true);
       expect(g.world.players[0]?.realm).toBe(m.realm);
-      expect(carriersOf(g.world, 0).length).toBe(1);
-      // Hold the Line has waves instead of an enemy base.
-      expect(carriersOf(g.world, 1).length).toBe(m.id === 'hold-the-line' ? 0 : 1);
+      const scripted = ['hold-the-line', 'the-long-road', 'a-loud-night', 'three-wells', 'the-toll-road', 'night-of-horns', 'the-paymaster'];
+      expect(carriersOf(g.world, 0).length, m.id).toBe(m.id === 'a-loud-night' ? 0 : 1);
+      // Scripted enemies arrive from the edge of the map; the Chancellor starts with two bases.
+      expect(carriersOf(g.world, 1).length, m.id).toBe(scripted.includes(m.id) ? 0 : m.id === 'the-chancellors-table' ? 2 : 1);
       expect(g.objectives.length).toBe(m.objectives.length);
     }
   });
@@ -336,7 +344,7 @@ describe('objective checks are pure reads', () => {
   it('do not change the world', () => {
     for (const m of MISSIONS) {
       const w = createSkirmish({ ...DEFAULT_CONFIG, ...m.config, playerRealm: m.realm, enemyRealm: m.enemyRealm });
-      m.setup(w);
+      m.setup(w, NO_RUN);
       const before = JSON.stringify([...w.entities.values()].map((e) => [e.id, e.x, e.y, e.hp, e.state]));
       const nodes = JSON.stringify(w.map.nodes);
       for (const o of m.objectives) o.check(w, 0);

@@ -4,10 +4,13 @@ import 'pixi.js/unsafe-eval';
 import './ui/styles/tokens.css';
 import { MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type AppHooks, type GameConfig, type GameSummary } from './app/config';
 import { showBriefing } from './app/briefing';
+import { showScene } from './app/scene';
 import { MusicDirector } from './app/director';
 import { audio } from './audio';
-import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, saveProgress } from './app/progress';
+import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
+import { CHALLENGES, PERKS } from './campaign/run';
+import { AFTER, BEFORE, CHAPTERS, chapterOf, type Scene, type Speaker } from './campaign/story';
 import { MISSIONS, missionById } from './campaign/missions';
 import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
@@ -18,6 +21,7 @@ import { Game, type LoggedCommand } from './game';
 import { attachInput, type InputHandle } from './input';
 import { GameRenderer } from './render/renderer';
 import { createAi } from './sim/ai';
+import { championOf } from './sim/champion';
 import { toTiles } from './sim/core';
 import { warbandRealm } from './sim/world';
 import { isCompact, settings } from './ui/kit';
@@ -96,11 +100,49 @@ const services: ShellServices = {
   },
   missions: [],
   progress: { next: null, bestWave: 0, won: 0, quickDifficulty: 'recruit' },
+  campaign: { chapters: [], challenge: 'normal', challenges: CHALLENGES, stars: 0, starsLeft: 0, perks: [] },
 };
+
+/** A mission's painting: one of the backdrops, or a champion's portrait. */
+function paintingFor(m: Mission): string | null {
+  const who = m.art.startsWith('portrait_') ? (m.art.slice(9) as Realm) : null;
+  return who ? services.portraitFor('champion', who) : services.artFor(m.art);
+}
+
+function faceFor(s: Speaker): string | null {
+  if (s.face.kind === 'base') return services.tierSpriteFor?.(s.face.tier, s.realm) ?? null;
+  return s.face.kind === 'portrait' ? services.portraitFor(s.face.unit, s.realm) : services.spriteFor(s.face.unit, s.realm);
+}
+
+function setProgress(p: Progress): void {
+  progress = p;
+  saveProgress(p);
+  refreshMissions();
+}
+
+/** Play a scene and remember what was decided in it. `card` opens with the chapter title. */
+function playScene(mission: Mission, scene: Scene | undefined, card: boolean, then: () => void): void {
+  if (!scene) return then();
+  const n = chapterOf(mission.id);
+  const c = CHAPTERS[n];
+  showScene({
+    scene, art: paintingFor(mission), faceFor,
+    chapter: card && c?.missions[0] === mission.id ? { number: n + 1, title: c.title, blurb: c.blurb, realm: c.realm } : undefined,
+    chosen: scene.choice ? progress.choices[scene.choice.id] : undefined,
+    onDone: (picked) => {
+      if (picked && scene.choice) setProgress({ ...progress, choices: { ...progress.choices, [scene.choice.id]: picked } });
+      then();
+    },
+  });
+}
 
 function refreshMissions(): void {
   services.missions.length = 0;
   services.progress = { next: nextMission(progress), bestWave: progress.bestWave, won: progress.won, quickDifficulty: quickDifficulty(progress) };
+  services.campaign = {
+    chapters: CHAPTERS, challenge: progress.challenge, challenges: CHALLENGES, stars: starTotal(progress), starsLeft: starsLeft(progress),
+    perks: PERKS.map((p) => ({ ...p, owned: progress.perks.includes(p.id) })),
+  };
   MISSIONS.forEach((m) => {
     services.missions.push({
       id: m.id, title: m.title, realm: m.realm, blurb: m.blurb,
@@ -109,7 +151,8 @@ function refreshMissions(): void {
       completed: progress.completed.includes(m.id),
       stars: progress.stars[m.id] ?? 0,
       par: m.par,
-      art: services.artFor(m.art),
+      art: paintingFor(m),
+      chapter: chapterOf(m.id),
     });
   });
 }
@@ -159,7 +202,8 @@ async function startGame(opts: StartOptions): Promise<void> {
     mission: opts.mission,
     aiFactory: createAi,
     replay: opts.replay,
-    steps: settings.get().showTips ? (opts.config?.mode === 'survival' || opts.fromConfig?.mode === 'survival' ? SIEGE_STEPS : SKIRMISH_STEPS) : [],
+    // A mission brings its own guide or none: battle advice would tell the player to do the wrong thing.
+    steps: !opts.mission && settings.get().showTips ? (opts.config?.mode === 'survival' || opts.fromConfig?.mode === 'survival' ? SIEGE_STEPS : SKIRMISH_STEPS) : [],
   });
   const sides = sideRealms(game.config);
   const realms: Realm[] = [...new Set(game.config.neutrals ? [...sides, warbandRealm(sides)] : sides)];
@@ -177,7 +221,7 @@ async function startGame(opts: StartOptions): Promise<void> {
       return view.zoom;
     },
   };
-  const home = game.carriers()[0];
+  const home = game.carriers()[0] ?? championOf(game.world, game.localPlayer);
   if (isCompact()) view.zoom = 0.5;
   if (home) {
     view.centerOnTile(toTiles(home.x), toTiles(home.y), game);
@@ -282,11 +326,13 @@ function onGameOver(game: Game, summary: GameSummary): void {
   }
   const i = mission ? MISSIONS.indexOf(mission) : -1;
   const next = won && i >= 0 ? MISSIONS[i + 1]?.id : undefined;
-  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > oldBest && game.config.mode === 'survival', isReplay: game.isReplay };
+  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > oldBest && game.config.mode === 'survival', isReplay: game.isReplay, easier: !won && !!mission && !game.isReplay && game.config.campaign?.challenge !== 'easy' };
   window.setTimeout(() => {
     if (session !== s) return;
     if (won && mission && !game.isReplay) {
-      showBriefing({ mission, art: services.artFor(mission.art), mode: 'outro', onContinue: () => shell.showGameOver(summary, extra) });
+      const after = AFTER[mission.id];
+      const scene: Scene = { lines: [{ who: 'pell', text: mission.outro }, ...(after?.lines ?? [])], choice: after?.choice };
+      playScene(mission, scene, false, () => shell.showGameOver(summary, extra));
     } else {
       shell.showGameOver(summary, extra);
     }
@@ -300,13 +346,29 @@ const hooks: AppHooks = {
   startMission: (id) => {
     const mission = missionById(id);
     if (!mission) return;
-    showBriefing({
-      mission,
-      art: services.artFor(mission.art),
-      mode: 'intro',
-      onContinue: () => void startGame({ mission }),
-      onCancel: () => shell.show('campaign'),
-    });
+    // Coming from a finished game: clear the field before the next scene.
+    if (session) stopGame();
+    shell.hideGameOver();
+    shell.show('campaign');
+    const brief = (): void =>
+      showBriefing({ mission, art: paintingFor(mission), onContinue: () => void startGame({ mission, config: { campaign: runOf(progress) } }) });
+    // Finished missions go straight to the orders, unless the scene holds a decision worth making again.
+    if (progress.completed.includes(id) && !BEFORE[id]?.choice) brief();
+    else playScene(mission, BEFORE[id], true, brief);
+  },
+  playStory: (id) => {
+    const mission = missionById(id);
+    if (!mission) return;
+    const strip = (s: Scene | undefined): Scene => ({ lines: s?.lines ?? [] });
+    playScene(mission, strip(BEFORE[id]), true, () => playScene(mission, { lines: [{ who: 'pell', text: mission.outro }, ...strip(AFTER[id]).lines] }, false, () => undefined));
+  },
+  setChallenge: (challenge) => setProgress({ ...progress, challenge }),
+  togglePerk: (id) => setProgress(togglePerk(progress, id)),
+  restartEasier: () => {
+    const mission = session?.mission ?? lastFinished?.mission;
+    if (!mission) return;
+    setProgress({ ...progress, challenge: 'easy' });
+    void startGame({ mission, config: { campaign: runOf(progress) } });
   },
   startLastStand: (realm) => {
     const foes = REALM_IDS.filter((r) => r !== realm);

@@ -1,3 +1,4 @@
+import type { CampaignRun, Challenge } from '../campaign/run';
 import type { Realm } from '../data/defs';
 
 export type Difficulty = 'recruit' | 'warlord' | 'tyrant';
@@ -22,6 +23,8 @@ export interface GameConfig {
   /** neutral mercenary warbands guarding resource nodes */
   neutrals: boolean;
   startingResources: 'standard' | 'rich';
+  /** what the player brings into a mission: upgrades, choices and challenge. Part of the config so replays repeat it. */
+  campaign?: CampaignRun;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -78,6 +81,13 @@ export interface AppHooks {
   /** resume after pause */
   resume(): void;
   restart(): void;
+  /** set the campaign to Easy and start the same mission again */
+  restartEasier(): void;
+  /** play a finished mission's scenes again */
+  playStory(missionId: string): void;
+  setChallenge(c: Challenge): void;
+  /** buy or hand back a war chest upgrade */
+  togglePerk(id: string): void;
   quitToMenu(): void;
   /** replay the game that just ended, optionally at a speed multiplier */
   watchReplay(): void;

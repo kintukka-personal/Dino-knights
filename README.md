@@ -16,8 +16,9 @@ npm run dev        # http://localhost:5173
 ```
 
 Menu: **Play** starts the next campaign mission (the first one teaches the game). **Quick battle** is one press to a fair
-fight on a new map. **Last Stand** is endless waves. **Campaign** has five missions with three stars each. **Custom battle**
-sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
+fight on a new map. **Last Stand** is endless waves. **Campaign** is twelve missions in four
+chapters, with story scenes between them, four decisions, three difficulties and a war chest where stars buy upgrades.
+**Custom battle** sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
 
 Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a skirmish directly.
 `?quick=1&survival=1&realm=crown` starts a Last Stand. Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
@@ -89,7 +90,7 @@ select your army, draw a box and clear the selection. Hold any button to read wh
   no `Math.random`, no trig in anything that feeds state. Systems: movement and steering, combat, production,
   vision, capture, neutrals, elimination. Players act only through **commands**; the sim validates everything.
 - `src/sim/ai/`: the computer opponent, which issues commands like a player.
-- `src/campaign/`: mission scripts and objectives.
+- `src/campaign/`: mission scripts and objectives, the story (`story.ts`), difficulty and upgrades (`run.ts`).
 - `src/game.ts`: the fixed-timestep loop, selection, control groups, the command log, objectives.
 - `src/render/`: PixiJS rendering. Reads sim state only. Painted terrain, decorations, fog, particles, sprite gait.
 - `src/audio/`: WebAudio. Synthesised effects, voices, generative music per realm, plus a few rendered samples.

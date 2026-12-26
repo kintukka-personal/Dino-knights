@@ -28,7 +28,7 @@ export const emptyStats = (): PlayerStats => ({
   unitsTrained: 0, unitsLost: 0, unitsKilled: 0, structuresDestroyed: 0, basesCaptured: 0, feedGathered: 0, ironGathered: 0, peakPopulation: 0,
 });
 
-const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'decreeTier'> => ({ champion: null, decrees: [], offer: null, decreeTier: 1 });
+const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'decreeTier' | 'landless'> => ({ champion: null, decrees: [], offer: null, decreeTier: 1, landless: false });
 
 export interface WorldOptions {
   seed: number;
@@ -72,7 +72,7 @@ export function createWorld(opts: WorldOptions): World {
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -92,7 +92,7 @@ function checkElimination(world: World): void {
     if (p.isNeutral || p.id === world.siege?.player) continue;
     const resigned = p.eliminated && [...world.entities.values()].some((e) => e.owner === p.id);
     if (resigned) eliminate(world, p);
-    else if (!p.eliminated && carriersOf(world, p.id).length === 0) eliminate(world, p);
+    else if (!p.eliminated && !p.landless && carriersOf(world, p.id).length === 0) eliminate(world, p);
   }
   if (siegeBeaten(world) && world.siege) (world.players[world.siege.player] as Player).eliminated = true;
   const alive = world.players.filter((p) => !p.isNeutral && !p.eliminated);
@@ -180,6 +180,8 @@ export function hashWorld(world: World): number {
     h.add(world.siege.cleared);
     h.add(world.siege.timer);
   }
+  // Keys are written by mission scripts in a fixed order, but sort anyway: the hash must not depend on it.
+  for (const k of Object.keys(world.script).sort()) h.add(Math.round(world.script[k] as number));
   for (const n of world.map.nodes) h.add(n.amount);
   for (const q of world.pending) {
     h.add(q.tick);

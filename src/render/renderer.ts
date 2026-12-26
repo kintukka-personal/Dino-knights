@@ -13,6 +13,7 @@ import { FogLayer } from './fog';
 import { Fx } from './fx';
 import { Puppet, gaitFor, gaitFreq } from './gait';
 import { HarvestLayer } from './harvest';
+import { Markers } from './markers';
 import { NodeLayer } from './nodes';
 import { TILE, TerrainLayer } from './terrainLayer';
 
@@ -100,6 +101,7 @@ export class GameRenderer {
   private nodes = new NodeLayer(this.entityLayer);
   private atmosphere = new Atmosphere();
   private fog = new FogLayer();
+  private marks = new Markers();
   private pointer = new Graphics(); // guide arrow, drawn over everything in the world
   private overlay = new Graphics(); // screen-space (box select)
   private views = new Map<number, View>();
@@ -134,7 +136,7 @@ export class GameRenderer {
     this.shadowTex = shadowTexture();
     this.world.addChild(
       this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.harvest.container, this.shadowLayer,
-      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.pointer,
+      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.marks.container, this.pointer,
     );
     this.drawPointer();
     this.app.stage.addChild(this.world, this.atmosphere.screen, this.overlay);
@@ -286,6 +288,7 @@ export class GameRenderer {
     this.atmosphere.update(timeMs, dtMs, this.app.screen.width, this.app.screen.height, this.quality.particles);
     this.fog.update(dtMs, vis, vis !== null);
     this.syncPointer(rg, timeMs);
+    this.marks.sync(rg.markers ?? [], rg.world.players[rg.localPlayer]?.color ?? 0xffffff, this.camera.zoom);
     this.lunges.clear();
     this.flashes.clear();
 

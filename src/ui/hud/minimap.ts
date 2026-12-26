@@ -214,6 +214,21 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
       g.strokeRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
     }
 
+    // places the mission is about
+    for (const m of game.markers) {
+      const c = toPx(m.x, m.y);
+      const col = m.tone === 'goal' ? p.brass : m.tone === 'enemy' ? p.danger : m.tone === 'mine' ? hex(world.players[me]?.color ?? 0xffffff) : p.ink;
+      const r = Math.max(6, m.r * scale);
+      g.lineWidth = 4;
+      g.strokeStyle = '#000000b0';
+      g.beginPath();
+      g.arc(c.x, c.y, r, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = col;
+      g.stroke();
+    }
+
     // alert pings
     // where the guide is pointing
     const gp = game.guide?.point;

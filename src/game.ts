@@ -2,7 +2,8 @@ import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config'
 import { REALMS } from './data/defs';
 import { powerDef } from './data/champions';
 import { DECREES } from './data/decrees';
-import type { Mission, Objective, Step } from './campaign/types';
+import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
+import type { Line, Marker, Mission, Objective, Step } from './campaign/types';
 import { TICK_MS, TICK_RATE } from './sim/core';
 import type { AiController, AiFactory } from './sim/ai/types';
 import type { SimEvent } from './sim/events';
@@ -79,6 +80,10 @@ export class Game {
   /** hint text currently shown by the mission, if any */
   hint: string | null = null;
   guide: GuideState | null = null;
+  /** everything characters have said so far; the HUD shows it at reading speed */
+  readonly said: Line[] = [];
+  /** places the mission wants on the map */
+  markers: Marker[] = [];
   /** entity under the pointer, or 0 */
   hover = 0;
   lastAlert: { x: number; y: number; kind: string; tick: number } | null = null;
@@ -96,6 +101,7 @@ export class Game {
   private steps: Step[];
   private stepIdx = 0;
   private shownHints = new Set<number>();
+  private spoken = new Set<number>();
 
   constructor(opts: GameOptions = {}) {
     this.mission = opts.mission;
@@ -103,14 +109,19 @@ export class Game {
     if (opts.mission) {
       this.config.mode = 'mission';
       this.config.missionId = opts.mission.id;
-      this.config.playerRealm = opts.mission.realm;
+      const run = this.config.campaign ?? NO_RUN;
+      this.config.playerRealm = opts.mission.leader?.(run) ?? opts.mission.realm;
+      // Always from the mission's own setting, so a restart or replay does not shift it twice.
+      this.config.difficulty = shiftDifficulty(opts.mission.config.difficulty ?? DEFAULT_CONFIG.difficulty, run.challenge);
       this.config.enemyRealm = opts.mission.enemyRealm;
     }
     this.world = createSkirmish(this.config);
     this.isReplay = opts.replay !== undefined;
     this.replayLog = opts.replay ?? [];
     if (opts.mission) {
-      opts.mission.setup(this.world);
+      opts.mission.setup(this.world, this.run);
+      applyPerks(this.world, this.localPlayer, this.run, opts.mission.id);
+      this.markers = opts.mission.markers?.(this.world) ?? [];
       this.objectives = opts.mission.objectives.map((o) => ({ id: o.id, text: o.text, done: false, hidden: o.hidden === true, optional: o.optional === true, progress: '' }));
     }
     this.steps = this.isReplay ? [] : (opts.mission?.steps ?? opts.steps ?? []);
@@ -118,6 +129,10 @@ export class Game {
     if (opts.aiFactory && wantAi) {
       for (const p of this.world.players) if (p.id !== this.localPlayer && !p.isNeutral) this.ais.push(opts.aiFactory(p.id, this.config.difficulty, this.world));
     }
+  }
+
+  private get run() {
+    return this.config.campaign ?? NO_RUN;
   }
 
   get localRealm() {
@@ -183,7 +198,7 @@ export class Game {
     this.publish(w.events);
     const me = w.players[this.localPlayer];
     // Other sides may still be fighting, but the player's game ends with their last base.
-    if (me?.eliminated && !w.over) this.finishWith('defeat', me.resigned ? 'resign' : 'elimination');
+    if (me?.eliminated && !w.over) this.finishWith('defeat', me.resigned ? 'resign' : 'elimination', me.resigned ? undefined : (this.mission?.failure?.(w, this.localPlayer) ?? undefined));
     if (w.tick % 10 === 0) this.evaluateMission();
     if (w.over && !this.summary) {
       this.evaluateObjectives(); // a win by elimination must still tick the final objectives
@@ -247,10 +262,34 @@ export class Game {
     });
   }
 
+  /** Scripted events change the world, so what has fired is kept in the world and a replay repeats it exactly. */
+  private runScript(m: Mission): void {
+    const w = this.world;
+    m.update?.(w, this.run);
+    for (const t of m.triggers ?? []) {
+      const key = `fired.${t.id}`;
+      if (w.script[key] || !t.when(w, this.run)) continue;
+      w.script[key] = 1;
+      const at = t.run(w, this.run);
+      if (t.notice) this.toast?.(t.notice, 'info');
+      if (at) {
+        this.lastAlert = { x: at.x, y: at.y, kind: 'event', tick: w.tick };
+        for (const l of this.alertListeners) l(this.lastAlert);
+      }
+    }
+    m.chatter?.forEach((c, i) => {
+      if (this.spoken.has(i) || !c.when(w)) return;
+      this.spoken.add(i);
+      this.said.push(...c.lines);
+    });
+    this.markers = m.markers?.(w) ?? [];
+  }
+
   private evaluateMission(): void {
     const m = this.mission;
     if (!m || this.world.over) return;
     const w = this.world;
+    this.runScript(m);
     this.evaluateObjectives();
     if (!this.guide) m.hints.forEach((h, i) => {
       if (this.shownHints.has(i)) return;

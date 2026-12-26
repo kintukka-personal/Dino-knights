@@ -1,6 +1,7 @@
 import type { GameConfig } from '../app/config';
 import type { Realm } from '../data/defs';
 import type { World } from '../sim/types';
+import type { CampaignRun } from './run';
 
 export interface Objective {
   id: string;
@@ -32,6 +33,38 @@ export interface Step {
   done(v: StepView): boolean;
 }
 
+export type SpeakerId = 'rook' | 'ash' | 'thorn' | 'pell' | 'vane' | 'dross';
+
+export interface Line {
+  who: SpeakerId;
+  text: string;
+}
+
+/** Characters talking during a mission. Each entry is said once, when it becomes true. */
+export interface Chatter {
+  when(w: World): boolean;
+  lines: Line[];
+}
+
+/** Something that happens once. It may change the world, so it must be a pure function of the world and the run. */
+export interface Trigger {
+  id: string;
+  when(w: World, run: CampaignRun): boolean;
+  /** returns a place on the map to flag, if there is one */
+  run(w: World, run: CampaignRun): { x: number; y: number } | void;
+  /** short notice for the player */
+  notice?: string;
+}
+
+/** A place that matters, drawn as a ring on the ground and on the minimap. Tiles. */
+export interface Marker {
+  x: number;
+  y: number;
+  r: number;
+  label: string;
+  tone: 'goal' | 'mine' | 'enemy' | 'idle';
+}
+
 export interface MissionHint {
   /** show at or after this tick */
   atTick?: number;
@@ -60,7 +93,14 @@ export interface Mission {
   par: number;
   objectives: Objective[];
   /** place extra units, trim the enemy, set resources: runs once after the world is created */
-  setup(world: World): void;
+  setup(world: World, run: CampaignRun): void;
+  /** scripted changes to the world, every half second */
+  update?(world: World, run: CampaignRun): void;
+  triggers?: Trigger[];
+  chatter?: Chatter[];
+  markers?(world: World): Marker[];
+  /** the realm the player leads, when the story lets them choose */
+  leader?(run: CampaignRun): Realm;
   /** return a reason to fail the mission now, or null */
   failure?(world: World, player: number): string | null;
   /** does the enemy AI run? (the tutorial has no opponent) */

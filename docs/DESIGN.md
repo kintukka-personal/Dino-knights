@@ -69,9 +69,16 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 - **Custom battle.** Choose your realm, one to three opponents (a free-for-all: every army fights every other), difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
   neutrals and a rich start.
-- **Campaign.** Five missions in teaching order: First Roots (Crown, guided step by step), Hold the Line (Crown, five waves),
-  The Raid (Horde, capture), The Hunt (Horde, three camps against the clock), Citadel War (Marsh, a full war). Three stars
-  each: win, win inside par, meet a bonus objective.
+- **Campaign.** Twelve missions in four chapters. Three stars each: win, win inside par, meet a bonus objective.
+  1. Crown: First Roots (guided step by step), Hold the Line (five waves), The Long Road (walk the base home).
+  2. Horde: The Raid (capture), The Hunt (three camps against the clock), A Loud Night (a prison break with no base).
+  3. Marsh: Three Wells (hold ground longer than the enemy), The Toll Road (stop pay wagons), Citadel War (a full war).
+  4. Together: Night of Horns (Horde, eight waves), The Paymaster (Crown, a boss and three camps), The Chancellor's Table
+     (the player picks the realm; the other two send reinforcements).
+- **Story.** Short scenes before and after each mission, and characters who talk during it. Four decisions change a later
+  mission. A finished mission's scenes can be replayed from the campaign screen.
+- **Campaign difficulty.** Easy, Normal and Hard scale scripted forces (0.65, 1, 1.3) and shift computer opponents one step.
+- **War chest.** Stars buy upgrades that apply from the second mission on. They can be swapped at any time.
 - **Last Stand.** One base against growing waves. A champion leads every fifth. The best wave is saved.
 - **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.

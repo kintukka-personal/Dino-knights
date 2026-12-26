@@ -137,6 +137,8 @@ export interface Player {
   offer: DecreeId[] | null;
   /** highest base tier already rewarded with an offer */
   decreeTier: number;
+  /** fights without a base: missions decide when this side has lost, not its Siege Corps count */
+  landless: boolean;
 }
 
 /** A shot in flight. Damage lands when `tick` is reached. */
@@ -172,6 +174,8 @@ export interface World {
   /** player id of the neutral warbands, or -1 */
   neutral: number;
   siege: SiegeState | null;
+  /** numbers a mission script keeps between ticks: meters, timers, triggers already fired */
+  script: Record<string, number>;
   over: boolean;
   winner: number;
   overReason: 'elimination' | 'objective' | 'resign';

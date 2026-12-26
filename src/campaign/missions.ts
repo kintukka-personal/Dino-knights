@@ -1,4 +1,4 @@
-// Five missions that teach the game in order: found a base, hold it, take someone else's, live off the land, win a war.
+// The campaign in order. Older missions live here; the scripted ones are in scripted.ts, the story between them in story.ts.
 // All text follows docs/VOICE.md. Objective checks are pure reads of the world.
 import { BASE_TIERS, PLANT_TICKS, UNITS } from '../data/defs';
 import { MT, TICK_RATE, toMT } from '../sim/core';
@@ -6,51 +6,14 @@ import { carriersOf, setFootprint } from '../sim/entities';
 import { spawn } from '../sim/world';
 import { GRASS, inBounds, tileIndex } from '../sim/map';
 import { findTilePath, nearestPassable } from '../sim/pathfinding';
-import type { Entity, World } from '../sim/types';
+import type { World } from '../sim/types';
 import { championOf } from '../sim/champion';
 import { startSiege } from '../sim/siege';
 import { baseStep, plantStep } from './advice';
-import type { Mission, Objective, StepView } from './types';
-
-const PLAYER = 0;
-const ENEMY = 1;
-const minutes = (m: number): number => m * 60 * TICK_RATE;
-
-// ---- shared reads ----------------------------------------------------------------------------------------
-
-const mine = (w: World, player: number, defId: string): Entity[] => [...w.entities.values()].filter((e) => e.owner === player && e.defId === defId);
-const plantedBases = (w: World, player: number): Entity[] => carriersOf(w, player).filter((c) => c.state === 'planted');
-const topTier = (w: World, player: number): number => plantedBases(w, player).reduce((t, c) => Math.max(t, c.tier), 0);
-
-/** Any live node within a planted base's build radius. */
-function harvestsSomething(w: World, player: number): boolean {
-  return plantedBases(w, player).some((c) => {
-    const radius = (BASE_TIERS[c.tier - 1]?.buildRadius ?? 0) * MT;
-    return w.map.nodes.some((n) => n.amount > 0 && Math.hypot(toMT(n.x + 0.5) - c.x, toMT(n.y + 0.5) - c.y) <= radius);
-  });
-}
-
-/** Neutral units that call this camp home, wherever they have wandered. */
-function campGarrison(w: World, campX: number, campY: number): number {
-  let n = 0;
-  for (const e of w.entities.values()) {
-    if (e.owner !== w.neutral || !e.home) continue;
-    if (Math.hypot(e.home.x / MT - (campX + 0.5), e.home.y / MT - (campY + 0.5)) <= 3) n++;
-  }
-  return n;
-}
-
-function clearedCamps(w: World): number {
-  if (w.neutral < 0) return 0;
-  return w.map.camps.filter((c) => campGarrison(w, c.x, c.y) === 0).length;
-}
-
-const heroLevel = (w: World, player: number): number => w.players[player]?.champion?.level ?? 0;
-const count = (n: number, of: number): string => `${Math.min(n, of)}/${of}`;
-
-const lostAllBases = (w: World, player: number): boolean => carriersOf(w, player).length === 0;
-
-const obj = (id: string, text: string, check: Objective['check'], extra: Partial<Objective> = {}): Objective => ({ id, text, check, ...extra });
+import { force, type CampaignRun } from './run';
+import { aLoudNight, chancellorsTable, nightOfHorns, thePaymaster, theLongRoad, theTollRoad, threeWells } from './scripted';
+import { ENEMY, PLAYER, campGarrison, clearedCamps, count, harvestsSomething, heroLevel, lostAllBases, mine, minutes, obj, plantedBases, topTier } from './shared';
+import type { Mission, StepView } from './types';
 
 // ---- mission 1: First Roots -----------------------------------------------------------------------------
 
@@ -226,11 +189,11 @@ const firstRoots: Mission = {
 const HOLD_WAVES = 5;
 
 /** The Horde has no base here: it walks in from the edge of the map, wave after wave. */
-function setupHoldTheLine(w: World): void {
+function setupHoldTheLine(w: World, run: CampaignRun): void {
   for (const e of [...w.entities.values()]) if (e.owner === ENEMY) w.entities.delete(e.id);
   const foe = w.players[ENEMY];
   if (foe) foe.champion = null;
-  startSiege(w, ENEMY, HOLD_WAVES, 1.1, 75);
+  startSiege(w, ENEMY, HOLD_WAVES, 1.1 * force(run), 75);
   const p = w.players[PLAYER];
   if (p) {
     p.feed = 600;
@@ -446,7 +409,12 @@ const citadelWar: Mission = {
   failure: (w, p) => (lostAllBases(w, p) ? 'Your last Siege Corps fell. The Crown holds the valley.' : null),
 };
 
-export const MISSIONS: Mission[] = [firstRoots, holdTheLine, theRaid, theHunt, citadelWar];
+export const MISSIONS: Mission[] = [
+  firstRoots, holdTheLine, theLongRoad,
+  theRaid, theHunt, aLoudNight,
+  threeWells, theTollRoad, citadelWar,
+  nightOfHorns, thePaymaster, chancellorsTable,
+];
 
 export function missionById(id: string): Mission | undefined {
   return MISSIONS.find((m) => m.id === id);
