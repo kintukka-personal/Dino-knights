@@ -53,7 +53,7 @@ const fromDecree = (id: DecreeId, cost: number, track: PerkDef['track']): PerkDe
 export const PERKS: PerkDef[] = [
   { id: 'granary', name: 'Full granaries', desc: `Start every mission with ${GRANARY.feed} extra feed and ${GRANARY.iron} extra iron.`, cost: 2, track: 'Supplies' },
   { id: 'escort', name: 'Personal escort', desc: 'Start every mission with two extra Royal Guards.', cost: 3, track: 'Champion' },
-  { id: 'scars', name: 'Battle-hardened', desc: 'Your champion starts at level 2, with Banner unlocked.', cost: 4, track: 'Champion' },
+  { id: 'scars', name: 'Battle-hardened', desc: 'Your champion starts at level 2, with their second power unlocked.', cost: 4, track: 'Champion' },
   fromDecree('mending', 3, 'Army'),
   fromDecree('warcry', 3, 'Champion'),
   fromDecree('harvest', 4, 'Supplies'),

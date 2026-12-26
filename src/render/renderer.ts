@@ -16,6 +16,7 @@ import { Fx } from './fx';
 import { Puppet, gaitFor, gaitFreq } from './gait';
 import { HarvestLayer } from './harvest';
 import { Markers } from './markers';
+import { RouteLayer } from './route';
 import { NodeLayer } from './nodes';
 import { TILE, TerrainLayer } from './terrainLayer';
 
@@ -98,6 +99,7 @@ export class GameRenderer {
   private groundDecor = new Container();
   private zoneLayer = new Container();
   readonly harvest = new HarvestLayer();
+  private readonly routes = new RouteLayer();
   private shadowLayer = new Container();
   private entityLayer = new Container();
   private decor = new DecorLayer(this.entityLayer, this.groundDecor);
@@ -139,7 +141,7 @@ export class GameRenderer {
     this.shadowTex = shadowTexture();
     this.world.addChild(
       this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.harvest.container, this.shadowLayer,
-      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.marks.container, this.pointer,
+      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.routes.g, this.marks.container, this.pointer,
     );
     this.drawPointer();
     this.app.stage.addChild(this.world, this.atmosphere.screen, this.overlay);
@@ -286,6 +288,7 @@ export class GameRenderer {
     this.decor.update(timeMs, rect);
     this.nodes.update(timeMs, dtMs);
     this.harvest.update(rg, dtMs, this.camera.zoom);
+    this.routes.update(rg, this.camera.zoom);
     this.syncEntities(rg, timeMs, dt, vis);
     this.fx.update(dtMs);
     this.atmosphere.update(timeMs, dtMs, this.app.screen.width, this.app.screen.height, this.quality.particles);
@@ -401,6 +404,9 @@ export class GameRenderer {
       let tintTarget = 0xffffff;
       if (e.state === 'planting' || e.state === 'unplanting') tintTarget = 0x8e8576;
       else if ((e.frozenUntil ?? 0) > w.tick) tintTarget = 0x86b4d8;
+      else if ((e.miredUntil ?? 0) > w.tick) tintTarget = 0x93a06a;
+      else if ((e.shieldedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0x9fc4ff, 0.4 + 0.15 * Math.sin(t * 4));
+      else if ((e.hastedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0xff8a5a, 0.4 + 0.2 * Math.sin(t * 12));
       else if ((e.ralliedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0xffc860, 0.45 + 0.2 * Math.sin(t * 8));
       else if (e.upgrading) tintTarget = lerpColor(0xffffff, 0xffd890, 0.5 + 0.5 * Math.sin(t * 5));
       v.tint = lerpColor(v.tint, tintTarget, Math.min(1, dt * 6));
@@ -408,7 +414,8 @@ export class GameRenderer {
 
       // cloaked: ghostly for the owner, with a shimmer
       let alpha = 1;
-      if (e.cloaked) alpha = 0.3 + 0.1 * Math.sin(t * 7 + e.id) + 0.05 * Math.sin(t * 19 + e.id * 2);
+      // A whole army under Mist has to stay easy to follow; a lone agent may be faint.
+      if (e.cloaked) alpha = (e.defId === 'shade_agent' ? 0.3 : 0.55) + 0.1 * Math.sin(t * 7 + e.id) + 0.05 * Math.sin(t * 19 + e.id * 2);
       mesh.alpha = alpha;
       v.puppet.flash.visible = v.flash > 0.01;
       v.puppet.flash.alpha = v.flash * (v.structure ? 0.3 : 0.7) * alpha;

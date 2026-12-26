@@ -72,7 +72,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
     Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
-    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit this battle?', 'You\'ll lose your progress in this battle.', 'Quit battle', () => ctx.hooks.quitToMenu()) }),
+    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => (ctx.hooks.saveNow() ? withClose('Quit this battle?', 'Your battle is saved. Choose Resume battle in the main menu to come back to it. You can only have one saved battle at a time.', 'Quit battle', () => ctx.hooks.quitToMenu()) : withClose('Quit this battle?', 'This battle isn\'t saved. You\'ll lose your progress.', 'Quit battle', () => ctx.hooks.quitToMenu())) }),
   ];
   const menu = h('nav', { class: 'dk-pause__menu', 'aria-label': 'Pause menu' }, ...items);
   menu.addEventListener('keydown', (ev) => {

@@ -1,5 +1,5 @@
 // Champion panel: portrait, health, experience, and three powers that are always one click away.
-import { CHAMPIONS, LEVEL_XP, MAX_LEVEL, POWERS, type PowerId } from '../../data/champions';
+import { CHAMPIONS, LEVEL_XP, MAX_LEVEL, SLOTS, powersOf, type PowerId } from '../../data/champions';
 import { TICK_RATE } from '../../sim/core';
 import { championOf } from '../../sim/champion';
 import { h } from '../kit/h';
@@ -15,6 +15,12 @@ import { setHp } from './selection';
 const WHEN: Record<PowerId, string> = {
   stomp: 'In a fight, your champion uses Stomp when two or more enemies are in reach, or one that\'s too tough to fall to it.',
   banner: 'In a fight, your champion uses Banner when two or more nearby units are hurt, or when its own health is low.',
+  shieldwall: 'In a fight, your champion uses Shield wall when three or more of your units are fighting nearby, or when its own health is low.',
+  rampage: 'In a fight, your champion uses Rampage when two or more enemies are close, when one of them is tough, or when its own health is low.',
+  battlecry: 'In a fight, your champion uses Battle cry when three or more of your units are fighting nearby.',
+  mire: 'In a fight, your champion uses Mire when two or more enemies are in reach, or one that\'s too tough to fall quickly.',
+  rain: 'In a fight, your champion uses Healing rain when two or more nearby units are badly hurt, or when its own health is low.',
+  mist: 'In a fight, your champion uses Mist when three or more of your units are fighting nearby, or when its own health is low.',
   roar: 'In a fight, your champion uses Roar when three or more enemies are in reach, or when its own health is low.',
 };
 
@@ -46,13 +52,15 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
   const xp = bar('hud-bar--thin hud-bar--brass');
   const name = h('div', { class: 'hud-hero__name' }, who.name);
 
-  const powers = POWERS.map((p, i) => {
+  const mine = powersOf(realm);
+  const powers = SLOTS.map((i) => {
+    const p = mine[i];
     const sweep = h('span', { class: 'hud-pow__sweep' });
     const cd = h('span', { class: 'hud-pow__cd num' });
     const lock = h('span', { class: 'hud-pow__lock' }, iconSpan('lock'), `Level ${p.level}`);
-    const b = h('button', { type: 'button', class: 'hud-pow', 'data-coach': `power-${p.id}`, 'aria-label': `${p.name} (${p.hotkey})` }, iconSpan(p.id), sweep, cd, lock, h('span', { class: 'hud-pow__name' }, p.name), h('span', { class: 'hud-pow__key' }, kbd(p.hotkey)));
+    const b = h('button', { type: 'button', class: 'hud-pow', 'data-coach': `power-${p.hotkey}`, 'aria-label': `${p.name} (${p.hotkey})` }, iconSpan(p.id), sweep, cd, lock, h('span', { class: 'hud-pow__name' }, p.name), h('span', { class: 'hud-pow__key' }, kbd(p.hotkey)));
     const flip = (): void => {
-      sfx(toggleAuto(game, [p.id]) ? 'confirm' : 'back');
+      sfx(toggleAuto(game, [i]) ? 'confirm' : 'back');
     };
     const auto = h('button', { type: 'button', class: 'hud-auto', 'aria-pressed': 'false', 'aria-label': `Cast ${p.name} automatically`, 'data-auto': p.id }, h('i', { class: 'hud-auto__dot' }), 'Auto');
     auto.addEventListener('click', () => {
@@ -80,7 +88,7 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
 
   // Phones have no room for three small switches, so one button covers them all.
   const all = h('button', { type: 'button', class: 'hud-tbtn hud-autoall', 'aria-pressed': 'false', 'aria-label': 'Cast all powers automatically' }, iconSpan('bolt'), h('span', null, 'Auto'));
-  all.addEventListener('click', () => sfx(toggleAuto(game, POWERS.map((p) => p.id)) ? 'confirm' : 'back'));
+  all.addEventListener('click', () => sfx(toggleAuto(game, SLOTS) ? 'confirm' : 'back'));
 
   const el = h('div', { class: 'hud-panel hud-panel--realm hud-hero', role: 'group', 'aria-label': 'Champion' }, pic, h('div', { class: 'hud-hero__info' }, name, hp.el, xp.el), h('div', { class: 'hud-hero__pows' }, ...powers.map((x) => x.cell)), all);
 
@@ -100,9 +108,9 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
       if (!e) setText(wait, c.respawn > 0 ? String(Math.ceil(c.respawn / TICK_RATE)) : '...');
       toggle(el, 'is-down', !e);
       toggle(pic, 'is-on', !!e && game.selected.has(e.id));
-      setAttr(all, 'aria-pressed', String(POWERS.every((p) => game.autoPowers.has(p.id))));
+      setAttr(all, 'aria-pressed', String(SLOTS.every((i) => game.autoPowers.has(i))));
       for (const { p, i, b, sweep, cd, auto } of powers) {
-        const isAuto = game.autoPowers.has(p.id);
+        const isAuto = game.autoPowers.has(i);
         setAttr(auto, 'aria-pressed', String(isAuto));
         toggle(b, 'is-auto', isAuto);
         const left = c.cooldowns[i] as number;

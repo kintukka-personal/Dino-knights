@@ -86,6 +86,7 @@ describe('event mapping', () => {
     upgraded: { type: 'upgraded', id: 1, owner: 0, x: 50, y: 50, tier: 2 },
     trained: { type: 'trained', id: 1, baseId: 2, defId: 'flanker', owner: 0, x: 50, y: 50 },
     queued: { type: 'queued', baseId: 1, defId: 'flanker', owner: 0 },
+    planFailed: { type: 'planFailed', id: 1, owner: 0, reason: 'No room.' },
     captureStart: { type: 'captureStart', target: 1, owner: 1, x: 50, y: 50 },
     captured: { type: 'captured', target: 1, from: 0, to: 1, x: 50, y: 50 },
     harvest: { type: 'harvest', owner: 0, kind: 'iron', amount: 5, x: 50, y: 50 },

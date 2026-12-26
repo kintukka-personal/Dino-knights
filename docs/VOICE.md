@@ -99,6 +99,7 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | battle | match, game (except "game speed" and "the game" as a product) |
 | population limit | pop cap, population cap |
 | mercenary camp | warband, neutral camp |
+| queue (an order), hold position | waypoint, chain, stance |
 | occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
 | Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
 | march together, automatic (powers) | formation speed, autocast |

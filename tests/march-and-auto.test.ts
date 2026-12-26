@@ -1,8 +1,8 @@
 // Marching at one speed, and champion powers that cast themselves.
 import { describe, expect, it } from 'vitest';
 import { autoPower } from '../src/autocast';
-import type { PowerId } from '../src/data/champions';
-import { UNITS } from '../src/data/defs';
+import type { PowerSlot } from '../src/data/champions';
+import { UNITS, type Realm } from '../src/data/defs';
 import { Game } from '../src/game';
 import { groupPace } from '../src/orders';
 import { championOf, setChampionLevel } from '../src/sim/champion';
@@ -67,9 +67,9 @@ describe('marching together', () => {
 });
 
 describe('automatic powers', () => {
-  const all = new Set<PowerId>(['stomp', 'banner', 'roar']);
-  const scene = (foes: number, level = 1): { g: Game; hero: Entity } => {
-    const g = new Game({ config: { seed: 7, fog: false, neutrals: false } });
+  const all = new Set<PowerSlot>([0, 1, 2]);
+  const scene = (foes: number, level = 1, playerRealm: Realm = 'crown'): { g: Game; hero: Entity } => {
+    const g = new Game({ config: { seed: 7, fog: false, neutrals: false, playerRealm } });
     setChampionLevel(g.world, 0, level);
     const hero = championOf(g.world, 0) as Entity;
     for (let i = 0; i < foes; i++) {
@@ -93,16 +93,16 @@ describe('automatic powers', () => {
   it('spares Stomp on one weak enemy, and uses only the powers that are switched on and unlocked', () => {
     const one = scene(1).g.world;
     for (const e of one.entities.values()) if (e.defId === 'flanker' && e.owner === 1) e.hp = 40;
-    expect(autoPower(one, 0, new Set<PowerId>(['stomp']))).toBeNull();
-    expect(autoPower(scene(3, 1).g.world, 0, new Set<PowerId>(['roar']))).toBeNull();
-    expect(autoPower(scene(3, 3).g.world, 0, new Set<PowerId>(['roar']))).toBe('roar');
+    expect(autoPower(one, 0, new Set<PowerSlot>([0]))).toBeNull();
+    expect(autoPower(scene(3, 1, 'horde').g.world, 0, new Set<PowerSlot>([2]))).toBeNull();
+    expect(autoPower(scene(3, 3, 'horde').g.world, 0, new Set<PowerSlot>([2]))).toBe('roar');
   });
 
   it('raises the banner when the champion is in trouble', () => {
     const { g, hero } = scene(0, 2);
-    expect(autoPower(g.world, 0, new Set<PowerId>(['banner']))).toBeNull();
+    expect(autoPower(g.world, 0, new Set<PowerSlot>([1]))).toBeNull();
     hero.hp = Math.round(hero.maxHp * 0.3);
-    expect(autoPower(g.world, 0, new Set<PowerId>(['banner']))).toBe('banner');
+    expect(autoPower(g.world, 0, new Set<PowerSlot>([1]))).toBe('banner');
   });
 
   it('goes into the log as an order, so a replay ends in the same place without the setting', () => {
@@ -111,7 +111,7 @@ describe('automatic powers', () => {
       for (let i = 0; i < 1800 && !g.world.over; i++) g.update(50);
     };
     const a = new Game({ config: { seed: 7, fog: false } });
-    a.autoPowers.add('stomp');
+    a.autoPowers.add(0);
     a.marchTogether = true;
     const camp = a.world.map.camps[0]!;
     const army = [...a.world.entities.values()].filter((e) => e.owner === 0 && !UNITS[e.defId]?.isCarrier);

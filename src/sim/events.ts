@@ -17,6 +17,8 @@ export type SimEvent =
   | { type: 'upgraded'; id: number; owner: number; x: number; y: number; tier: number }
   | { type: 'trained'; id: number; baseId: number; defId: string; owner: number; x: number; y: number }
   | { type: 'queued'; baseId: number; defId: string; owner: number }
+  /** a queued order could not start, with a ready-to-show sentence */
+  | { type: 'planFailed'; id: number; owner: number; reason: string }
   | { type: 'captureStart'; target: number; owner: number; x: number; y: number }
   | { type: 'captured'; target: number; from: number; to: number; x: number; y: number }
   | { type: 'harvest'; owner: number; kind: 'feed' | 'iron'; amount: number; x: number; y: number }

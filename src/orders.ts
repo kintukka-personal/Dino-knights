@@ -11,6 +11,9 @@ export function groupPace(game: Game, units: readonly Entity[]): { pace?: number
   return { pace: Math.min(...units.map((e) => UNITS[e.defId]?.speed ?? Infinity)) };
 }
 
+/** Spread into a command: `queue` is set when Shift is down, or the touch switch is on. */
+export const queued = (game: Game, shift = false): { queue?: true } => (shift || game.queueOrders ? { queue: true } : {});
+
 /** True when enemies are close and the destination leads clearly away from them. */
 export function isRetreat(game: Game, units: readonly Entity[], x: number, y: number): boolean {
   if (units.length === 0) return false;

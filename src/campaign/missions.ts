@@ -112,7 +112,7 @@ const firstSteps = [
     },
   },
   {
-    id: 'stomp', focus: 'power-stomp', point: heroAt,
+    id: 'stomp', focus: 'power-Q', point: heroAt,
     text: 'Press Q: Stomp damages every enemy around your champion.',
     done: (v: StepView) => (v.world.players[v.player]?.champion?.cooldowns[0] ?? 0) > 0 || campCleared(v),
   },
@@ -356,7 +356,7 @@ const theHunt: Mission = {
   hints: [
     { atTick: 0, text: 'Occupy a spot for your base and train a few Flankers and Royal Guards. The camps closest to you are the weakest.' },
     { when: (w) => clearedCamps(w) >= 1, text: 'One camp down. Let your army heal at the base before you attack the next one.' },
-    { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'You\'ve unlocked Banner. Press W in the middle of a fight to heal your army and make it stronger.' },
+    { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'You\'ve unlocked Battle cry. Press W in the middle of a fight to make your army attack and move faster.' },
     { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Attack with everything you have.' },
   ],
   objectives: [

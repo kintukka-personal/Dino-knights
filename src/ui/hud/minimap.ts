@@ -1,5 +1,5 @@
 import type { CommandMode } from '../../game';
-import { groupPace } from '../../orders';
+import { groupPace, queued } from '../../orders';
 import { CLIFF, GRASS, WATER, type GameMap } from '../../sim/map';
 import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
@@ -269,7 +269,7 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     const px = pointerToMini(ev.clientX, ev.clientY, canvas.getBoundingClientRect(), SIZE);
     return miniToTile(m, SIZE, px.x, px.y);
   };
-  const order = (t: { x: number; y: number }): boolean => {
+  const order = (t: { x: number; y: number }, shift = false): boolean => {
     const mode = game.commandMode;
     const sel = game.selectedEntities();
     const x = tilesToMilli(t.x);
@@ -284,10 +284,10 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     // Same rule as a click on the ground: fighters fight on the way, agents stay out of sight.
     const quiet = sel.filter((e) => !isBase(e) && (e.defId === 'shade_agent' || isCarrierDef(e.defId))).map((e) => e.id);
     const bold = ids.filter((id) => !quiet.includes(id));
-    const pace = groupPace(game, sel.filter((e) => ids.includes(e.id)));
-    if (bold.length > 0) game.issue({ type: 'attackMove', player: game.localPlayer, ids: bold, x, y, ...pace });
-    if (quiet.length > 0) game.issue({ type: 'move', player: game.localPlayer, ids: quiet, x, y, ...pace });
-    if (mode === 'attackMove') game.setCommandMode('none');
+    const how = { ...groupPace(game, sel.filter((e) => ids.includes(e.id))), ...queued(game, shift) };
+    if (bold.length > 0) game.issue({ type: 'attackMove', player: game.localPlayer, ids: bold, x, y, ...how });
+    if (quiet.length > 0) game.issue({ type: 'move', player: game.localPlayer, ids: quiet, x, y, ...how });
+    if (mode === 'attackMove' && !shift) game.setCommandMode('none');
     return true;
   };
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -297,13 +297,13 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     ev.stopPropagation();
     const t = at(ev);
     if (ev.button === 2) {
-      if (order(t)) sfx('confirm');
+      if (order(t, ev.shiftKey)) sfx('confirm');
       else sfx('error');
       return;
     }
     if (ev.button !== 0) return;
     if (game.commandMode === 'attackMove' || game.commandMode === 'rally') {
-      if (order(t)) sfx('confirm');
+      if (order(t, ev.shiftKey)) sfx('confirm');
       return;
     }
     dragging = true;

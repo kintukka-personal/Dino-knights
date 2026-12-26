@@ -1,8 +1,8 @@
 // The computer's champion and decrees. Simple on purpose: it uses a power when a player would say "now".
-import { BANNER, POWERS } from '../../data/champions';
+import { BANNER } from '../../data/champions';
 import type { DecreeId } from '../../data/decrees';
 import type { Difficulty } from '../../app/config';
-import { championOf, powerBlocked } from '../champion';
+import { championOf, powerBlocked, sidePowers } from '../champion';
 import { MT, TICK_RATE } from '../core';
 import { distMT, unitDef } from '../entities';
 import type { Entity, World } from '../types';
@@ -22,14 +22,20 @@ export function thinkHero(world: World, player: number, difficulty: Difficulty, 
   if (!hero || hero.target === 0) return;
   const within = (tiles: number, foe: boolean): Entity[] =>
     [...world.entities.values()].filter((e) => (e.owner !== player) === foe && !unitDef(e).isCarrier && distMT(e, hero) <= tiles * MT && (!foe || isEntityVisibleTo(world, e, player)));
-  const ready = (i: number): boolean => powerBlocked(world, player, (POWERS[i] as (typeof POWERS)[number]).id) === null;
   const patient = difficulty === 'recruit';
-  if (ready(0) && within(3, true).length >= (patient ? 3 : 2)) issue({ type: 'power', player, power: 'stomp' });
-  if (ready(1)) {
-    const friends = within(6, false).filter((e) => world.tick - e.lastCombatTick < TICK_RATE * 2);
-    const hurt = friends.filter((e) => e.hp < e.maxHp * (1 - BANNER.heal)).length;
-    if (friends.length >= 3 && hurt >= 2) issue({ type: 'power', player, power: 'banner' });
+  const [strike, aid, last] = sidePowers(world, player);
+  const ready = (p: typeof strike): boolean => powerBlocked(world, player, p.id) === null;
+  /** Friends in the fight, and how many of them a heal would help. */
+  const line = (tiles: number): { fighting: number; hurt: number } => {
+    const friends = within(tiles, false).filter((e) => world.tick - e.lastCombatTick < TICK_RATE * 2);
+    return { fighting: friends.length, hurt: friends.filter((e) => e.hp < e.maxHp * (1 - BANNER.heal)).length };
+  };
+  if (ready(strike) && within(3, true).length >= (patient ? 3 : 2)) issue({ type: 'power', player, power: strike.id });
+  if (ready(aid)) {
+    const { fighting, hurt } = line(6);
+    if (fighting >= 3 && (hurt >= 2 || aid.use === 'boost')) issue({ type: 'power', player, power: aid.id });
   }
-  // Recruits never learn to roar.
-  if (!patient && ready(2) && within(4, true).length >= 3) issue({ type: 'power', player, power: 'roar' });
+  // Recruits never learn their champion's last power.
+  if (patient || !ready(last)) return;
+  if (last.use === 'boost' ? line(6).fighting >= 3 && within(8, true).length >= 3 : within(4, true).length >= 3) issue({ type: 'power', player, power: last.id });
 }

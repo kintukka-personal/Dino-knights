@@ -63,7 +63,7 @@ describe('hotkeys: unit meaning', () => {
     expect(t.key('g')).toBe(true);
     expect(t.game.marchTogether).toBe(true);
     expect(t.key('Q', { shiftKey: true })).toBe(true);
-    expect([...t.game.autoPowers]).toEqual(['stomp']);
+    expect([...t.game.autoPowers]).toEqual([0]);
     t.key('Q', { shiftKey: true });
     expect(t.game.autoPowers.size).toBe(0);
     expect(saved).toBe(3);

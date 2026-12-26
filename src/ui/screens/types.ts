@@ -40,6 +40,8 @@ export interface ProgressInfo {
   bestWave: number;
   won: number;
   quickDifficulty: Difficulty;
+  /** the unfinished battle kept in this browser */
+  saved?: { title: string; minutes: number } | null;
 }
 
 /** Extra facts about a finished game that only the application knows. */

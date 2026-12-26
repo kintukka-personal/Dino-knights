@@ -19,6 +19,14 @@ import meat_ from '@fortawesome/fontawesome-free/svgs/solid/drumstick-bite.svg?r
 import ore_ from '@fortawesome/fontawesome-free/svgs/solid/mountain.svg?raw';
 import burst_ from '@fortawesome/fontawesome-free/svgs/solid/burst.svg?raw';
 import horn_ from '@fortawesome/fontawesome-free/svgs/solid/bullhorn.svg?raw';
+import hold_ from '@fortawesome/fontawesome-free/svgs/solid/anchor.svg?raw';
+import queue_ from '@fortawesome/fontawesome-free/svgs/solid/route.svg?raw';
+import shieldwall_ from '@fortawesome/fontawesome-free/svgs/solid/shield-halved.svg?raw';
+import rampage_ from '@fortawesome/fontawesome-free/svgs/solid/fire.svg?raw';
+import mire_ from '@fortawesome/fontawesome-free/svgs/solid/water.svg?raw';
+import rain_ from '@fortawesome/fontawesome-free/svgs/solid/cloud-rain.svg?raw';
+import mist_ from '@fortawesome/fontawesome-free/svgs/solid/smog.svg?raw';
+import drum_ from '@fortawesome/fontawesome-free/svgs/solid/drum.svg?raw';
 import flag_ from '@fortawesome/fontawesome-free/svgs/solid/flag.svg?raw';
 import { icon as kitIcon, type IconName } from '../kit/icons';
 
@@ -26,6 +34,7 @@ const RAW = {
   move: move_, stop: stop_, rally: rally_, pack: pack_, upgrade: up_, attack: atk_,
   play: play_, pause: pause_, menu: list_, down: down_, up: upc_, x: close_, tick: check_, lock: lock_,
   plant: fort_, together: together_, feed: meat_, iron: ore_, capture: flag_, stomp: burst_, banner: flag_, roar: horn_,
+  hold: hold_, queue: queue_, shieldwall: shieldwall_, rampage: rampage_, battlecry: drum_, mire: mire_, rain: rain_, mist: mist_,
 } as const;
 
 export type HudIconName = keyof typeof RAW;

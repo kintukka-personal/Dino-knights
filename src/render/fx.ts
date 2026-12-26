@@ -171,7 +171,7 @@ function shade(color: number, k: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-const COL = { dust: 0xb9a67e, dustDark: 0x8a7656, brass: 0xd9b46a, gold: 0xffc860, spark: 0xffd890, ember: 0xff9a3c, smoke: 0x4a4036, rubble: 0x7a6a56, teal: 0x6fd0c0, danger: 0xd9593c, frost: 0x9fd0e8 };
+const COL = { dust: 0xb9a67e, dustDark: 0x8a7656, brass: 0xd9b46a, gold: 0xffc860, spark: 0xffd890, ember: 0xff9a3c, smoke: 0x4a4036, rubble: 0x7a6a56, teal: 0x6fd0c0, danger: 0xd9593c, frost: 0x9fd0e8, mud: 0x6e6a3c, mist: 0xc4d2cc };
 
 export class Fx {
   readonly ground = new Container();
@@ -388,23 +388,59 @@ export class Fx {
     }
   }
 
-  /** The three champion powers. Ring sizes are true to the reach, so the picture is the rule. */
+  /** Champion powers. Ring sizes are true to the reach, so the picture is the rule. */
   private power(tx: number, ty: number, id: PowerId): void {
     const wide = powerDef(id).radius * 2 * TILE * (FRAME / 54);
-    if (id === 'stomp') {
-      this.ring(tx, ty, wide, 0.45, COL.dust, 1);
-      this.ring(tx, ty, wide * 0.7, 0.6, COL.brass, 0.7);
-      this.cracks(tx, ty, 12, wide * 0.45);
-      this.dust(tx, ty, 26, 230, 70, COL.dust);
-      this.chips(tx, ty, 16, COL.rubble, 60);
-      this.shake(0.7, tx, ty);
-    } else if (id === 'banner') {
-      this.ring(tx, ty, wide, 0.8, COL.gold, 0.9, true);
-      this.flash(tx, ty, 260, COL.gold, 0.7);
-      this.rise(tx, ty, 36, COL.gold, 110);
-    } else {
-      for (const k of [1, 0.72, 0.44]) this.ring(tx, ty, wide * k, 0.35 + k * 0.35, COL.frost, 0.9, true);
-      this.shake(0.4, tx, ty);
+    switch (id) {
+      case 'stomp':
+        this.ring(tx, ty, wide, 0.45, COL.dust, 1);
+        this.ring(tx, ty, wide * 0.7, 0.6, COL.brass, 0.7);
+        this.cracks(tx, ty, 12, wide * 0.45);
+        this.dust(tx, ty, 26, 230, 70, COL.dust);
+        this.chips(tx, ty, 16, COL.rubble, 60);
+        this.shake(0.7, tx, ty);
+        break;
+      case 'mire':
+        this.ring(tx, ty, wide, 0.6, COL.mud, 1);
+        this.ring(tx, ty, wide * 0.6, 0.8, COL.teal, 0.6);
+        this.dust(tx, ty, 30, 210, 80, COL.mud);
+        this.chips(tx, ty, 14, COL.mud, 70);
+        this.shake(0.4, tx, ty);
+        break;
+      case 'banner':
+        this.ring(tx, ty, wide, 0.8, COL.gold, 0.9, true);
+        this.flash(tx, ty, 260, COL.gold, 0.7);
+        this.rise(tx, ty, 36, COL.gold, 110);
+        break;
+      case 'rain':
+        this.ring(tx, ty, wide, 0.9, COL.teal, 0.9, true);
+        this.ring(tx, ty, wide * 0.6, 0.7, COL.frost, 0.7, true);
+        this.rise(tx, ty, 44, COL.teal, 90);
+        break;
+      case 'shieldwall':
+        this.ring(tx, ty, wide, 0.9, COL.frost, 1, true);
+        this.ring(tx, ty, wide * 0.94, 1.1, COL.brass, 0.8, true);
+        this.flash(tx, ty, 240, COL.frost, 0.5);
+        break;
+      case 'battlecry':
+        for (const k of [1, 0.66]) this.ring(tx, ty, wide * k, 0.4 + k * 0.2, COL.ember, 0.95, true);
+        this.rise(tx, ty, 30, COL.ember, 150);
+        this.shake(0.3, tx, ty);
+        break;
+      case 'rampage':
+        this.flash(tx, ty, 320, COL.danger, 0.8);
+        this.ring(tx, ty, wide * 0.5, 0.45, COL.danger, 1);
+        this.rise(tx, ty, 30, COL.ember, 160);
+        this.shake(0.3, tx, ty);
+        break;
+      case 'mist':
+        this.ring(tx, ty, wide, 1.1, COL.frost, 0.6);
+        this.dust(tx, ty, 40, 160, 120, COL.mist);
+        break;
+      case 'roar':
+        for (const k of [1, 0.72, 0.44]) this.ring(tx, ty, wide * k, 0.35 + k * 0.35, COL.frost, 0.9, true);
+        this.shake(0.4, tx, ty);
+        break;
     }
   }
 

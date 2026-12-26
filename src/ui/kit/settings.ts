@@ -1,5 +1,5 @@
 /** Typed settings store. Persists to localStorage (failures are ignored) and emits change events. */
-import { POWERS, type PowerId } from '../../data/champions';
+import { SLOTS, type PowerSlot } from '../../data/champions';
 
 export interface Volumes {
   master: number;
@@ -19,8 +19,8 @@ export interface Settings {
   reducedMotion: boolean;
   /** selected units move at the speed of the slowest one */
   marchTogether: boolean;
-  /** champion powers that cast themselves */
-  autoPowers: PowerId[];
+  /** champion powers that cast themselves, by slot: 0 is Q, 1 is W, 2 is E */
+  autoPowers: PowerSlot[];
   /** simulation speed multiplier a new game starts at */
   defaultSpeed: number;
 }
@@ -68,7 +68,8 @@ function sanitize(raw: unknown): Settings {
     showFps: bool(r.showFps, d.showFps),
     reducedMotion: bool(r.reducedMotion, d.reducedMotion),
     marchTogether: bool(r.marchTogether, d.marchTogether),
-    autoPowers: POWERS.map((p) => p.id).filter((id) => Array.isArray(r.autoPowers) && r.autoPowers.includes(id)),
+    // Settings saved before each realm had its own powers name them.
+    autoPowers: SLOTS.filter((i) => Array.isArray(r.autoPowers) && (r.autoPowers.includes(i) || r.autoPowers.includes(['stomp', 'banner', 'roar'][i]))),
     defaultSpeed: clamp(r.defaultSpeed, 0.5, 4, d.defaultSpeed),
   };
 }

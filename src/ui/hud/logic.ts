@@ -12,7 +12,7 @@ export const HUD_SPEEDS: readonly number[] = SPEEDS.filter((s) => s <= 4);
 /** Command card keys in grid order: Q W E R T / A S D F G. */
 export const GRID_KEYS = ['Q', 'W', 'E', 'R', 'T', 'A', 'S', 'D', 'F', 'G'] as const;
 
-export type ActionId = 'move' | 'attackMove' | 'stop' | 'capture' | 'plant' | 'unplant' | 'upgrade' | 'rally' | 'train';
+export type ActionId = 'move' | 'attackMove' | 'stop' | 'hold' | 'capture' | 'plant' | 'unplant' | 'upgrade' | 'rally' | 'train';
 export type SubgroupKind = 'base' | 'carrier' | 'unit';
 
 export interface Subgroup {
@@ -148,6 +148,7 @@ export function stateLabel(e: Entity): string {
     default: break;
   }
   if (e.target !== 0) return 'Fighting';
+  if (e.order.type === 'hold') return 'Holding';
   return e.state === 'moving' ? 'Moving' : 'Idle';
 }
 
@@ -332,7 +333,8 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   const canAttack = sub.entities.some((e) => UNITS[e.defId]?.attack);
   slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'Nothing selected can attack. Select units that can fight.' }, game.commandMode === 'attackMove');
   slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
-  if (sub.defId === 'shade_agent') slots[2] = actionSlot(2, 'capture', '', { enabled: true });
+  slots[2] = actionSlot(2, 'hold', 'D', { enabled: canAttack, reason: 'Nothing selected can hold position. Select units that can fight.' });
+  if (sub.defId === 'shade_agent') slots[3] = actionSlot(3, 'capture', '', { enabled: true });
   return slots;
 }
 

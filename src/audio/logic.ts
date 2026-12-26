@@ -99,6 +99,7 @@ export const EVENT_RULES: Record<SimEventType, EventRule> = {
   upgraded: { handler: 'upgraded', scope: 'own-floor', spacing: 0.5 },
   trained: { handler: 'trained', scope: 'own-floor', spacing: 0.25 },
   queued: { handler: 'none', scope: 'none', spacing: 0 },
+  planFailed: { handler: 'none', scope: 'none', spacing: 0 }, // the error toast makes its own sound
   captureStart: { handler: 'captureStart', scope: 'own-floor', spacing: 0.8 },
   captured: { handler: 'captured', scope: 'own-floor', spacing: 0.8 },
   harvest: { handler: 'harvest', scope: 'positional', spacing: 0.45 },

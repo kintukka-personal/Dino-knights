@@ -51,7 +51,7 @@ interface Entity {
   px: number; py: number;      // previous-tick position for interpolation
   hp: number; maxHp: number;
   state: 'idle'|'moving'|'planting'|'planted'|'unplanting';
-  order: { type: 'none'|'move'|'attackMove'|'attack'|'capture'; x?: number; y?: number; target?: number };
+  order: { type: 'none'|'move'|'attackMove'|'attack'|'capture'|'hold'; x?: number; y?: number; target?: number };
   target: number;              // current attack target id, or 0
   cooldown: number;            // ticks until next attack
   facing: 1 | -1;

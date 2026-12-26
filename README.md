@@ -31,11 +31,13 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | Right-click | Go there and fight anything on the way, or attack an enemy. Shade Agents capture enemy bases |
 | Double right-click | Run there without stopping to fight |
 | `0` / `C` | Select the whole army / the champion |
-| `Q W E` | Champion powers: Stomp, Banner, Roar (while no base is selected) |
+| `Q W E` | Champion powers (while no base is selected) |
 | `Q W E R T` `A S D F G` | Train from the selected base |
 | `Shift` + `Q W E` | Cast that power automatically. Right-clicking the power does the same |
 | `G` | March together: a group moves at the speed of its slowest unit |
-| `S` | Stop |
+| `S` | Stop. Clears queued orders too |
+| `D` | Hold position: units attack enemies in reach but never chase them |
+| `Shift` + right-click, `P` or `D` | Queue the order. Units finish one, then start the next |
 | `P` / `K` / `U` / `Y` | Siege Corps: occupy land / pack up / upgrade / set rally point |
 | `B` | Pause. Orders still work |
 | `1 2 3` | Choose a decree when one is offered |
@@ -63,7 +65,8 @@ Skyback, Siege Corps. Each has an armor type and a damage type (slash, pierce, c
 against, and at least one trait: Flank, Brace, Charge, Cloak and Capture, Swimmer, Siege fire, Ram, River assault, Far sight.
 
 **Champions.** Each side has one: Marshal Rook, Warchief Ash or Reeve Thorn. They gain levels from kills nearby, learn
-three powers, and return to base after falling.
+three powers, and return to base after falling. Rook has Stomp, Banner and Shield wall. Ash has Rampage, Battle cry and Roar.
+Thorn has Mire, Healing rain and Mist.
 
 **Decrees.** The first time you reach each new tier you choose one of three bonuses. Most last the whole
 battle. A few give you resources or units once.
@@ -79,11 +82,14 @@ and sees only what its units see.
 **Replays.** Every battle is deterministic. A battle is its seed, its settings and the list of human commands, so you can
 replay it exactly when it ends, at up to 8x.
 
+**Saving.** The battle you are playing is saved in the browser every ten seconds and when you pause, quit or close the page.
+**Resume battle** in the menu brings it back, paused. There is one saved battle at a time.
+
 ## On phones and tablets
 
 Works in portrait and landscape. Tap a unit to select it, then tap the ground to move or an enemy to attack. Drag pans,
 pinch zooms, and holding a finger still then dragging draws a selection box. Buttons above the minimap jump to your base,
-select your army, draw a box and clear the selection. Hold any button to read what it does.
+select your army, queue orders, draw a box and clear the selection. Hold any button to read what it does.
 
 - `src/touch.ts`: the gesture recognizer. `src/ui/kit/touch.ts`: touch detection and "click" to "tap" wording.
 - The compact HUD is the last section of `src/ui/hud/hud.css`.
@@ -96,6 +102,7 @@ select your army, draw a box and clear the selection. Hold any button to read wh
 - `src/sim/ai/`: the computer opponent, which issues commands like a player.
 - `src/campaign/`: mission scripts and objectives, the story (`story.ts`), difficulty and upgrades (`run.ts`).
 - `src/game.ts`: the fixed-timestep loop, selection, control groups, the command log, objectives.
+- `src/app/savegame.ts`: the saved battle, which is a replay plus the moment to stop at.
 - `src/render/`: PixiJS rendering. Reads sim state only. Painted terrain, decorations, fog, particles, sprite gait.
 - `src/audio/`: WebAudio. Synthesized effects, voices, generative music per realm, plus a few rendered samples.
 - `src/ui/`: the component kit, menus and codex (`kit`, `screens`) and the in-game HUD (`hud`).

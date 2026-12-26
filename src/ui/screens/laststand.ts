@@ -1,4 +1,4 @@
-import { CHAMPIONS } from '../../data/champions';
+import { CHAMPIONS, powersOf } from '../../data/champions';
 import { REALMS, type Realm } from '../../data/defs';
 import { h } from '../kit/h';
 import { Button, Card } from '../kit/components';
@@ -24,7 +24,7 @@ export function createLastStandScreen(ctx: ScreenContext): ScreenInstance {
         h('div', { class: 'dk-mission__top' }, h('span', { class: 'dk-mission__realm' }, realmMark(ctx.services, r), def.name)),
         h('h3', { class: 'dk-mission__title' }, CHAMPIONS[r].name),
         h('p', { class: 'dk-mission__blurb' }, CHAMPIONS[r].line),
-        h('ul', { class: 'dk-perks' }, ...def.perks.map((p) => h('li', null, h('b', null, p.name), h('span', null, p.desc)))),
+        h('ul', { class: 'dk-perks' }, ...def.perks.map((p) => h('li', null, h('b', null, p.name), h('span', null, p.desc))), h('li', null, h('b', null, 'Champion powers'), h('span', null, `${powersOf(r).map((p) => p.name).join(', ')}.`))),
         h('div', { class: 'dk-mission__foot' }, go),
       ),
     );

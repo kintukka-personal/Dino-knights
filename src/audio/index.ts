@@ -241,8 +241,10 @@ class Engine implements AudioEngine {
         return true;
       }
       case 'power':
-        if (ev.power === 'stomp') this.sfx('blast', { ...base, dur: 0.9 });
-        else if (ev.power === 'banner') this.sfx('fanfare', { ...base, dur: 1.2 });
+        if (ev.power === 'stomp' || ev.power === 'mire') this.sfx('blast', { ...base, dur: 0.9 });
+        else if (ev.power === 'banner' || ev.power === 'rain') this.sfx('fanfare', { ...base, dur: 1.2 });
+        else if (ev.power === 'shieldwall') this.sfx('ring', { ...base, dur: 1.1 });
+        else if (ev.power === 'mist') this.sfx('alertSoft', { ...base, dur: 1.6 });
         else this.voiceAt('trex', 'attack', it.gain, it.pan);
         return true;
       case 'levelUp': this.sfx('fanfare', { ...base, dur: 1.2 }); return true;

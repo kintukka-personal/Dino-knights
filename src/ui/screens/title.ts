@@ -43,9 +43,10 @@ export function createTitleScreen(ctx: ScreenContext): ScreenInstance {
     const campaign: Item = { label: 'Campaign', icon: 'flag', sub: `${done} of ${missions.length} missions, ${stars} of ${missions.length * 3} stars`, run: () => ctx.go('campaign') };
     const stand: Item = { label: 'Last Stand', icon: 'shield', sub: progress.bestWave > 0 ? `Endless waves. Your best: wave ${progress.bestWave}` : 'Endless waves. No record yet', run: () => ctx.go('laststand') };
     const custom: Item = { label: 'Custom battle', icon: 'sliders', sub: 'Choose the map and up to three enemies', run: () => ctx.go('skirmish') };
-    if (!next) return [quick, campaign, stand, custom];
-    const play: Item = { label: done > 0 ? 'Continue campaign' : 'Start campaign', icon: 'play', sub: done > 0 ? `Next mission: ${next.title}` : `${next.title}. Teaches you the basics`, run: () => ctx.hooks.startMission(next.id) };
-    return [play, quick, stand, campaign, custom];
+    const back: Item[] = progress.saved ? [{ label: 'Resume battle', icon: 'play', sub: `${progress.saved.title}, ${progress.saved.minutes < 1 ? 'just started' : progress.saved.minutes === 1 ? '1 minute in' : `${progress.saved.minutes} minutes in`}`, run: () => ctx.hooks.resumeSaved() }] : [];
+    if (!next) return [...back, quick, campaign, stand, custom];
+    const play: Item = { label: done > 0 ? 'Continue campaign' : 'Start campaign', icon: back.length > 0 ? 'flag' : 'play', sub: done > 0 ? `Next mission: ${next.title}` : `${next.title}. Teaches you the basics`, run: () => ctx.hooks.startMission(next.id) };
+    return [...back, play, quick, stand, campaign, custom];
   };
 
   const build = (): void => {

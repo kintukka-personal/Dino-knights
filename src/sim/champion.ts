@@ -1,5 +1,5 @@
 // Champions, veteran ranks and recovery: everything that makes a unit worth keeping alive.
-import { BANNER, LEVEL_BONUS, LEVEL_XP, MAX_LEVEL, POWERS, RANK_BONUS, RANK_KILLS, RESPAWN, ROAR, STOMP, XP_RADIUS, powerDef, type PowerId } from '../data/champions';
+import { BANNER, HASTE, LEVEL_BONUS, LEVEL_XP, MAX_LEVEL, MIRE, MIST, RAIN, RAMPAGE, RANK_BONUS, RANK_KILLS, RESPAWN, ROAR, SHIELD, STOMP, XP_RADIUS, powersOf, type PowerDef, type PowerId } from '../data/champions';
 import { BASE_TIERS, UNITS, type UnitDef } from '../data/defs';
 import { damageEntity } from './combat';
 import { MT, TICK_RATE } from './core';
@@ -80,13 +80,16 @@ export function creditKill(world: World, victim: Entity, killerOwner: number, ki
   }
 }
 
+/** The powers this side's champion has, in Q W E order. */
+export const sidePowers = (world: World, owner: number): readonly [PowerDef, PowerDef, PowerDef] => powersOf(world.players[owner]?.realm ?? 'crown');
+
 /** Why the power cannot be used right now, or null when it can. */
 export function powerBlocked(world: World, owner: number, power: PowerId): string | null {
   const c = world.players[owner]?.champion;
   if (!c) return "You don't have a champion in this battle.";
-  const i = POWERS.findIndex((p) => p.id === power);
-  const def = POWERS[i];
-  if (!def) return "That power doesn't exist.";
+  const i = sidePowers(world, owner).findIndex((p) => p.id === power);
+  const def = sidePowers(world, owner)[i];
+  if (!def) return "Your champion doesn't have that power.";
   if (c.level < def.level) return `${def.name} unlocks at champion level ${def.level}.`;
   const hero = championOf(world, owner);
   if (!hero) return `Your champion returns in ${Math.ceil(c.respawn / TICK_RATE)} seconds.`;
@@ -101,26 +104,57 @@ export function castPower(world: World, owner: number, power: PowerId): CommandR
   if (blocked) return { ok: false, reason: blocked };
   const c = world.players[owner]?.champion as ChampionState;
   const hero = championOf(world, owner) as Entity;
-  const def = powerDef(power);
-  c.cooldowns[POWERS.indexOf(def)] = Math.round(def.cooldown * TICK_RATE * (hasDecree(world, owner, 'warcry') ? 0.7 : 1));
+  const slot = sidePowers(world, owner).findIndex((p) => p.id === power);
+  const def = sidePowers(world, owner)[slot] as PowerDef;
+  c.cooldowns[slot] = Math.round(def.cooldown * TICK_RATE * (hasDecree(world, owner, 'warcry') ? 0.7 : 1));
   world.events.push({ type: 'power', id: hero.id, owner, power, x: hero.x / MT, y: hero.y / MT });
   const near = [...world.entities.values()].filter((e) => distMT(e, hero) <= def.radius * MT + (isStructure(e) ? MT : 0)).sort((a, b) => a.id - b.id);
-  const friend = (e: Entity): boolean => e.owner === owner;
-  if (power === 'stomp') {
+  const lasts = (seconds: number): number => world.tick + Math.round(seconds * TICK_RATE);
+  const friends = near.filter((e) => e.owner === owner && !unitDef(e).isCarrier);
+  const foes = near.filter((e) => e.owner !== owner);
+  const heal = (e: Entity, share: number): void => {
+    e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * share));
+  };
+  /** Bases take half, and nothing on the ground reaches a flyer. */
+  const quake = (damage: number): Entity[] => {
     hero.lastCombatTick = world.tick;
-    const dmg = (STOMP.damage + STOMP.perLevel * (c.level - 1));
-    for (const e of near) {
-      if (friend(e) || unitDef(e).layer === 'air') continue;
-      damageEntity(world, e, unitDef(e).isCarrier ? Math.round(dmg / 2) : dmg, hero.id, owner);
-    }
-  } else if (power === 'banner') {
-    for (const e of near) {
-      if (!friend(e) || unitDef(e).isCarrier) continue;
-      e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * BANNER.heal));
-      e.ralliedUntil = world.tick + BANNER.seconds * TICK_RATE;
-    }
-  } else {
-    for (const e of near) if (!friend(e) && !unitDef(e).isCarrier) e.frozenUntil = world.tick + ROAR.seconds * TICK_RATE;
+    const hit = foes.filter((e) => unitDef(e).layer !== 'air');
+    for (const e of hit) damageEntity(world, e, unitDef(e).isCarrier ? Math.round(damage / 2) : damage, hero.id, owner);
+    return hit;
+  };
+  switch (power) {
+    case 'stomp':
+      quake(STOMP.damage + STOMP.perLevel * (c.level - 1));
+      break;
+    case 'mire':
+      for (const e of quake(MIRE.damage + MIRE.perLevel * (c.level - 1))) e.miredUntil = lasts(MIRE.seconds);
+      break;
+    case 'banner':
+      for (const e of friends) {
+        heal(e, BANNER.heal);
+        e.ralliedUntil = lasts(BANNER.seconds);
+      }
+      break;
+    case 'rain':
+      for (const e of friends) heal(e, RAIN.heal);
+      break;
+    case 'shieldwall':
+      for (const e of friends) e.shieldedUntil = lasts(SHIELD.seconds);
+      break;
+    case 'battlecry':
+      for (const e of friends) e.hastedUntil = lasts(HASTE.seconds);
+      break;
+    case 'mist':
+      for (const e of friends) e.hiddenUntil = lasts(MIST.seconds);
+      break;
+    case 'rampage':
+      heal(hero, RAMPAGE.heal);
+      hero.hastedUntil = lasts(HASTE.seconds);
+      hero.ralliedUntil = lasts(HASTE.seconds);
+      break;
+    case 'roar':
+      for (const e of foes) if (!unitDef(e).isCarrier) e.frozenUntil = lasts(ROAR.seconds);
+      break;
   }
   return { ok: true };
 }

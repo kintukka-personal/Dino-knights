@@ -1,4 +1,4 @@
-import { groupPace, isRetreat } from './orders';
+import { groupPace, isRetreat, queued } from './orders';
 import { UNITS } from './data/defs';
 import type { Game } from './game';
 import { GameRenderer } from './render/renderer';
@@ -71,28 +71,30 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
   let lastWalk = { t: 0, x: 0, y: 0 };
   /**
    * Send units to a point. They fight whatever they meet, because that is what people expect of an army; a second
-   * click on the same spot, or a click that leads away from a fight, makes them run instead.
+   * click on the same spot, or a click that leads away from a fight, makes them run instead. A queued order does neither:
+   * nobody knows yet what the unit will meet when its turn comes.
    */
-  const walk = (units: Entity[], x: number, y: number): void => {
+  const walk = (units: Entity[], x: number, y: number, queue: { queue?: true }): void => {
     if (units.length === 0) return;
     const now = performance.now();
-    const again = now - lastWalk.t < DOUBLE_CLICK_MS && Math.hypot(x - lastWalk.x, y - lastWalk.y) < 1.5 * MT;
+    const again = !queue.queue && now - lastWalk.t < DOUBLE_CLICK_MS && Math.hypot(x - lastWalk.x, y - lastWalk.y) < 1.5 * MT;
     lastWalk = { t: now, x, y };
-    const run = again || isRetreat(game, units, x, y);
+    const run = again || (!queue.queue && isRetreat(game, units, x, y));
     const player = game.localPlayer;
     // Agents break cloak when they fight, so they never pick one on the way.
     const quiet = run ? units : units.filter((e) => e.defId === 'shade_agent' || UNITS[e.defId]?.isCarrier);
     const bold = units.filter((e) => !quiet.includes(e));
     // Asking twice means hurry, so the fast ones stop waiting for the slow.
-    const pace = again ? {} : groupPace(game, units);
+    const pace = { ...(again ? {} : groupPace(game, units)), ...queue };
     if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y, ...pace });
     if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y, ...pace });
     if (again) game.toast?.('Your units are running and won\'t stop to fight.', 'info');
   };
 
   /** Right-click context order. */
-  const contextOrder = (sx: number, sy: number, sel = playerOrder(), minRadius = 0): void => {
+  const contextOrder = (sx: number, sy: number, shift: boolean, sel = playerOrder(), minRadius = 0): void => {
     if (sel.length === 0) return;
+    const queue = queued(game, shift);
     const t = view.screenToTile(sx, sy);
     const hit = pickEntity(game, t.x, t.y, 'any', minRadius);
     const ids = sel.map((e) => e.id);
@@ -102,11 +104,11 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     if (hit && hit.owner !== p) {
       const shades = sel.filter((e) => e.defId === 'shade_agent').map((e) => e.id);
       if (UNITS[hit.defId]?.isCarrier && hit.state === 'planted' && shades.length > 0 && !game.world.players[hit.owner]?.isNeutral) {
-        game.issue({ type: 'capture', player: p, ids: shades, target: hit.id });
+        game.issue({ type: 'capture', player: p, ids: shades, target: hit.id, ...queue });
         const rest = ids.filter((id) => !shades.includes(id));
-        if (rest.length > 0) game.issue({ type: 'attack', player: p, ids: rest, target: hit.id, ...groupPace(game, movers.filter((e) => rest.includes(e.id))) });
+        if (rest.length > 0) game.issue({ type: 'attack', player: p, ids: rest, target: hit.id, ...groupPace(game, movers.filter((e) => rest.includes(e.id))), ...queue });
       } else {
-        game.issue({ type: 'attack', player: p, ids, target: hit.id, ...groupPace(game, movers) });
+        game.issue({ type: 'attack', player: p, ids, target: hit.id, ...groupPace(game, movers), ...queue });
       }
       return;
     }
@@ -115,7 +117,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       return;
     }
     for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
-    walk(movers.filter((e) => !planted.includes(e)), toMT(t.x), toMT(t.y));
+    walk(movers.filter((e) => !planted.includes(e)), toMT(t.x), toMT(t.y), queue);
   };
 
   const modeClick = (sx: number, sy: number, additive: boolean, minRadius = 0): boolean => {
@@ -127,7 +129,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     if (mode === 'attackMove') {
       const hit = pickEntity(game, t.x, t.y, 'any', minRadius);
       const ids = sel.map((e) => e.id);
-      const pace = groupPace(game, sel.filter((e) => e.state === 'idle' || e.state === 'moving'));
+      const pace = { ...groupPace(game, sel.filter((e) => e.state === 'idle' || e.state === 'moving')), ...queued(game, additive) };
       if (hit && hit.owner !== p) game.issue({ type: 'attack', player: p, ids, target: hit.id, ...pace });
       else game.issue({ type: 'attackMove', player: p, ids, x: toMT(t.x), y: toMT(t.y), ...pace });
     } else if (mode === 'rally') {
@@ -176,7 +178,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       }
       // Planted bases sit out: a stray tap must not move their rally point. The Rally button does that.
       const movers = playerOrder().filter((e) => !(UNITS[e.defId]?.isCarrier && e.state !== 'idle' && e.state !== 'moving'));
-      if (movers.length > 0) contextOrder(x, y, movers, slop);
+      if (movers.length > 0) contextOrder(x, y, false, movers, slop);
       else game.selected.clear();
     },
     pan: (dx, dy) => view.pan(-dx, -dy, game),
@@ -230,7 +232,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
         game.setCommandMode('none');
         return;
       }
-      contextOrder(ev.clientX, ev.clientY);
+      contextOrder(ev.clientX, ev.clientY, ev.shiftKey);
     }
   };
 

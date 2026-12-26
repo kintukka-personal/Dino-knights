@@ -1,7 +1,7 @@
 // Champions, veteran ranks, healing, decrees and siege waves.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type GameConfig } from '../src/app/config';
-import { LEVEL_XP, POWERS } from '../src/data/champions';
+import { LEVEL_XP, powersOf } from '../src/data/champions';
 import { DECREES, type DecreeId } from '../src/data/decrees';
 import { UNITS } from '../src/data/defs';
 import { championOf, spawnChampion } from '../src/sim/champion';
@@ -62,13 +62,13 @@ describe('champion', () => {
     expect(again).toEqual({ ok: false, reason: 'Stomp is ready in 18 seconds.' });
   });
 
-  it('locks Banner and Roar behind levels 2 and 3', () => {
+  it('locks the second and third power behind levels 2 and 3', () => {
     const w = skirmish();
     expect(applyCommand(w, { type: 'power', player: 0, power: 'banner' }).reason).toBe('Banner unlocks at champion level 2.');
-    expect(applyCommand(w, { type: 'power', player: 0, power: 'roar' }).reason).toBe('Roar unlocks at champion level 3.');
+    expect(applyCommand(w, { type: 'power', player: 0, power: 'shieldwall' }).reason).toBe('Shield wall unlocks at champion level 3.');
   });
 
-  it('Banner heals and speeds up allies; Roar stops enemies from moving or fighting', () => {
+  it('Banner heals and speeds up allies', () => {
     const w = skirmish();
     (w.players[0]!.champion!).level = 3;
     const h = hero(w);
@@ -78,10 +78,16 @@ describe('champion', () => {
     applyCommand(w, { type: 'power', player: 0, power: 'banner' });
     expect(friend.hp).toBe(100 + Math.round(friend.maxHp * 0.25));
     expect(speedOf(w, friend)).toBeGreaterThan(before);
+  });
+
+  it('Roar stops enemies from moving or fighting', () => {
+    const w = skirmish({ playerRealm: 'horde', enemyRealm: 'crown' });
+    (w.players[0]!.champion!).level = 3;
+    const h = hero(w);
     const foe = beside(w, h, 1, 'flanker', 3);
     applyCommand(w, { type: 'attackMove', player: 1, ids: [foe.id], x: h.x, y: h.y });
     applyCommand(w, { type: 'power', player: 0, power: 'roar' });
-    applyCommand(w, { type: 'stop', player: 0, ids: [h.id, friend.id] });
+    applyCommand(w, { type: 'stop', player: 0, ids: [h.id] });
     const x = foe.x;
     run(w, 10);
     expect(foe.target).toBe(0);
@@ -194,7 +200,7 @@ describe('decrees', () => {
     expect(incomeOf(pick('harvest', h), 0).feed).toBeGreaterThan(before);
     const c = pick('warcry');
     applyCommand(c, { type: 'power', player: 0, power: 'stomp' });
-    expect(c.players[0]?.champion?.cooldowns[0]).toBe(Math.round(POWERS[0]!.cooldown * TICK_RATE * 0.7));
+    expect(c.players[0]?.champion?.cooldowns[0]).toBe(Math.round(powersOf('crown')[0].cooldown * TICK_RATE * 0.7));
   });
 });
 

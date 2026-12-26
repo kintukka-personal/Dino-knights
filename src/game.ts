@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config';
 import { REALMS } from './data/defs';
-import { powerDef, type PowerId } from './data/champions';
+import type { PowerSlot } from './data/champions';
 import { AUTO_CAST_TICKS, autoPower } from './autocast';
 import { DECREES } from './data/decrees';
 import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
@@ -11,6 +11,7 @@ import type { SimEvent } from './sim/events';
 import { createSkirmish } from './sim/scenario';
 import { step } from './sim/world';
 import type { Command, Entity, World } from './sim/types';
+import { sidePowers } from './sim/champion';
 import { carriersOf } from './sim/entities';
 
 export interface LoggedCommand {
@@ -50,6 +51,8 @@ export interface GameOptions {
   aiFactory?: AiFactory;
   /** replay these human commands instead of taking input */
   replay?: LoggedCommand[];
+  /** rebuild a saved battle: call `restore` until it is done, then play on */
+  resume?: { log: LoggedCommand[]; tick: number };
   /** guidance outside missions */
   steps?: Step[];
 }
@@ -90,7 +93,9 @@ export class Game {
   /** send a mixed group at the speed of its slowest member */
   marchTogether = false;
   /** champion powers that cast themselves when they would do some good */
-  readonly autoPowers = new Set<PowerId>();
+  readonly autoPowers = new Set<PowerSlot>();
+  /** touch only: taps add orders to the end of a unit's plan, as Shift does with a mouse */
+  queueOrders = false;
   /** called when the player flips either of the two above during a battle, so the choice can be saved */
   onPrefs: (() => void) | null = null;
   /** the player is considering this spot for a base, so show what it would reach */
@@ -104,6 +109,8 @@ export class Game {
   private ais: AiController[] = [];
   private replayLog: LoggedCommand[];
   private replayIdx = 0;
+  /** the tick a saved battle has to reach before the player takes over, or -1 */
+  private resumeAt = -1;
   private eventListeners = new Set<(events: readonly SimEvent[]) => void>();
   private alertListeners = new Set<(a: { x: number; y: number; kind: string }) => void>();
   private overListeners = new Set<(s: GameSummary) => void>();
@@ -126,7 +133,8 @@ export class Game {
     }
     this.world = createSkirmish(this.config);
     this.isReplay = opts.replay !== undefined;
-    this.replayLog = opts.replay ?? [];
+    this.replayLog = opts.replay ?? opts.resume?.log ?? [];
+    this.resumeAt = opts.resume?.tick ?? -1;
     if (opts.mission) {
       opts.mission.setup(this.world, this.run);
       applyPerks(this.world, this.localPlayer, this.run, opts.mission.id);
@@ -174,7 +182,7 @@ export class Game {
   /** Advance by wall-clock milliseconds, running as many fixed ticks as fit at the current speed. */
   update(dtMs: number): void {
     this.updateGuide();
-    if (this.paused || this.world.over) return;
+    if (this.paused || this.world.over || this.resumeAt >= 0) return;
     this.accumulator += Math.min(dtMs, 250) * this.speed;
     let guard = 0;
     while (this.accumulator >= TICK_MS && !this.world.over && guard++ < 40) {
@@ -182,6 +190,28 @@ export class Game {
       this.accumulator -= TICK_MS;
     }
     for (const id of this.selected) if (!this.world.entities.has(id)) this.selected.delete(id);
+  }
+
+  /**
+   * Work through a saved battle for about `budgetMs`. Returns how far it has come, 0 to 1. At 1 the player can take over:
+   * lines already spoken and hints already shown stay in the past.
+   */
+  restore(budgetMs: number): number {
+    if (this.resumeAt < 0) return 1;
+    const stop = performance.now() + budgetMs;
+    while (this.world.tick < this.resumeAt && !this.world.over) {
+      this.tickOnce();
+      if (this.world.tick % 20 === 0 && performance.now() >= stop) break;
+    }
+    if (this.world.tick < this.resumeAt && !this.world.over) return this.world.tick / this.resumeAt;
+    this.resumeAt = -1;
+    this.replayLog = [];
+    this.replayIdx = 0;
+    this.said.length = 0;
+    this.hint = null;
+    this.lastAlert = null;
+    this.world.events.length = 0;
+    return 1;
   }
 
   /** Render interpolation factor between the previous and current tick. */
@@ -196,7 +226,7 @@ export class Game {
     while (this.replayIdx < this.replayLog.length && (this.replayLog[this.replayIdx] as LoggedCommand).tick <= w.tick) {
       cmds.push((this.replayLog[this.replayIdx++] as LoggedCommand).cmd);
     }
-    if (!this.isReplay && w.tick % AUTO_CAST_TICKS === 0 && !cmds.some((c) => c.type === 'power')) {
+    if (!this.isReplay && this.resumeAt < 0 && w.tick % AUTO_CAST_TICKS === 0 && !cmds.some((c) => c.type === 'power')) {
       // Logged with the player's own orders, so a replay repeats it without having to decide again.
       const power = autoPower(w, this.localPlayer, this.autoPowers);
       if (power) cmds.push({ type: 'power', player: this.localPlayer, power });
@@ -229,6 +259,14 @@ export class Game {
     this.guide = s ? { id: s.id, text: s.text, focus: s.focus ?? null, point: s.point?.(v) ?? null } : null;
   }
 
+  /** How many guide steps are behind the player. Saved with a battle, so advice does not start over. */
+  get guideStep(): number {
+    return this.stepIdx;
+  }
+  set guideStep(n: number) {
+    this.stepIdx = Math.max(0, Math.floor(n) || 0);
+  }
+
   /** Stop the step-by-step guide for this game. */
   skipGuide(): void {
     this.stepIdx = this.steps.length;
@@ -238,9 +276,10 @@ export class Game {
   private announce(e: SimEvent): void {
     const me = this.localPlayer;
     if (e.type === 'levelUp' && e.owner === me) {
-      const p = (['stomp', 'banner', 'roar'] as const).map(powerDef).find((d) => d.level === e.level);
+      const p = sidePowers(this.world, me).find((d) => d.level === e.level);
       this.toast?.(`Champion level ${e.level}.${p ? ` ${p.name} unlocked: press ${p.hotkey}.` : ''}`, 'ok');
-    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your base in ${Math.round(e.seconds)} seconds.`, 'error');
+    } else if (e.type === 'planFailed' && e.owner === me) this.toast?.(e.reason, 'error');
+    else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your base in ${Math.round(e.seconds)} seconds.`, 'error');
     else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
     else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }

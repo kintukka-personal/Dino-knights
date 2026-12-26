@@ -4,7 +4,7 @@ import type { CampaignRun } from '../src/campaign/run';
 import type { Mission } from '../src/campaign/types';
 import { Game } from '../src/game';
 import { MT, TICK_RATE } from '../src/sim/core';
-import { championOf } from '../src/sim/champion';
+import { championOf, sidePowers } from '../src/sim/champion';
 import { createAi } from '../src/sim/ai';
 import { carriersOf } from '../src/sim/entities';
 import type { Entity, World } from '../src/sim/types';
@@ -64,7 +64,7 @@ export function powers(g: Game): void {
   const h = championOf(w, 0);
   if (!h || w.tick % 10 !== 0) return;
   const close = [...w.entities.values()].filter((e) => e.owner !== 0 && dist(e, h) < 3 * MT).length;
-  if (close >= 2) for (const power of ['stomp', 'banner', 'roar'] as const) g.issue({ type: 'power', player: 0, power });
+  if (close >= 2) for (const p of sidePowers(w, 0)) g.issue({ type: 'power', player: 0, power: p.id });
 }
 
 export const enemies = (w: World): Entity[] => units(w, 1);
