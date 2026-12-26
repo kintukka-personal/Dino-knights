@@ -5,6 +5,7 @@
 
 import type { PowerId } from '../data/champions';
 import type { DecreeId } from '../data/decrees';
+import type { BoonId } from '../data/boons';
 
 export type SimEvent =
   | { type: 'attack'; attacker: number; target: number; defId: string; owner: number; x: number; y: number; tx: number; ty: number; ranged: boolean; splash: boolean }
@@ -33,6 +34,10 @@ export type SimEvent =
   | { type: 'championBack'; id: number; owner: number; x: number; y: number }
   | { type: 'decreeOffer'; owner: number }
   | { type: 'decree'; owner: number; decree: DecreeId }
+  | { type: 'boonOffer'; owner: number }
+  | { type: 'boon'; owner: number; boon: BoonId }
+  /** a fallen enemy got up again */
+  | { type: 'risen'; id: number; owner: number; x: number; y: number }
   | { type: 'wave'; wave: number; boss: boolean; x: number; y: number }
   | { type: 'waveCleared'; wave: number }
   | { type: 'eliminated'; player: number }

@@ -2,6 +2,7 @@ import { BASE_TIERS, UNITS } from '../data/defs';
 import { MT, TICK_RATE } from './core';
 import { castPower } from './champion';
 import { chooseDecree } from './decrees';
+import { chooseBoon } from './boons';
 import { canTarget } from './combat';
 import { validCaptureTarget } from './capture';
 import { baseMaxHp, carriersOf, distMT, layerOf, player, setFootprint, unitDef } from './entities';
@@ -226,6 +227,8 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       return castPower(world, cmd.player, cmd.power);
     case 'decree':
       return chooseDecree(world, cmd.player, cmd.id);
+    case 'boon':
+      return chooseBoon(world, cmd.player, cmd.id);
     case 'resign': {
       p.eliminated = true;
       p.resigned = true;

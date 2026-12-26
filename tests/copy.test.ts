@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BOONS, TWISTS } from '../src/data/boons';
 import { DECREES } from '../src/data/decrees';
 import { REALMS, UNITS } from '../src/data/defs';
 import { toTouchCopy } from '../src/ui/kit/touch';
@@ -59,7 +60,7 @@ describe('interface copy (docs/VOICE.md)', () => {
   });
 
   it('has no slogans or opening questions in descriptions and tips', () => {
-    const told = [...Object.values(REALMS).flatMap((r) => [r.tagline, r.playstyle, ...r.perks.map((p) => p.desc)]), ...Object.values(UNITS).flatMap((u) => [u.blurb, ...u.traits.map((t) => t.desc)]), ...Object.values(DECREES).map((d) => d.desc), ...WAR_TIPS];
+    const told = [...Object.values(REALMS).flatMap((r) => [r.tagline, r.playstyle, ...r.perks.map((p) => p.desc)]), ...Object.values(UNITS).flatMap((u) => [u.blurb, ...u.traits.map((t) => t.desc)]), ...[DECREES, BOONS, TWISTS].flatMap((set) => Object.values(set).map((d) => d.desc)), ...WAR_TIPS];
     for (const x of told) {
       expect(x, x).not.toMatch(/[!?]/);
       expect(x, x).toMatch(/\.$/);

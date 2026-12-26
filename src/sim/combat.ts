@@ -1,5 +1,8 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
 import { BANNER, HASTE, SHIELD } from '../data/champions';
+import { BOON, TWIST } from '../data/boons';
+import { boonFactor, onDeath, onHit, onStruck } from './boons';
+import { hasBoon, hasTwist } from './standstate';
 import { creditKill, championFell } from './champion';
 import { MT, TICK_RATE } from './core';
 import { collisionRadius, distMT, hasDecree, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
@@ -53,8 +56,8 @@ function attackProfile(world: World, e: Entity): { damage: number; damageType: D
     if (!tier) return null;
     const d = tier.defense;
     return {
-      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1)), damageType: d.damageType, range: d.range,
-      cooldown: d.cooldown, minRange: 0, splash: d.splash ?? 0, canHitAir: true,
+      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1)), damageType: d.damageType, range: d.range + (hasBoon(world, e.owner, 'ramparts') ? BOON.ramparts : 0),
+      cooldown: d.cooldown / (hasBoon(world, e.owner, 'twinshot') ? 2 : 1), minRange: 0, splash: d.splash ?? 0, canHitAir: true,
     };
   }
   if (!def.attack) return null;
@@ -79,7 +82,7 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
   if (adef.id === 'river_reaper' && inWater(world, attacker)) dmg *= 1.25;
   // Brace: Royal Guard standing still takes less.
   if (tdef.id === 'royal_guard' && target.stillTicks >= 10) dmg *= 0.7;
-  return Math.max(1, Math.round(dmg));
+  return Math.max(1, Math.round(dmg * boonFactor(world, attacker, target)));
 }
 
 export function damageEntity(world: World, target: Entity, amount: number, attackerId: number, attackerOwner: number): void {
@@ -108,6 +111,7 @@ export function killEntity(world: World, victim: Entity, killerOwner: number, ki
   const vp = world.players[victim.owner];
   if (vp) vp.stats.unitsLost++;
   if (def.isChampion) championFell(world, victim);
+  onDeath(world, victim, killerOwner, world.entities.get(killerId));
   const kp = killerOwner >= 0 ? world.players[killerOwner] : undefined;
   if (!kp || killerOwner === victim.owner) return;
   if (structure) kp.stats.structuresDestroyed++;
@@ -125,6 +129,10 @@ export function killEntity(world: World, victim: Entity, killerOwner: number, ki
     if (world.siege && victim.owner === world.siege.player) {
       feed += Math.round(def.cost.feed * SIEGE_BOUNTY);
       iron = Math.round(def.cost.iron * SIEGE_BOUNTY);
+      if (hasTwist(world, 'bounty')) {
+        feed *= TWIST.bounty;
+        iron *= TWIST.bounty;
+      }
     }
   }
   if (feed > 0 || iron > 0) {
@@ -171,14 +179,16 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
     x: e.x / MT, y: e.y / MT, tx: t.x / MT, ty: t.y / MT, ranged, splash: prof.splash > 0,
   });
   if (!ranged) {
+    onHit(world, e.id, e.owner, t, false);
     damageEntity(world, t, damage, e.id, e.owner);
+    onStruck(world, e, t, damage);
     return;
   }
   const dist = distMT(e, t) / MT;
   const flight = Math.max(1, Math.round((dist / PROJECTILE_SPEED) * TICK_RATE));
   world.pending.push({
     tick: world.tick + flight, attacker: e.id, owner: e.owner, target: t.id, x: t.x, y: t.y,
-    damage, damageType: prof.damageType, splash: Math.round(prof.splash * MT), canHitAir: prof.canHitAir,
+    damage, damageType: prof.damageType, fromBase: unitDef(e).isCarrier === true, splash: Math.round(prof.splash * MT), canHitAir: prof.canHitAir,
   });
 }
 
@@ -205,9 +215,11 @@ export function stepPending(world: World): void {
       for (const o of hits) {
         const d = distMT({ x: ix, y: iy }, o);
         const falloff = 1 - 0.5 * (d / p.splash);
+        onHit(world, p.attacker, p.owner, o, p.fromBase);
         damageEntity(world, o, Math.max(1, Math.round(p.damage * falloff)), p.attacker, p.owner);
       }
     } else if (centre) {
+      onHit(world, p.attacker, p.owner, centre, p.fromBase);
       damageEntity(world, centre, p.damage, p.attacker, p.owner);
     }
   }

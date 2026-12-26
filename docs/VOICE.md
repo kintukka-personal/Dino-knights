@@ -102,6 +102,8 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | queue (an order), hold position | waypoint, chain, stance |
 | occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
 | Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
+| boon (chosen in Last Stand), twist (a weekly rule), medal | perk, buff, mutator, modifier, achievement |
+| beat a wave | clear, survive |
 | march together, automatic (powers) | formation speed, autocast |
 | Outpost, Keep, Fortress, Citadel | tier 1 to 4 |
 | defeat (units), destroy or capture (bases) | bring down, take out |

@@ -1,4 +1,6 @@
 // Champions, veteran ranks and recovery: everything that makes a unit worth keeping alive.
+import { BOON } from '../data/boons';
+import { hasBoon } from './standstate';
 import { BANNER, HASTE, LEVEL_BONUS, LEVEL_XP, MAX_LEVEL, MIRE, MIST, RAIN, RAMPAGE, RANK_BONUS, RANK_KILLS, RESPAWN, ROAR, SHIELD, STOMP, XP_RADIUS, powersOf, type PowerDef, type PowerId } from '../data/champions';
 import { BASE_TIERS, UNITS, type UnitDef } from '../data/defs';
 import { damageEntity } from './combat';
@@ -49,7 +51,7 @@ export function championFell(world: World, e: Entity): void {
   const c = p?.champion;
   if (!p || !c || c.id !== e.id) return;
   c.id = 0;
-  c.respawn = (RESPAWN.base + RESPAWN.perLevel * c.level) * TICK_RATE;
+  c.respawn = Math.round((RESPAWN.base + RESPAWN.perLevel * c.level) * TICK_RATE * (hasBoon(world, e.owner, 'secondwind') ? 0.5 : 1));
   if (!p.eliminated) world.events.push({ type: 'championDown', owner: e.owner, seconds: c.respawn / TICK_RATE, x: e.x / MT, y: e.y / MT });
 }
 
@@ -122,6 +124,8 @@ export function castPower(world: World, owner: number, power: PowerId): CommandR
     for (const e of hit) damageEntity(world, e, unitDef(e).isCarrier ? Math.round(damage / 2) : damage, hero.id, owner);
     return hit;
   };
+  if (hasBoon(world, owner, 'warsongs'))
+    for (const e of world.entities.values()) if (e.owner === owner && !unitDef(e).isCarrier && distMT(e, hero) <= BOON.warsongs.radius * MT) heal(e, BOON.warsongs.heal);
   switch (power) {
     case 'stomp':
       quake(STOMP.damage + STOMP.perLevel * (c.level - 1));

@@ -1,4 +1,5 @@
 import type { CampaignRun, Challenge } from '../campaign/run';
+import type { BoonId, StandSetup } from '../data/boons';
 import type { Realm } from '../data/defs';
 
 export type Difficulty = 'recruit' | 'warlord' | 'tyrant';
@@ -23,6 +24,8 @@ export interface GameConfig {
   /** neutral mercenary warbands guarding resource nodes */
   neutrals: boolean;
   startingResources: 'standard' | 'rich';
+  /** Last Stand: which boons can turn up, and the twists of a weekly challenge */
+  stand?: StandSetup;
   /** what the player brings into a mission: upgrades, choices and challenge. Part of the config so replays repeat it. */
   campaign?: CampaignRun;
 }
@@ -65,6 +68,8 @@ export interface GameSummary {
   stats: PlayerStats[];
   /** waves beaten, when the game had waves */
   waves?: number;
+  /** Last Stand: boons collected, in order */
+  boons?: BoonId[];
   /** the player's champion level at the end */
   championLevel?: number;
   /** 1 to 3 for a won mission */
@@ -78,6 +83,10 @@ export interface AppHooks {
   startSkirmish(config: GameConfig): void;
   startMission(missionId: string): void;
   startLastStand(realm: Realm): void;
+  /** play the challenge of a week such as 2026-W52 */
+  startWeekly(week: string): void;
+  /** hand a weekly result to the phone's share sheet, or copy it */
+  shareResult(s: GameSummary): void;
   /** resume after pause */
   resume(): void;
   restart(): void;

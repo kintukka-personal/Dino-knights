@@ -114,6 +114,9 @@ export const EVENT_RULES: Record<SimEventType, EventRule> = {
   championBack: { handler: 'championBack', scope: 'local', spacing: 1 },
   decreeOffer: { handler: 'none', scope: 'none', spacing: 0 }, // the choice dialog makes its own sound
   decree: { handler: 'decree', scope: 'local', spacing: 0.5 },
+  boonOffer: { handler: 'none', scope: 'none', spacing: 0 },
+  boon: { handler: 'decree', scope: 'local', spacing: 0.5 },
+  risen: { handler: 'none', scope: 'none', spacing: 0 }, // seen, not heard: dozens can rise at once
   wave: { handler: 'wave', scope: 'global', spacing: 1 },
   waveCleared: { handler: 'waveCleared', scope: 'global', spacing: 1 },
   eliminated: { handler: 'eliminated', scope: 'global', spacing: 2 },

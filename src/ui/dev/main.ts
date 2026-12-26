@@ -18,6 +18,8 @@ const log: string[] = [];
 const hooks: AppHooks = {
   startSkirmish: (c) => note(`startSkirmish ${JSON.stringify(c)}`),
   startLastStand: (r) => note(`startLastStand ${r}`),
+  startWeekly: (w) => note(`startWeekly ${w}`),
+  shareResult: () => note('shareResult'),
   resumeSaved: () => note('resumeSaved'),
   saveNow: () => true,
   startMission: (id) => note(`startMission ${id}`),
@@ -72,7 +74,7 @@ const services: ShellServices = {
     challenge: 'normal', challenges: [{ id: 'easy', label: 'Easy', desc: 'Smaller forces.' }, { id: 'normal', label: 'Normal', desc: 'As written.' }, { id: 'hard', label: 'Hard', desc: 'Larger forces.' }],
     stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, track: 'Supplies', owned: true }, { id: 'b', name: 'Battle-hardened', desc: 'Champion starts at level 2.', cost: 4, track: 'Champion', owned: false }],
   },
-  progress: { next: 'm2', bestWave: 7, won: 1, quickDifficulty: 'warlord' },
+  progress: { next: 'm2', bestWave: 7, stands: { crown: 7 }, medals: 1, weekly: { week: '2026-W52', realm: 'horde', twists: ['risen', 'twofronts'], daysLeft: 3, best: { score: 1240, waves: 11 } }, won: 1, quickDifficulty: 'warlord' },
 };
 
 const shell = mountShell(document.getElementById('ui-root') as HTMLElement, hooks, services);

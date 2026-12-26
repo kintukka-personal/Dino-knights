@@ -1,3 +1,4 @@
+import type { BoonId, TwistId } from '../../data/boons';
 import type { Realm } from '../../data/defs';
 import type { AppHooks, Difficulty, GameSummary } from '../../app/config';
 import type { Challenge } from '../../campaign/run';
@@ -38,6 +39,11 @@ export interface ProgressInfo {
   /** next mission to play, or null once the campaign is finished */
   next: string | null;
   bestWave: number;
+  /** most waves beaten per realm */
+  stands: Partial<Record<Realm, number>>;
+  medals: number;
+  /** this week's challenge */
+  weekly?: { week: string; realm: Realm; twists: TwistId[]; daysLeft: number; best: { score: number; waves: number } | null };
   won: number;
   quickDifficulty: Difficulty;
   /** the unfinished battle kept in this browser */
@@ -52,6 +58,11 @@ export interface GameOverExtra {
   /** a new best Last Stand */
   record?: boolean;
   isReplay?: boolean;
+  /** medals this Last Stand won, and the boons they unlocked */
+  medals?: string[];
+  unlocked?: BoonId[];
+  /** the weekly score just made, and the best one this week */
+  weekly?: { score: number; best: number };
 }
 
 /** Matches docs/CONTRACTS.md. `audio` is typed structurally so the shell never imports src/audio. */

@@ -1,3 +1,5 @@
+import { REALMS, type Realm } from '../../data/defs';
+
 /** Advice shown after a loss. One is picked per game. */
 export const WAR_TIPS: readonly string[] = [
   'Fight next to your base. It shoots at enemies and heals your units.',
@@ -12,3 +14,7 @@ export const WAR_TIPS: readonly string[] = [
   'Build a second base to gather from more places. You can train another Siege Corps once you have a Keep.',
   'Double right-click to make your army run from a fight it\'s losing.',
 ];
+
+/** Tips that make sense for this player: their own realm's only, and none about a mouse on a touch screen. */
+export const tipsFor = (realm: Realm, touch: boolean): string[] =>
+  WAR_TIPS.filter((t) => (!t.startsWith('As the ') || t.startsWith(`As ${REALMS[realm].name.replace('The', 'the')},`)) && !(touch && /hover|right-click/i.test(t)));

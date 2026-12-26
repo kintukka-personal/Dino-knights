@@ -6,6 +6,8 @@ import { updateVision } from './vision';
 import { spawnChampion } from './champion';
 import { MT } from './core';
 import { startSiege } from './siege';
+import { startStand } from './boons';
+import { poolFor } from '../data/boons';
 import { UNITS } from '../data/defs';
 
 /** Income multiplier applied to every computer opponent. */
@@ -61,7 +63,10 @@ export function createSkirmish(config: GameConfig): World {
     const p = world.players[id];
     if (p && id > 0) p.incomeMult = DIFFICULTY_INCOME[config.difficulty];
   });
-  if (survival) startSiege(world, 1, 0, SIEGE_STRENGTH[config.difficulty]);
+  if (survival) {
+    startSiege(world, 1, 0, SIEGE_STRENGTH[config.difficulty]);
+    startStand(world, 0, config.stand ?? { pool: poolFor(0), twists: [] });
+  }
   updateVision(world);
   return world;
 }

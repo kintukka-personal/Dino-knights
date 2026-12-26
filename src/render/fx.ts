@@ -362,6 +362,11 @@ export class Fx {
         this.ring(e.x, e.y, 90, 0.4, COL.brass, 0.6);
         this.dust(e.x, e.y, 5, 40, 30, COL.dust);
         break;
+      case 'risen':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.ring(e.x, e.y, 120, 0.7, COL.frost, 0.8);
+        this.rise(e.x, e.y, 10, COL.frost, 70);
+        break;
       case 'power':
         if (!this.seen(e.x, e.y, e.owner)) return;
         this.power(e.x, e.y, e.power);
@@ -537,6 +542,15 @@ export class Fx {
         life: between(0.9, 1.8), size0: between(8, 15), size1: 3, a0: 1, a1: 0, drag: 0.5, frame: F.EMBER, color, additive: true,
       });
     }
+  }
+
+  /** Called every frame for something on fire: a few embers and a lick of smoke. */
+  burn(tx: number, ty: number, dt: number): void {
+    if (rnd() > dt * 14 || this.n(1) === 0) return;
+    this.spawnAir({
+      x: tx * TILE + between(-22, 22), y: ty * TILE - between(0, 40), vx: between(-8, 8), vy: -between(40, 90),
+      life: between(0.5, 0.9), size0: between(14, 24), size1: 4, a0: 1, a1: 0, drag: 0.5, frame: F.EMBER, color: rnd() < 0.5 ? COL.ember : COL.gold, additive: true,
+    });
   }
 
   private shimmer(tx: number, ty: number): void {

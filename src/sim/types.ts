@@ -1,4 +1,5 @@
 // Shared simulation types. See docs/CONTRACTS.md. Nothing here may import rendering code.
+import type { BoonId, TwistId } from '../data/boons';
 import type { PlayerStats } from '../app/config';
 import type { PowerId } from '../data/champions';
 import type { DecreeId } from '../data/decrees';
@@ -105,6 +106,12 @@ export interface Entity {
   frozenUntil: number;
   /** hits harder and runs faster before this tick (Banner) */
   ralliedUntil: number;
+  /** on fire until this tick, and who gets the credit */
+  burnUntil: number;
+  burnBy: number;
+  burnOwner: number;
+  /** came back from the dead once already (Restless dead) */
+  risen: boolean;
   /** top speed under the current order (tiles per second) so a group arrives together; 0 = its own speed */
   pace: number;
 }
@@ -135,6 +142,22 @@ export interface SiegeState {
   total: number;
   /** multiplies every wave's budget */
   strength: number;
+}
+
+/** Last Stand: what the defender has collected, and the rules of this run. */
+export interface StandState {
+  owner: number;
+  /** boons that can be offered */
+  pool: BoonId[];
+  twists: TwistId[];
+  /** boons in force, in the order they were chosen */
+  boons: BoonId[];
+  /** boons waiting for a choice */
+  offer: BoonId[] | null;
+  /** offers made so far */
+  given: number;
+  /** enemies about to get up again. Milli-tiles. */
+  rising: { tick: number; defId: string; x: number; y: number; vet: { hp: number; damage: number } }[];
 }
 
 export interface Player {
@@ -175,6 +198,8 @@ export interface Pending {
   y: number;
   damage: number;
   damageType: DamageType;
+  /** shot by a base, not a unit */
+  fromBase: boolean;
   /** blast radius in milli-tiles, 0 for none */
   splash: number;
   canHitAir: boolean;
@@ -197,6 +222,7 @@ export interface World {
   /** player id of the neutral warbands, or -1 */
   neutral: number;
   siege: SiegeState | null;
+  stand: StandState | null;
   /** numbers a mission script keeps between ticks: meters, timers, triggers already fired */
   script: Record<string, number>;
   over: boolean;
@@ -223,6 +249,7 @@ export type Command =
   | { type: 'rally'; player: number; baseId: number; x: number; y: number }
   | { type: 'power'; player: number; power: PowerId }
   | { type: 'decree'; player: number; id: DecreeId }
+  | { type: 'boon'; player: number; id: BoonId }
   | { type: 'resign'; player: number };
 
 export interface CommandResult {

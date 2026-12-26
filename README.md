@@ -16,7 +16,8 @@ npm run dev        # http://localhost:5173
 ```
 
 Menu: **Start campaign** (later **Continue campaign**) opens the next mission, and the first one teaches the basics.
-**Quick battle** starts a battle against one enemy on a new map. **Last Stand** is endless waves. **Campaign** is twelve missions in four
+**Quick battle** starts a battle against one enemy on a new map. **Last Stand** is endless waves, with boons to choose, medals to win
+and a weekly challenge. **Campaign** is twelve missions in four
 chapters, with story scenes between them, four decisions, three difficulties and a war chest where stars buy upgrades.
 **Custom battle** sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
 
@@ -71,6 +72,13 @@ Thorn has Mire, Healing rain and Mist.
 **Decrees.** The first time you reach each new tier you choose one of three bonuses. Most last the whole
 battle. A few give you resources or units once.
 
+**Last Stand.** Waves come until you lose your last base. After every second wave you choose one of three boons. There are
+22, in six kinds, and many work better together: Burning blades set enemies on fire, and Dry tinder makes burning enemies take
+more damage. Beating 5, 10, 15 and 20 waves earns a medal for the realm you play, and medals unlock the last eight boons for good.
+
+**Weekly challenge.** A Last Stand with the same realm, map and twists for everyone, and every boon unlocked. It changes on
+Monday at midnight UTC. A wave is worth 100 points and a kill 5. **Share result** copies your score. It earns no medals.
+
 **Veterans and healing.** Units rank up after two, five and nine kills. They heal near a base when they are out of combat.
 
 **The map.** Seeded lakes, cliffs, resource clusters and mercenary camps that guard some of the feed and iron and
@@ -102,6 +110,7 @@ select your army, queue orders, draw a box and clear the selection. Hold any but
 - `src/sim/ai/`: the computer opponent, which issues commands like a player.
 - `src/campaign/`: mission scripts and objectives, the story (`story.ts`), difficulty and upgrades (`run.ts`).
 - `src/game.ts`: the fixed-timestep loop, selection, control groups, the command log, objectives.
+- `src/data/boons.ts`: boons, twists and medals. `src/sim/boons.ts`: what they do. `src/app/weekly.ts`: the challenge of a week and its score.
 - `src/app/savegame.ts`: the saved battle, which is a replay plus the moment to stop at.
 - `src/render/`: PixiJS rendering. Reads sim state only. Painted terrain, decorations, fog, particles, sprite gait.
 - `src/audio/`: WebAudio. Synthesized effects, voices, generative music per realm, plus a few rendered samples.

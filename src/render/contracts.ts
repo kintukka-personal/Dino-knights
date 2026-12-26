@@ -34,6 +34,8 @@ export interface REntity {
   shieldedUntil?: number;
   hastedUntil?: number;
   miredUntil?: number;
+  burnUntil?: number;
+  risen?: boolean;
 }
 
 export interface RPlayer {

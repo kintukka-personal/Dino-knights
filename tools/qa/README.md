@@ -11,6 +11,7 @@ node tools/qa/mouse.cjs          # click-select, box-select, right-click, attack
 node tools/qa/orders.cjs         # queued orders, hold, every champion's powers, save, reload and resume
 node tools/qa/views.cjs          # every realm, the large map, a small viewport, and the info screens
 node tools/qa/touch.cjs           # phone sizes, both ways up: tap, drag, pinch, hold, box, train, menus, first mission
+node tools/qa/stand.cjs          # Last Stand on three screen sizes: boons, medals, weekly challenge, score
 node tools/qa/battle.cjs         # stages a fight and screenshots it
 ```
 
