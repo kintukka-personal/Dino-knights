@@ -6,7 +6,7 @@ import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
 import { POWERS } from '../../data/champions';
 import { championOf } from '../../sim/champion';
-import { castPower, doAction, selectArmy, showChip } from './actions';
+import { castPower, doAction, selectArmy, showChip, toggleAuto, toggleMarch } from './actions';
 import { activeSubgroup, buildSubgroups, cycleSubgroup, GRID_KEYS, hudState, isBase, isCarrierDef, HUD_SPEEDS } from './logic';
 
 export interface HotkeyRow {
@@ -20,13 +20,15 @@ export const HOTKEY_TABLE: readonly HotkeyRow[] = [
   { keys: '0', action: 'Select your whole army' },
   { keys: 'C', action: 'Select your champion', note: 'Press twice to center the camera.' },
   { keys: 'Q W E', action: 'Champion powers: Stomp, Banner, Roar', note: 'While no base is selected.' },
+  { keys: 'Shift + Q W E', action: 'Cast that power automatically', note: 'Press again to turn it off. You can also right-click the power.' },
+  { keys: 'G', action: 'March together', note: 'While no base is selected. Units you send as a group move at the speed of the slowest one.' },
   { keys: 'A', action: 'Attack-move', note: 'Units selected. Click the map. Esc cancels.' },
   { keys: 'S', action: 'Stop', note: 'Units selected.' },
-  { keys: 'P', action: 'Plant base', note: 'Siege Corps selected.' },
-  { keys: 'K', action: 'Pack up', note: 'Planted base selected.' },
-  { keys: 'U', action: 'Upgrade base', note: 'Planted base selected.' },
-  { keys: 'Y', action: 'Set rally point', note: 'Planted base selected. Click the map.' },
-  { keys: 'Q W E R T / A S D F G', action: 'Train', note: 'Planted base selected. Hold Shift to queue up to five.' },
+  { keys: 'P', action: 'Occupy land', note: 'Siege Corps selected.' },
+  { keys: 'K', action: 'Pack up', note: 'Base selected.' },
+  { keys: 'U', action: 'Upgrade base', note: 'Base selected.' },
+  { keys: 'Y', action: 'Set rally point', note: 'Base selected. Click the map.' },
+  { keys: 'Q W E R T / A S D F G', action: 'Train', note: 'Base selected. Hold Shift to queue up to five.' },
   { keys: 'Tab', action: 'Switch between the unit types you\'ve selected', note: 'Shift+Tab goes back.' },
   { keys: 'Esc', action: 'Cancel a command, then deselect' },
   { keys: 'H', action: 'Jump to your next base' },
@@ -149,7 +151,7 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     const digit = digitOf(ev);
     if (digit !== null && digit >= 1 && !ev.altKey && !(ev.shiftKey && !mod)) return groupKey(digit, ev);
     if (digit === 0 && !mod && !ev.altKey) {
-      if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at a planted base.', 'info');
+      if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at your base.', 'info');
       return true;
     }
     if (ev.altKey) return false;
@@ -204,7 +206,16 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
       if (defId) return result(doAction(game, 'train', sub, { defId, shift: ev.shiftKey }));
     }
     const power = POWERS.find((p) => p.hotkey === k);
-    if (power && game.world.players[game.localPlayer]?.champion) return ev.repeat || result(castPower(game, power.id));
+    if (power && game.world.players[game.localPlayer]?.champion) {
+      if (ev.repeat) return true;
+      if (!ev.shiftKey) return result(castPower(game, power.id));
+      toggleAuto(game, [power.id]);
+      return true;
+    }
+    if (k === 'G') {
+      if (!ev.repeat) toggleMarch(game);
+      return true;
+    }
     if (ev.repeat) return ['A', 'S', 'P', 'K', 'U', 'Y'].includes(k);
     switch (k) {
       case 'A':

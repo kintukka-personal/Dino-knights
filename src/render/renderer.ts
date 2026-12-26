@@ -2,7 +2,9 @@ import { Application, Assets, Container, Graphics, Sprite, Texture } from 'pixi.
 import index from '../data/assetIndex.json';
 import { BASE_TIERS, PLANT_TICKS, REALMS, UNITS, type Realm } from '../data/defs';
 import type { SimEvent } from '../sim/events';
+import { siteBlocked } from '../sim/commands';
 import { toTiles } from '../sim/core';
+import type { Entity, World } from '../sim/types';
 import { settings } from '../ui/kit/settings';
 import { Atmosphere } from './atmosphere';
 import { emptyArt, loadArt, type LoadedArt } from './art';
@@ -20,6 +22,7 @@ import { TILE, TerrainLayer } from './terrainLayer';
 export { TILE };
 const ANCHOR_Y = 0.92; // sprites are bottom-aligned in their square; feet sit near the bottom
 const AIR_Z = 1_000_000;
+const SITE_BLOCKED = 0xff5a3c;
 
 interface AssetIndex {
   units: Record<string, Record<string, string>>;
@@ -538,13 +541,27 @@ export class GameRenderer {
     const zone = v.zone as Graphics;
     zone.position.set(x, y);
     const tier = BASE_TIERS[e.tier - 1];
-    const on = e.state === 'planted' && !!tier && (selected || mine);
-    const key = on ? `${selected ? 1 : 0}|${color}|${e.tier}` : '';
+    // A walking base shows a faint ring while selected, and the full one while the player weighs the spot.
+    const walking = (e.state === 'idle' || e.state === 'moving') && selected && mine;
+    const siting = walking && this.rg?.siting === true;
+    const on = !!tier && (walking || (e.state === 'planted' && (selected || mine)));
+    if (siting && siteBlocked(this.rg?.world as unknown as World, e as unknown as Entity)) color = SITE_BLOCKED;
+    const key = on ? `${selected ? 1 : 0}${walking ? 1 : 0}${siting ? 1 : 0}|${color}|${e.tier}` : '';
     if (key === v.zoneKey) return;
     v.zoneKey = key;
     zone.clear();
     if (!on || !tier) return;
     const r = tier.buildRadius * TILE;
+    if (walking) {
+      if (siting) zone.circle(0, 0, r).fill({ color, alpha: 0.14 });
+      // Dashes say "not yet": the ring turns solid when the base goes up.
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        zone.moveTo(Math.cos(a) * r, Math.sin(a) * r).arc(0, 0, r, a, a + 0.1);
+      }
+      zone.stroke({ width: siting ? 6 : 3, color: siting && color !== SITE_BLOCKED ? 0xf0cf7a : color, alpha: siting ? 0.95 : 0.4 });
+      return;
+    }
     zone.circle(0, 0, r).fill({ color, alpha: selected ? 0.1 : 0.04 });
     zone.circle(0, 0, r).stroke({ width: 2, color, alpha: selected ? 0.55 : 0.2 });
     zone.circle(0, 0, r - 5).stroke({ width: 1, color: 0xe8d7af, alpha: selected ? 0.18 : 0.06 });

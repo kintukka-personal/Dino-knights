@@ -30,10 +30,10 @@ const GROUPS: { title: string; icon: IconName; rows: Row[] }[] = [
       [['Right click'], 'Go there and fight anything on the way, or attack an enemy'],
       [['Double right click'], 'Run there without stopping to fight'],
       [['S'], 'Stop'],
-      [['P'], 'Plant a Siege Corps'],
+      [['P'], 'Occupy land with a Siege Corps'],
       [['Q', 'W', 'E'], 'Champion powers: Stomp, Banner, Roar'],
       [['U'], 'Upgrade the selected base'],
-      [['K'], 'Pack up a planted base'],
+      [['K'], 'Pack up a base'],
       [['Y', 'Left click'], 'Set where the base sends new units'],
       [['Q W E R T'], 'With a base selected: train from the top row of the card'],
       [['A S D F G'], 'With a base selected: train from the bottom row'],
@@ -98,9 +98,9 @@ function group(g: (typeof GROUPS)[number] | undefined): HTMLElement | null {
 export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
   const tiers = BASE_TIERS.map((t) => t.name).join(', ');
   const concepts: { icon: IconName; title: string; text: string }[] = [
-    { icon: 'bricks', title: 'Planting', text: `Your Siege Corps is a base that can walk. Plant it near feed and iron, and after ${PLANT_TICKS / ticks} seconds it starts gathering, training and shooting. You can pack it up and move at any time. If you lose your last one, you lose the battle.` },
-    { icon: 'arrowup', title: 'Tiers', text: `You can upgrade a planted base: ${tiers}. Each tier gathers more, has more health and unlocks stronger units.` },
-    { icon: 'people', title: 'Population', text: `Every unit takes up population. Each planted base raises your limit: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, up to ${MAX_POP} in total.` },
+    { icon: 'bricks', title: 'Occupying land', text: `Your Siege Corps is a base that can walk. Occupy a spot near feed and iron, and after ${PLANT_TICKS / ticks} seconds it starts gathering, training and shooting. You can pack it up and move at any time. If you lose your last one, you lose the battle.` },
+    { icon: 'arrowup', title: 'Tiers', text: `You can upgrade a base: ${tiers}. Each tier gathers more, has more health and unlocks stronger units.` },
+    { icon: 'people', title: 'Population', text: `Every unit takes up population. Each base raises your limit: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, up to ${MAX_POP} in total.` },
     { icon: 'dragon', title: 'Champion', text: 'You have one champion. They level up from kills nearby, up to level 5, and learn Stomp, Banner and Roar. If they fall, they come back at your base after a short wait.' },
     { icon: 'award', title: 'Decrees', text: 'The first time you reach each new tier, choose one of three bonuses. Most last the whole battle. One-time bonuses give you resources or units straight away. The game pauses while you choose.' },
     { icon: 'heart', title: 'Healing and veterans', text: 'Units heal near your base when they\'re out of combat. They also rank up after two, five and nine kills, gaining health and damage each time.' },

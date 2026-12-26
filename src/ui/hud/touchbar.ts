@@ -2,18 +2,18 @@
 import { attachTooltip } from '../kit/tooltip';
 import { h } from '../kit/h';
 import type { IconName } from '../kit/icons';
-import { selectArmy, showChip } from './actions';
+import { selectArmy, showChip, toggleMarch } from './actions';
 import type { Component, HudCtx } from './component';
 import { kbd, setAttr, toggle } from './dom';
-import { iconSpan } from './icons';
+import { iconSpan, type HudIconName } from './icons';
 import { jumpToNextBase } from './hotkeys';
 
 export function createTouchbar({ game, sfx }: HudCtx): Component {
-  const mk = (icon: IconName, label: string, aria: string, run: () => void, key = ''): HTMLButtonElement => {
+  const mk = (icon: IconName | HudIconName, label: string, aria: string, run: () => void, key = '', body = ''): HTMLButtonElement => {
     const b = h('button', { type: 'button', class: 'hud-tbtn', 'aria-label': aria }, iconSpan(icon), h('span', null, label), key ? kbd(key) : null);
     if (key) {
       b.dataset.coach = label.toLowerCase();
-      attachTooltip(b, { title: aria, hotkey: key });
+      attachTooltip(b, { title: aria, body: body || undefined, hotkey: key });
     } else b.classList.add('is-touch');
     b.addEventListener('click', () => {
       sfx('click');
@@ -23,8 +23,9 @@ export function createTouchbar({ game, sfx }: HudCtx): Component {
   };
   const base = mk('house', 'Base', 'Go to your next base', () => jumpToNextBase(game, (x, y) => game.camera?.centerOnTile(x, y)), 'H');
   const army = mk('people', 'Army', 'Select all your units', () => {
-    if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at a planted base.', 'info');
+    if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at your base.', 'info');
   }, '0');
+  const march = mk('together', 'March', 'March together', () => toggleMarch(game), 'G', 'Units you send as a group move at the speed of the slowest one. In a fight, everyone moves at full speed.');
   const box = mk('crosshair', 'Box', 'Draw a selection box', () => {
     game.boxSelect = !game.boxSelect;
     if (game.boxSelect) showChip(game, 'Drag across your units to select them.');
@@ -34,10 +35,11 @@ export function createTouchbar({ game, sfx }: HudCtx): Component {
     game.boxSelect = false;
     game.selected.clear();
   });
-  const el = h('div', { class: 'hud-touch', role: 'group', 'aria-label': 'Quick selection' }, base, army, box, clear);
+  const el = h('div', { class: 'hud-touch', role: 'group', 'aria-label': 'Quick selection' }, base, army, march, box, clear);
   return {
     el,
     update() {
+      setAttr(march, 'aria-pressed', String(game.marchTogether));
       setAttr(box, 'aria-pressed', String(game.boxSelect));
       toggle(clear, 'is-off', game.selected.size === 0 && game.commandMode === 'none' && !game.boxSelect);
     },

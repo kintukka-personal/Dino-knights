@@ -76,6 +76,8 @@ export interface RGame {
   selected: Set<number>;
   guide?: { point: { x: number; y: number } | null } | null;
   markers?: readonly RMarker[];
+  /** the player is weighing this spot for a base: show what it would reach */
+  siting?: boolean;
 }
 
 export function asRGame(g: GameLike): RGame {

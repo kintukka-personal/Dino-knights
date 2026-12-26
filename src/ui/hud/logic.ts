@@ -136,8 +136,8 @@ export function stateLabel(e: Entity): string {
   const def = UNITS[e.defId];
   if (def?.isCarrier) {
     if (e.upgrading) return 'Upgrading';
-    if (e.state === 'planted') return e.queue.length > 0 ? 'Training' : 'Planted';
-    if (e.state === 'planting') return 'Planting';
+    if (e.state === 'planted') return e.queue.length > 0 ? 'Training' : 'Ready';
+    if (e.state === 'planting') return 'Setting up';
     if (e.state === 'unplanting') return 'Packing up';
   }
   switch (e.order.type) {
@@ -244,7 +244,7 @@ export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
     popCap: next.popCap, blurb: next.blurb, enabled: true,
   };
   const p = world.players[base.owner];
-  if (base.state !== 'planted') return { ...info, enabled: false, reason: 'Plant the base first.' };
+  if (base.state !== 'planted') return { ...info, enabled: false, reason: 'Occupy land first.' };
   if (base.upgrading) return { ...info, enabled: false, reason: 'This base is already upgrading.' };
   if (p && !canAfford(p, next.upgradeCost)) {
     return { ...info, enabled: false, reason: `Needs ${next.upgradeCost.feed} feed and ${next.upgradeCost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
@@ -258,7 +258,7 @@ export interface Availability {
 }
 
 export function packUpInfo(base: Entity): Availability {
-  if (base.state !== 'planted') return { enabled: false, reason: "This Siege Corps isn't planted." };
+  if (base.state !== 'planted') return { enabled: false, reason: "This Siege Corps isn't a base yet." };
   if (base.upgrading) return { enabled: false, reason: 'Wait for the upgrade to finish before you pack up.' };
   if (base.queue.length > 0) return { enabled: false, reason: 'Finish or cancel the units in training before you pack up.' };
   return { enabled: true };
@@ -325,7 +325,7 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   }
   if (sub.kind === 'carrier') {
     const c = sub.entities[0] as Entity;
-    slots[0] = actionSlot(0, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'Wait for this Siege Corps to finish planting or packing up.' });
+    slots[0] = actionSlot(0, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'Wait for this Siege Corps to finish setting up or packing up.' });
     slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
     return slots;
   }
@@ -344,7 +344,7 @@ export interface BaseActions {
 }
 
 export function baseActions(world: World, base: Entity): BaseActions {
-  return { upgrade: upgradeInfo(world, base), unplant: packUpInfo(base), rally: { enabled: base.state === 'planted', reason: 'Plant the base first.' } };
+  return { upgrade: upgradeInfo(world, base), unplant: packUpInfo(base), rally: { enabled: base.state === 'planted', reason: 'Occupy land first.' } };
 }
 
 export function trainStats(world: World, base: Entity, defId: string): { cost: Cost; seconds: number; pop: number } {

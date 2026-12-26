@@ -7,7 +7,7 @@ import { hudState } from './logic';
 const MODE_TEXT: Record<string, string> = {
   attackMove: 'Attack-move: click a target. Esc cancels.',
   rally: 'Rally point: click the map. Esc cancels.',
-  plant: 'Plant: click open grass. Esc cancels.',
+  plant: 'Occupy: click open grass. Esc cancels.',
 };
 
 /** Command-mode chip, pause notice and one-off hint chips (Move, Capture) at top centre. */

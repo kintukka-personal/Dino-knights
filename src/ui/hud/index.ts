@@ -1,6 +1,7 @@
 // In-game HUD. mountHud() renders into the full-screen root and returns update/dispose.
 import type { Game } from '../../game';
 import { h } from '../kit/h';
+import { settings } from '../kit/settings';
 import { createAlerts } from './alerts';
 import { createChampion } from './champion';
 import { createChatter } from './chatter';
@@ -25,6 +26,17 @@ export { createHotkeys, HOTKEY_TABLE, type HotkeyCtx, type HotkeyRow, type Hotke
 export function mountHud(root: HTMLElement, game: Game, services: HudServices): Hud {
   const ctx: HudCtx = { game, services, sfx: makeSfx(services) };
   const wrap = h('div', { class: 'dk-shell hud', 'data-realm': game.localRealm });
+
+  // Marching together and automatic powers belong to the player, not to one battle.
+  const readPrefs = (): void => {
+    const s = settings.get();
+    game.marchTogether = s.marchTogether;
+    game.autoPowers.clear();
+    for (const p of s.autoPowers) game.autoPowers.add(p);
+  };
+  readPrefs();
+  const offPrefs = settings.subscribe(readPrefs);
+  game.onPrefs = () => settings.set({ marchTogether: game.marchTogether, autoPowers: [...game.autoPowers] });
 
   const { top, ctl } = createTopbar(ctx);
   const minimap = createMinimap(ctx);
@@ -70,6 +82,9 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
     },
     busy: () => decree.open,
     dispose() {
+      offPrefs();
+      game.onPrefs = null;
+      game.siting = false;
       for (const p of parts) p.dispose?.();
       wrap.remove();
     },

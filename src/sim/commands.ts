@@ -26,7 +26,10 @@ function formationOffset(i: number, n: number): { x: number; y: number } {
   return { x: Math.round((col - (cols - 1) / 2) * 1.5 * MT), y: Math.round((row - (Math.ceil(n / cols) - 1) / 2) * 1.5 * MT) };
 }
 
+const paceOf = (cmd: { pace?: number }): number => (cmd.pace !== undefined && cmd.pace > 0 ? cmd.pace : 0);
+
 function clearOrders(e: Entity): void {
+  e.pace = 0;
   e.order = { type: 'none' };
   e.target = 0;
 }
@@ -40,7 +43,7 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
     .map((id) => owned(world, cmd.player, id))
     .filter((e): e is Entity => e !== null && movable(e))
     .sort((a, b) => a.id - b.id);
-  if (units.length === 0) return { ok: false, reason: 'Nothing selected can move. A planted base has to pack up first.' };
+  if (units.length === 0) return { ok: false, reason: 'Nothing selected can move. A base has to pack up first.' };
   const maxX = world.map.width * MT - 1;
   const maxY = world.map.height * MT - 1;
   units.forEach((e, i) => {
@@ -48,6 +51,7 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
     const x = Math.max(0, Math.min(maxX, cmd.x + off.x));
     const y = Math.max(0, Math.min(maxY, cmd.y + off.y));
     e.target = 0;
+    e.pace = paceOf(cmd);
     const attacks = cmd.type === 'attackMove' && unitDef(e).attack !== null;
     e.order = { type: attacks ? 'attackMove' : 'move', x, y };
     e.path = findPath(world.map, layerOf(world, e), e.x, e.y, x, y);
@@ -56,6 +60,23 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
   });
   world.events.push({ type: 'command', owner: cmd.player, kind: cmd.type, x: cmd.x / MT, y: cmd.y / MT, ids: units.map((u) => u.id) });
   return { ok: true };
+}
+
+/** Why a Siege Corps can't become a base where it stands, or null when it can. */
+export function siteBlocked(world: World, e: Entity): string | null {
+  const tx = Math.floor(e.x / MT);
+  const ty = Math.floor(e.y / MT);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (terrainAt(world.map, tx + dx, ty + dy) !== GRASS) return "Can't occupy this spot. Move to a wider patch of open grass.";
+    }
+  }
+  for (const o of world.entities.values()) {
+    if (o.id !== e.id && unitDef(o).isCarrier && (o.state === 'planted' || o.state === 'planting') && distMT(o, e) < BASE_SPACING * MT) {
+      return `Too close to another base. Move at least ${BASE_SPACING} tiles away from it.`;
+    }
+  }
+  return null;
 }
 
 export function applyCommand(world: World, cmd: Command): CommandResult {
@@ -90,6 +111,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       for (const e of attackers) {
         e.order = { type: 'attack', target: target.id };
         e.target = target.id;
+        e.pace = paceOf(cmd);
       }
       world.events.push({ type: 'command', owner: cmd.player, kind: 'attack', x: target.x / MT, y: target.y / MT, ids: attackers.map((a) => a.id) });
       return { ok: true };
@@ -101,30 +123,21 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         .filter((e): e is Entity => e !== null && e.defId === 'shade_agent' && movable(e))
         .sort((a, b) => a.id - b.id);
       if (agents.length === 0) return { ok: false, reason: 'Only Shade Agents can capture a base. Select some first.' };
-      if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Choose a planted enemy base to capture.' };
+      if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Choose an enemy base to capture.' };
       for (const e of agents) {
         e.order = { type: 'capture', target: (target as Entity).id };
         e.target = 0;
+        e.pace = 0;
       }
       world.events.push({ type: 'command', owner: cmd.player, kind: 'capture', x: (target as Entity).x / MT, y: (target as Entity).y / MT, ids: agents.map((a) => a.id) });
       return { ok: true };
     }
     case 'plant': {
       const e = owned(world, cmd.player, cmd.id);
-      if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a Siege Corps can plant.' };
-      if (!movable(e)) return { ok: false, reason: e.state === 'planted' ? 'This Siege Corps is already planted.' : 'Wait for this Siege Corps to finish planting or packing up.' };
-      const tx = Math.floor(e.x / MT);
-      const ty = Math.floor(e.y / MT);
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          if (terrainAt(world.map, tx + dx, ty + dy) !== GRASS) return { ok: false, reason: "Can't plant here. Move to a wider patch of open grass." };
-        }
-      }
-      for (const o of world.entities.values()) {
-        if (o.id !== e.id && unitDef(o).isCarrier && (o.state === 'planted' || o.state === 'planting') && distMT(o, e) < BASE_SPACING * MT) {
-          return { ok: false, reason: `Too close to another base. Move at least ${BASE_SPACING} tiles away from it.` };
-        }
-      }
+      if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a Siege Corps can occupy land.' };
+      if (!movable(e)) return { ok: false, reason: e.state === 'planted' ? 'This Siege Corps is already a base.' : 'Wait for this Siege Corps to finish setting up or packing up.' };
+      const bad = siteBlocked(world, e);
+      if (bad) return { ok: false, reason: bad };
       clearOrders(e);
       e.path = [];
       e.state = 'planting';
@@ -136,7 +149,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'unplant': {
       const e = owned(world, cmd.player, cmd.id);
       if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a Siege Corps can pack up.' };
-      if (e.state !== 'planted') return { ok: false, reason: "This Siege Corps isn't planted." };
+      if (e.state !== 'planted') return { ok: false, reason: "This Siege Corps isn't a base yet." };
       if (e.upgrading) return { ok: false, reason: 'Wait for the upgrade to finish before you pack up.' };
       if (e.queue.length > 0) return { ok: false, reason: 'Finish or cancel the units in training before you pack up.' };
       e.state = 'unplanting';
@@ -147,7 +160,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'upgrade': {
       const e = owned(world, cmd.player, cmd.id);
       if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a base can upgrade.' };
-      if (e.state !== 'planted') return { ok: false, reason: 'Plant the base first.' };
+      if (e.state !== 'planted') return { ok: false, reason: 'Occupy land first.' };
       if (e.upgrading) return { ok: false, reason: 'This base is already upgrading.' };
       const next = BASE_TIERS[e.tier];
       if (!next || !next.upgradeCost) return { ok: false, reason: 'This base is fully upgraded.' };

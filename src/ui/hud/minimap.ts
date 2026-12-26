@@ -1,4 +1,5 @@
 import type { CommandMode } from '../../game';
+import { groupPace } from '../../orders';
 import { CLIFF, GRASS, WATER, type GameMap } from '../../sim/map';
 import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
@@ -283,8 +284,9 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     // Same rule as a click on the ground: fighters fight on the way, agents stay out of sight.
     const quiet = sel.filter((e) => !isBase(e) && (e.defId === 'shade_agent' || isCarrierDef(e.defId))).map((e) => e.id);
     const bold = ids.filter((id) => !quiet.includes(id));
-    if (bold.length > 0) game.issue({ type: 'attackMove', player: game.localPlayer, ids: bold, x, y });
-    if (quiet.length > 0) game.issue({ type: 'move', player: game.localPlayer, ids: quiet, x, y });
+    const pace = groupPace(game, sel.filter((e) => ids.includes(e.id)));
+    if (bold.length > 0) game.issue({ type: 'attackMove', player: game.localPlayer, ids: bold, x, y, ...pace });
+    if (quiet.length > 0) game.issue({ type: 'move', player: game.localPlayer, ids: quiet, x, y, ...pace });
     if (mode === 'attackMove') game.setCommandMode('none');
     return true;
   };

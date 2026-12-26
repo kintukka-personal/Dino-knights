@@ -1,4 +1,4 @@
-import { isRetreat } from './orders';
+import { groupPace, isRetreat } from './orders';
 import { UNITS } from './data/defs';
 import type { Game } from './game';
 import { GameRenderer } from './render/renderer';
@@ -83,8 +83,10 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     // Agents break cloak when they fight, so they never pick one on the way.
     const quiet = run ? units : units.filter((e) => e.defId === 'shade_agent' || UNITS[e.defId]?.isCarrier);
     const bold = units.filter((e) => !quiet.includes(e));
-    if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y });
-    if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y });
+    // Asking twice means hurry, so the fast ones stop waiting for the slow.
+    const pace = again ? {} : groupPace(game, units);
+    if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y, ...pace });
+    if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y, ...pace });
     if (again) game.toast?.('Your units are running and won\'t stop to fight.', 'info');
   };
 
@@ -102,9 +104,9 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       if (UNITS[hit.defId]?.isCarrier && hit.state === 'planted' && shades.length > 0 && !game.world.players[hit.owner]?.isNeutral) {
         game.issue({ type: 'capture', player: p, ids: shades, target: hit.id });
         const rest = ids.filter((id) => !shades.includes(id));
-        if (rest.length > 0) game.issue({ type: 'attack', player: p, ids: rest, target: hit.id });
+        if (rest.length > 0) game.issue({ type: 'attack', player: p, ids: rest, target: hit.id, ...groupPace(game, movers.filter((e) => rest.includes(e.id))) });
       } else {
-        game.issue({ type: 'attack', player: p, ids, target: hit.id });
+        game.issue({ type: 'attack', player: p, ids, target: hit.id, ...groupPace(game, movers) });
       }
       return;
     }
@@ -125,8 +127,9 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     if (mode === 'attackMove') {
       const hit = pickEntity(game, t.x, t.y, 'any', minRadius);
       const ids = sel.map((e) => e.id);
-      if (hit && hit.owner !== p) game.issue({ type: 'attack', player: p, ids, target: hit.id });
-      else game.issue({ type: 'attackMove', player: p, ids, x: toMT(t.x), y: toMT(t.y) });
+      const pace = groupPace(game, sel.filter((e) => e.state === 'idle' || e.state === 'moving'));
+      if (hit && hit.owner !== p) game.issue({ type: 'attack', player: p, ids, target: hit.id, ...pace });
+      else game.issue({ type: 'attackMove', player: p, ids, x: toMT(t.x), y: toMT(t.y), ...pace });
     } else if (mode === 'rally') {
       for (const b of sel.filter((e) => UNITS[e.defId]?.isCarrier)) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
     }

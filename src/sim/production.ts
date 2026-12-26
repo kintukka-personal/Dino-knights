@@ -61,7 +61,7 @@ export function canTrain(world: World, baseId: number, defId: string): CommandRe
   const base = world.entities.get(baseId);
   const def: UnitDef | undefined = UNITS[defId];
   if (!base || !def || def.isChampion || !unitDef(base).isCarrier) return { ok: false, reason: 'Only a base can train units.' };
-  if (base.state !== 'planted') return { ok: false, reason: 'Plant the base first.' };
+  if (base.state !== 'planted') return { ok: false, reason: 'Occupy land first.' };
   if (def.minTier > base.tier) return { ok: false, reason: `${def.name} needs a ${tierName(def.minTier)}.` };
   if (base.queue.length >= QUEUE_LIMIT) return { ok: false, reason: `The queue is full (${QUEUE_LIMIT}). Wait for a unit to finish, or cancel one.` };
   const p = player(world, base.owner);
@@ -70,7 +70,7 @@ export function canTrain(world: World, baseId: number, defId: string): CommandRe
   }
   const used = popUsed(world, base.owner);
   const cap = popCapOf(world, base.owner);
-  if (used + def.pop > cap) return { ok: false, reason: `Population is full (${used}/${cap}). ${cap >= MAX_POP ? 'This is the highest limit.' : 'Upgrade a base or plant another.'}` };
+  if (used + def.pop > cap) return { ok: false, reason: `Population is full (${used}/${cap}). ${cap >= MAX_POP ? 'This is the highest limit.' : 'Upgrade a base or occupy more land.'}` };
   const cost = trainCost(world, base.owner, defId);
   if (!canAfford(p, cost)) return { ok: false, reason: `Needs ${cost.feed} feed and ${cost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
   return { ok: true };

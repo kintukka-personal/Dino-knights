@@ -21,7 +21,7 @@ export const ALERT_KINDS: Record<string, AlertKind> = {
   'base-captured': { text: 'You lost a base. The enemy captured it', icon: 'flag', tone: 'danger', sound: 'error', vignette: true },
   'enemy-spotted': { text: 'Enemy spotted', icon: 'eye', tone: 'info', sound: 'notify' },
   'under-capture': { text: 'Shade Agents are capturing your base. Kill them', icon: 'skull', tone: 'danger', sound: 'error', vignette: true },
-  'low-pop': { text: 'Population is full. Upgrade a base or plant another', icon: 'people', tone: 'brass', sound: 'notify' },
+  'low-pop': { text: 'Population is full. Upgrade a base or occupy more land', icon: 'people', tone: 'brass', sound: 'notify' },
   'cant-afford': { text: 'Not enough feed or iron', icon: 'coins', tone: 'brass', sound: 'error' },
 };
 

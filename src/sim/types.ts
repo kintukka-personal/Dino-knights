@@ -84,6 +84,8 @@ export interface Entity {
   frozenUntil: number;
   /** hits harder and runs faster before this tick (Banner) */
   ralliedUntil: number;
+  /** top speed under the current order (tiles per second) so a group arrives together; 0 = its own speed */
+  pace: number;
 }
 
 /** A side's hero. Lives on the player because it outlasts the entity. */
@@ -184,9 +186,10 @@ export interface World {
 }
 
 export type Command =
-  | { type: 'move'; player: number; ids: number[]; x: number; y: number }
-  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number }
-  | { type: 'attack'; player: number; ids: number[]; target: number }
+  // `pace` holds everyone to one speed in tiles per second. It can only slow a unit down.
+  | { type: 'move'; player: number; ids: number[]; x: number; y: number; pace?: number }
+  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number; pace?: number }
+  | { type: 'attack'; player: number; ids: number[]; target: number; pace?: number }
   | { type: 'capture'; player: number; ids: number[]; target: number }
   | { type: 'stop'; player: number; ids: number[] }
   | { type: 'plant'; player: number; id: number }

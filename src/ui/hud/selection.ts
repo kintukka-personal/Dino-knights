@@ -60,8 +60,9 @@ function damageTip(type: DamageType): TooltipContent {
   };
 }
 
-const chip = (label: string, value: string, tip?: TooltipContent | (() => TooltipContent), cls = ''): HTMLElement => {
-  const el = h('span', { class: `hud-chip ${cls}`, tabindex: '0' }, label, h('b', null, value));
+/** One cell of the stat strip: small label, big value, and the unit or type underneath in plain words. */
+const stat = (label: string, value: string, unit = '', tip?: TooltipContent, cls = ''): HTMLElement => {
+  const el = h('div', { class: `hud-stat ${cls}`, tabindex: tip ? '0' : undefined }, h('span', { class: 'hud-stat__k' }, label), h('span', { class: 'hud-stat__v' }, h('b', null, value), unit ? h('small', null, unit) : null));
   if (tip) attachTooltip(el, tip);
   return el;
 };
@@ -71,7 +72,7 @@ interface BactRefs {
   refresh(): void;
 }
 
-/** Upgrade, Pack up, Rally (or Plant) buttons shown next to a base's portrait. */
+/** Upgrade, Pack up, Rally (or Occupy) buttons shown next to a base's portrait. */
 function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
   const { game, sfx } = ctx;
   const mk = (ic: HudIconName | IconName, label: string, hotkey: string, run: () => void, tip: () => TooltipContent): { b: HTMLButtonElement } => {
@@ -116,7 +117,7 @@ function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
     });
     const pack = mk('pack', 'Pack up', 'K', act('unplant'), () => {
       const r = baseActions(game.world, live()).unplant;
-      return { title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until you plant it.', hotkey: 'K', note: r.reason };
+      return { title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until it occupies land again.', hotkey: 'K', note: r.reason };
     });
     const rally = mk('rally', 'Rally', 'Y', act('rally'), () => ({
       title: 'Set rally point', body: 'Click the map or the minimap to choose where new units go.', hotkey: 'Y',
@@ -178,42 +179,44 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const sub = h('div', { class: 'hud-one__sub' });
   const hp = bar('');
   const hpV = h('span', { class: 'hud-hp__v num' });
-  const chips = h('div', { class: 'hud-chips' });
+  const stats = h('div', { class: 'hud-stats' });
   const traits = h('div', { class: 'hud-traits' });
   const st = unitStats(e);
 
   if (st && def) {
-    if (!isBase(e)) chips.append(chip('Armor ', st.armor, armorTip(def.armor)));
-    if (st.damage !== null && st.damageType) {
-      chips.append(
-        chip('Damage ', `${st.damage} ${st.damageType}`, damageTip(st.damageType), st.vet ? 'is-vet' : ''),
-        chip('Range ', st.minRange ? `${st.minRange}-${st.range}` : String(st.range), {
-          title: 'Range', body: st.minRange ? `Can't hit anything closer than ${st.minRange} tiles.` : 'How far it can attack, in tiles.',
-          stats: [{ label: 'Hits flyers', value: st.canHitAir ? 'Yes' : 'No', tone: st.canHitAir ? 'ok' : 'dim' }, ...(st.splash ? [{ label: 'Splash', value: `${st.splash} tiles` }] : [])],
-        }),
-      );
-    }
-    if (isCarrierDef(def.id) && isBase(e)) {
-      const t = BASE_TIERS[e.tier - 1];
+    if (isCarrierDef(def.id)) {
+      const t = isBase(e) ? BASE_TIERS[e.tier - 1] : undefined;
       if (t) {
-        chips.append(
-          chip('Defense ', `${t.defense.damage} ${t.defense.damageType}`, { title: 'Base defense', body: 'A planted base shoots at enemies in range.', stats: [{ label: 'Range', value: `${t.defense.range} tiles` }, { label: 'Cooldown', value: fmtSecs(t.defense.cooldown) }] }),
-          chip('Population limit ', String(t.popCap)),
-          chip('Per resource ', `${t.income}/s`, { title: 'Income per resource', body: 'Every meat rack or gray rock in reach earns this much each second, before realm and decree bonuses.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
+        stats.append(
+          stat('Damage', String(t.defense.damage), t.defense.damageType, { title: 'Base defense', body: 'A base shoots at enemies in range.', stats: [{ label: 'Range', value: `${t.defense.range} tiles` }, { label: 'Cooldown', value: fmtSecs(t.defense.cooldown) }] }),
+          stat('Income', String(t.income), 'per second', { title: 'Income per resource', body: 'Every meat rack or gray rock in reach earns this much each second, before realm and decree bonuses.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
+          stat('Population', `+${t.popCap}`, '', { title: 'Population', body: 'How far this base raises your population limit.' }),
         );
       }
+    } else {
+      stats.append(stat('Armor', st.armor, '', armorTip(def.armor), 'is-word'));
+      if (st.damage !== null && st.damageType) {
+        stats.append(
+          stat('Damage', String(st.damage), st.damageType, damageTip(st.damageType), st.vet ? 'is-vet' : ''),
+          stat('Range', st.minRange ? `${st.minRange}-${st.range}` : String(st.range), 'tiles', {
+            title: 'Range', body: st.minRange ? `Can't hit anything closer than ${st.minRange} tiles.` : 'How far it can attack, in tiles.',
+            stats: [{ label: 'Hits flyers', value: st.canHitAir ? 'Yes' : 'No', tone: st.canHitAir ? 'ok' : 'dim' }, ...(st.splash ? [{ label: 'Splash', value: `${st.splash} tiles` }] : [])],
+          }),
+        );
+      }
+      if (def.isChampion) stats.append(stat('Level', String(e.rank + 1), '', { title: 'Champion level', body: 'Your champion gains experience from every enemy your army kills nearby.' }, 'is-vet'));
+      else if (st.vet) stats.append(stat(RANK_NAMES[e.rank] || 'Drilled', `+${Math.round(e.vet.hp * 100)}%`, 'health', { title: 'Veterans', body: 'Units rank up after 2, 5 and 9 kills, and units from a Fortress or Citadel start tougher. Each rank adds 10% health and damage.' }, 'is-vet'));
     }
-    if (def.isChampion) chips.append(chip('Level ', String(e.rank + 1), { title: 'Champion level', body: 'Your champion gains experience from every enemy your army kills nearby.' }, 'is-vet'));
-    else if (st.vet) chips.append(chip(`${RANK_NAMES[e.rank] || 'Drilled'} `, `+${Math.round(e.vet.hp * 100)}% health`, { title: 'Veterans', body: 'Units rank up after 2, 5 and 9 kills, and units from a Fortress or Citadel start tougher. Each rank adds 10% health and damage.' }, 'is-vet'));
+    for (const t of def.traits.filter((x) => x.id !== 'plant')) {
+      const el = h('span', { class: 'hud-trait', tabindex: '0' }, iconSpan(TRAIT_ICON[t.id] ?? 'layers'), t.name);
+      attachTooltip(el, { title: t.name, body: t.desc });
+      traits.append(el);
+    }
     const good = def.isChampion ? [] : beats(def, 2);
-    if (good.length) chips.append(h('span', { class: 'hud-chip is-good' }, `Beats ${good.join(', ')}`));
-  }
-  for (const t of (def?.traits ?? []).filter((x) => x.id !== 'plant')) {
-    const el = h('span', { class: 'hud-trait', tabindex: '0' }, iconSpan(TRAIT_ICON[t.id] ?? 'layers'), t.name);
-    attachTooltip(el, { title: t.name, body: t.desc });
-    traits.append(el);
+    if (good.length) traits.append(h('span', { class: 'hud-beats' }, h('b', null, 'Beats'), good.join(', ')));
   }
 
+  const hint = isCarrierDef(e.defId) && !isBase(e) && e.state !== 'planting' ? h('p', { class: 'hud-one__hint' }, `Occupy open grass within ${BASE_TIERS[0]?.buildRadius} tiles of feed and iron to start gathering and training.`) : null;
   const warnBar = bar('hud-bar--danger');
   const warn = h('div', { class: 'hud-warn', hidden: true, role: 'alert' }, h('span', { html: hudIcon('warn') }), 'Being captured', warnBar.el);
   const progBar = bar('hud-bar--brass');
@@ -222,7 +225,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const prog = h('div', { class: 'hud-prog', hidden: true }, progL, progBar.el, progT);
   const acts = isBase(e) ? buildBaseActions(ctx, e) : null;
 
-  const info = h('div', { class: 'hud-one__info' }, h('div', { class: 'hud-one__title' }, name, state), sub, h('div', { class: 'hud-hp' }, hp.el, hpV), chips, traits, warn, prog, acts?.el);
+  const info = h('div', { class: 'hud-one__info' }, h('div', { class: 'hud-one__title' }, name, state), sub, warn, prog, h('div', { class: 'hud-hp' }, hp.el, hpV), stats.childElementCount ? stats : null, traits.childElementCount ? traits : null, hint, acts?.el);
   const root = h('div', { class: 'hud-one' }, pic, info);
 
   return {
@@ -243,7 +246,9 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
       warn.hidden = !capturing;
       if (capturing) warnBar.set(captureFraction(c));
       const next = BASE_TIERS[c.tier];
-      prog.hidden = !(c.upgrading && next);
+      // One line of news at a time: being captured beats upgrading, and either replaces the subtitle.
+      prog.hidden = capturing || !(c.upgrading && next);
+      sub.hidden = capturing || !prog.hidden;
       if (c.upgrading && next) {
         setText(progL, `Upgrading to ${next.name}`);
         progBar.set(upgradeProgress(c));

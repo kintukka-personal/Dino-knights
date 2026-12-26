@@ -250,6 +250,9 @@ describe('supply lines', () => {
     expect(harvestLinks([{ ...base, tier: 2 }], nodes, 0).size).toBe(3);
     expect(harvestLinks([base], nodes, 1).size).toBe(0);
     expect(harvestLinks([{ ...base, state: 'unplanting' }], nodes, 0).size).toBe(0);
+    // A walking base only links while the player is weighing the spot.
+    expect(harvestLinks([{ ...base, state: 'idle' }], nodes, 0).size).toBe(0);
+    expect(harvestLinks([{ ...base, state: 'idle' }], nodes, 0, new Set([7])).size).toBe(2);
   });
 
   it('flow from the node toward the base', () => {

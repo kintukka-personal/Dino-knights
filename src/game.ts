@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config';
 import { REALMS } from './data/defs';
-import { powerDef } from './data/champions';
+import { powerDef, type PowerId } from './data/champions';
+import { AUTO_CAST_TICKS, autoPower } from './autocast';
 import { DECREES } from './data/decrees';
 import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
 import type { Line, Marker, Mission, Objective, Step } from './campaign/types';
@@ -86,6 +87,14 @@ export class Game {
   markers: Marker[] = [];
   /** entity under the pointer, or 0 */
   hover = 0;
+  /** send a mixed group at the speed of its slowest member */
+  marchTogether = false;
+  /** champion powers that cast themselves when they would do some good */
+  readonly autoPowers = new Set<PowerId>();
+  /** called when the player flips either of the two above during a battle, so the choice can be saved */
+  onPrefs: (() => void) | null = null;
+  /** the player is considering this spot for a base, so show what it would reach */
+  siting = false;
   lastAlert: { x: number; y: number; kind: string; tick: number } | null = null;
   summary: GameSummary | null = null;
   toast: ((msg: string, kind?: 'info' | 'ok' | 'error') => void) | null = null;
@@ -187,6 +196,11 @@ export class Game {
     while (this.replayIdx < this.replayLog.length && (this.replayLog[this.replayIdx] as LoggedCommand).tick <= w.tick) {
       cmds.push((this.replayLog[this.replayIdx++] as LoggedCommand).cmd);
     }
+    if (!this.isReplay && w.tick % AUTO_CAST_TICKS === 0 && !cmds.some((c) => c.type === 'power')) {
+      // Logged with the player's own orders, so a replay repeats it without having to decide again.
+      const power = autoPower(w, this.localPlayer, this.autoPowers);
+      if (power) cmds.push({ type: 'power', player: this.localPlayer, power });
+    }
     const humanCount = cmds.length;
     for (const ai of this.ais) ai.update(w, (c) => cmds.push(c));
     if (!this.isReplay) for (let i = 0; i < humanCount; i++) this.log.push({ tick: w.tick, cmd: cmds[i] as Command });
@@ -226,7 +240,7 @@ export class Game {
     if (e.type === 'levelUp' && e.owner === me) {
       const p = (['stomp', 'banner', 'roar'] as const).map(powerDef).find((d) => d.level === e.level);
       this.toast?.(`Champion level ${e.level}.${p ? ` ${p.name} unlocked: press ${p.hotkey}.` : ''}`, 'ok');
-    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your planted base in ${Math.round(e.seconds)} seconds.`, 'error');
+    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your base in ${Math.round(e.seconds)} seconds.`, 'error');
     else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
     else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }

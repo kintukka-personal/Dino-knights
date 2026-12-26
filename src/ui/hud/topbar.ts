@@ -68,7 +68,7 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
   attachTooltip(iron.el, { title: 'Iron', body: 'Used for stronger units and base upgrades. Your bases gather it from nearby gray rocks. The small number shows how much you earn per second.' });
   attachTooltip(pop.el, () => {
     const { used, cap } = popOf(w(), me);
-    return { title: 'Population', body: 'Your units, plus any in training. Upgrade a base or plant another to raise the limit.', stats: [{ label: 'Used', value: `${used} / ${cap}`, tone: used >= cap ? 'danger' : undefined }] };
+    return { title: 'Population', body: 'Your units, plus any in training. Upgrade a base or occupy more land to raise the limit.', stats: [{ label: 'Used', value: `${used} / ${cap}`, tone: used >= cap ? 'danger' : undefined }] };
   });
   attachTooltip(clock.el, { title: 'Game clock', body: 'Time since the battle started.' });
 

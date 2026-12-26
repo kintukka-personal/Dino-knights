@@ -1,5 +1,6 @@
 export * from './h';
 export * from './icons';
+export * from './star';
 export * from './components';
 export * from './tooltip';
 export * from './toast';

@@ -30,7 +30,7 @@ export interface CampaignInfo {
   challenges: { id: Challenge; label: string; desc: string }[];
   stars: number;
   starsLeft: number;
-  perks: { id: string; name: string; desc: string; cost: number; owned: boolean }[];
+  perks: { id: string; name: string; desc: string; cost: number; track: 'Supplies' | 'Champion' | 'Army'; owned: boolean }[];
 }
 
 /** What the player has done so far, for the title and end screens. */

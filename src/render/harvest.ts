@@ -37,11 +37,11 @@ export function flowDots(ax: number, ay: number, bx: number, by: number, travel:
   return out;
 }
 
-/** Node indexes each of the player's planted bases is harvesting right now, keyed `base:node`. */
-export function harvestLinks(bases: Iterable<REntity>, nodes: readonly ResourceNode[], owner: number): Map<string, { base: REntity; node: ResourceNode }> {
+/** What each of the player's bases is harvesting right now, keyed `base:node`. `sites` are walking bases to treat as if they stood still. */
+export function harvestLinks(bases: Iterable<REntity>, nodes: readonly ResourceNode[], owner: number, sites?: ReadonlySet<number>): Map<string, { base: REntity; node: ResourceNode }> {
   const out = new Map<string, { base: REntity; node: ResourceNode }>();
   for (const base of bases) {
-    if (base.owner !== owner || base.state !== 'planted') continue;
+    if (base.owner !== owner || (base.state !== 'planted' && !(sites?.has(base.id) && (base.state === 'idle' || base.state === 'moving')))) continue;
     nodes.forEach((node, i) => {
       if (harvests(base, node)) out.set(`${base.id}:${i}`, { base, node });
     });
@@ -84,9 +84,14 @@ export class HarvestLayer {
 
   update(rg: RGame, dtMs: number, zoom: number): void {
     const w = rg.world;
-    const live = harvestLinks(w.entities.values(), w.map.nodes, rg.localPlayer);
+    const live = harvestLinks(w.entities.values(), w.map.nodes, rg.localPlayer, rg.siting ? rg.selected : undefined);
     for (const [key, { base, node }] of live) {
-      if (this.links.has(key)) continue;
+      const have = this.links.get(key);
+      if (have) {
+        have.bx = (base.x / MT) * TILE;
+        have.by = (base.y / MT) * TILE;
+        continue;
+      }
       const ring = new Graphics();
       ring.ellipse(0, 0, 54, 30).stroke({ width: 6, color: 0x0e0b07, alpha: 0.45 });
       ring.ellipse(0, 0, 54, 30).stroke({ width: 3, color: COLOR[node.kind] });

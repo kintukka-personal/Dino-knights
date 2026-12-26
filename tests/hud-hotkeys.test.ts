@@ -56,6 +56,20 @@ describe('hotkeys: unit meaning', () => {
     t.flush();
     expect(t.log()).toEqual([{ type: 'stop', player: 0, ids: [u.id] }]);
   });
+  it('G toggles marching together and Shift+Q toggles automatic Stomp, without giving an order', () => {
+    const t = setup();
+    let saved = 0;
+    t.game.onPrefs = () => saved++;
+    expect(t.key('g')).toBe(true);
+    expect(t.game.marchTogether).toBe(true);
+    expect(t.key('Q', { shiftKey: true })).toBe(true);
+    expect([...t.game.autoPowers]).toEqual(['stomp']);
+    t.key('Q', { shiftKey: true });
+    expect(t.game.autoPowers.size).toBe(0);
+    expect(saved).toBe(3);
+    t.flush();
+    expect(t.log()).toEqual([]);
+  });
   it('A does nothing with no selection', () => {
     const t = setup();
     expect(t.key('a')).toBe(false);

@@ -1,4 +1,6 @@
 /** Typed settings store. Persists to localStorage (failures are ignored) and emits change events. */
+import { POWERS, type PowerId } from '../../data/champions';
+
 export interface Volumes {
   master: number;
   sfx: number;
@@ -15,6 +17,10 @@ export interface Settings {
   /** step-by-step advice in skirmishes and Last Stand */
   showTips: boolean;
   reducedMotion: boolean;
+  /** selected units move at the speed of the slowest one */
+  marchTogether: boolean;
+  /** champion powers that cast themselves */
+  autoPowers: PowerId[];
   /** simulation speed multiplier a new game starts at */
   defaultSpeed: number;
 }
@@ -26,6 +32,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showFps: false,
   showTips: true,
   reducedMotion: false,
+  marchTogether: false,
+  autoPowers: [],
   defaultSpeed: 1,
 };
 
@@ -59,6 +67,8 @@ function sanitize(raw: unknown): Settings {
     showTips: bool(r.showTips, d.showTips),
     showFps: bool(r.showFps, d.showFps),
     reducedMotion: bool(r.reducedMotion, d.reducedMotion),
+    marchTogether: bool(r.marchTogether, d.marchTogether),
+    autoPowers: POWERS.map((p) => p.id).filter((id) => Array.isArray(r.autoPowers) && r.autoPowers.includes(id)),
     defaultSpeed: clamp(r.defaultSpeed, 0.5, 4, d.defaultSpeed),
   };
 }

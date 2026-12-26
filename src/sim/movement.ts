@@ -5,12 +5,22 @@ import { tilePassable } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Point, World } from './types';
 
+/** Ticks after trading blows during which a unit forgets the group and moves at its own speed. */
+const BREAK_RANKS = 2 * TICK_RATE;
+
+/** Marching at the group's speed: under an order that asked for it, and not in a fight. */
+function inStep(world: World, e: Entity): boolean {
+  if (e.pace <= 0 || e.order.type === 'none') return false;
+  return !(e.order.type === 'attackMove' && e.target !== 0) && world.tick - e.lastCombatTick > BREAK_RANKS;
+}
+
 /** Speed in milli-tiles per tick after terrain and trait modifiers. */
 export function speedOf(world: World, e: Entity): number {
   const def = unitDef(e);
   let s = def.speed;
   if (def.id === 'marsh_ranger' && inWater(world, e)) s *= 1.35;
   else if (def.layer === 'land' && realmOf(world, e.owner).wadeLandUnits && inWater(world, e)) s *= 0.7;
+  if (inStep(world, e)) s = Math.min(s, e.pace);
   if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;
   if (e.ralliedUntil > world.tick) s *= 1 + BANNER.speed;
   return Math.max(1, Math.round((s * MT) / TICK_RATE));
