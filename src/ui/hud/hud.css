@@ -159,8 +159,10 @@
 .hud-one__pic img, .hud-one__pic .hud-img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; filter: drop-shadow(0 3px 3px #000a); }
 .hud-one__pic img.is-portrait { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; }
 .hud-one__tier { position: absolute; left: 0; bottom: 0; right: 0; padding: 3px 0; text-align: center; font: 600 11px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass-hi); background: #000000b8; }
-.hud-one__info { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
-.hud-one__title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.hud-one__info { display: flex; flex-direction: column; gap: 7px; min-width: 0; min-height: 0; }
+/* Lines keep their height. Squeezing them is what used to cut the subtitle in half. */
+.hud-one__info > * { flex-shrink: 0; }
+.hud-one__title { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .hud-one__name { font: 600 20px/1.1 var(--font-display); letter-spacing: 0.03em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-state { flex: none; font: 600 11px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--realm-hi); border: 1px solid color-mix(in srgb, var(--realm) 70%, transparent); padding: 3px 6px; border-radius: 2px; }
 .hud-state[data-s='Idle'] { color: var(--ink-faint); border-color: var(--edge); }
@@ -169,14 +171,25 @@
 .hud-hp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .hud-hp .hud-bar { height: 10px; }
 .hud-hp__v { font: 500 13px/1 var(--font-mono); color: var(--ink); text-align: right; min-width: 74px; }
-.hud-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hud-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 8px; background: #00000070; border: 1px solid var(--edge); border-radius: 3px; font-size: 14px; line-height: 1.1; color: var(--ink-dim); cursor: default; }
 .hud-chip b { font: 500 13px/1 var(--font-mono); color: var(--ink); }
-.hud-chip.is-vet { border-color: var(--brass); color: var(--brass-hi); }
-.hud-traits { display: flex; gap: 6px; flex-wrap: wrap; }
-.hud-trait { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 7px; background: color-mix(in srgb, var(--realm-dim) 45%, #000); border: 1px solid color-mix(in srgb, var(--realm) 60%, var(--edge)); border-radius: 3px; color: var(--realm-hi); font: 600 11px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; cursor: default; }
+.hud-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); background: #00000066; border: 1px solid var(--edge); border-radius: 3px; }
+.hud-stat { display: grid; gap: 5px; align-content: center; flex: 1; padding: 6px 12px; cursor: default; min-width: 0; }
+.hud-stat + .hud-stat { border-left: 1px solid var(--edge); }
+.hud-stat__k { font: 600 11px/1 var(--font-display); letter-spacing: 0.06em; color: var(--ink-faint); text-transform: uppercase; white-space: nowrap; }
+.hud-stat__v { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.hud-stat__v b { font: 500 16px/1 var(--font-mono); color: var(--ink); }
+.hud-stat__v small { font: 400 14px/1 var(--font-body); color: var(--ink-dim); }
+.hud-stat.is-word b { font: 600 17px/16px var(--font-body); text-transform: capitalize; }
+.hud-stat.is-vet .hud-stat__k, .hud-stat.is-vet b { color: var(--brass-hi); }
+.hud-stat[tabindex]:hover { background: #ffffff0a; }
+.hud-traits { display: flex; align-items: center; gap: 6px 10px; min-width: 0; margin-top: auto; }
+.hud-beats { min-width: 0; font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-beats b { margin-right: 6px; font-weight: 600; color: var(--ok); }
+.hud-trait { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 7px; background: color-mix(in srgb, var(--realm-dim) 45%, #000); border: 1px solid color-mix(in srgb, var(--realm) 60%, var(--edge)); border-radius: 3px; color: var(--realm-hi); font: 600 11px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; cursor: default; }
 .hud-trait .dk-icon { width: 14px; height: 14px; }
 .hud-trait:hover { color: var(--ink); }
+.hud-one__hint { font-size: 16px; line-height: 1.35; color: var(--ink-dim); }
 .hud-warn { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--danger); border-radius: 3px; background: color-mix(in srgb, var(--danger) 20%, #000); color: #f3b9aa; font-size: 14px; line-height: 1.2; }
 .hud-warn .dk-icon { width: 14px; height: 14px; color: var(--danger); }
 .hud-warn .hud-bar { flex: 1; height: 6px; }
@@ -200,7 +213,7 @@
 .hud-type:hover { color: var(--ink); border-color: var(--edge-hi); }
 .hud-type.is-active { color: var(--ink); border-color: var(--realm-hi); background: color-mix(in srgb, var(--realm-dim) 55%, #000); }
 .hud-multi__tab { font: 500 10px/1 var(--font-mono); color: var(--ink-faint); margin-left: 2px; }
-.hud-tiles { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; align-content: start; overflow-y: auto; min-height: 0; padding: 2px 4px 2px 0; scrollbar-width: thin; scrollbar-color: var(--edge-hi) transparent; }
+.hud-tiles { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; align-content: start; overflow-y: auto; min-height: 0; padding: 2px 4px 2px 0; }
 .hud-tile { position: relative; width: 42px; height: 48px; padding: 0; background: radial-gradient(90% 80% at 50% 60%, color-mix(in srgb, var(--realm-dim) 70%, #000), #000); border: 1px solid var(--edge); border-radius: 3px; cursor: pointer; overflow: hidden; }
 .hud-tile img, .hud-tile .hud-img { position: absolute; left: 2px; top: 1px; width: 36px; height: 36px; object-fit: contain; }
 .hud-tile .hud-bar { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 5px; }
@@ -338,12 +351,13 @@
 .hud-tbtn[aria-pressed='true'] .dk-icon { color: var(--bg-0); }
 .hud-tbtn.is-off { opacity: 0.45; }
 
-.hud-bottom { grid-template-areas: 'tools tools tools' 'map sel card'; row-gap: 8px; }
-.hud-tools { grid-area: tools; display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+/* The command card spans both rows, so a tall card never pushes the champion away from the panels below. */
+.hud-bottom { grid-template-areas: 'tools tools card' 'map sel card'; grid-template-rows: 1fr auto; row-gap: 6px; }
+.hud-tools { grid-area: tools; display: flex; flex-wrap: wrap-reverse; gap: 6px; align-items: flex-start; min-width: 0; }
 
 /* ---------- champion ---------- */
 .hud-hero { --cut: 7px; display: flex; align-items: center; gap: 10px; padding: 7px 9px; }
-.hud-hero__pic { position: relative; width: 54px; height: 54px; padding: 0; border: 1px solid var(--edge-hi); border-radius: 3px; background: #000; cursor: pointer; overflow: hidden; }
+.hud-hero__pic { position: relative; width: 66px; height: 77px; padding: 0; border: 1px solid var(--edge-hi); border-radius: 3px; background: #000; cursor: pointer; overflow: hidden; }
 .hud-hero__pic:hover { border-color: var(--brass-hi); }
 .hud-hero__pic.is-on { border-color: var(--brass-hi); box-shadow: 0 0 0 1px var(--brass-hi); }
 .hud-hero__img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
@@ -352,20 +366,35 @@
 .hud-hero.is-down .hud-hero__img { filter: grayscale(1); }
 .hud-hero__info { display: grid; gap: 5px; width: 128px; }
 .hud-hero__name { font: 600 14px/1.1 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-hero__pows { display: flex; gap: 4px; }
-.hud-pow { position: relative; width: 58px; height: 54px; padding: 0 0 14px; display: grid; place-items: center; overflow: hidden; color: var(--brass-hi); background: radial-gradient(100% 90% at 50% 38%, color-mix(in srgb, var(--realm-dim) 70%, var(--panel-2)), var(--panel) 80%); border: 1px solid var(--edge-hi); border-radius: 3px; cursor: pointer; }
-.hud-pow .dk-icon { width: 20px; height: 20px; }
+.hud-hero__pows { display: flex; gap: 5px; }
+.hud-powcell { display: grid; gap: 3px; }
+/* Three rows that never share space: key, icon, name. */
+.hud-pow { position: relative; width: 64px; height: 56px; padding: 6px 0 5px; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; overflow: hidden; color: var(--brass-hi); background: radial-gradient(100% 90% at 50% 38%, color-mix(in srgb, var(--realm-dim) 70%, var(--panel-2)), var(--panel) 80%); border: 1px solid var(--edge-hi); border-radius: 3px; cursor: pointer; }
+.hud-pow > .dk-icon-wrap { display: grid; }
+.hud-pow > .dk-icon-wrap .dk-icon { width: 24px; height: 24px; }
 .hud-pow.is-ready { border-color: var(--brass); }
 .hud-pow.is-ready:hover { border-color: var(--brass-hi); filter: brightness(1.2); }
-.hud-pow__name { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 11px/1 var(--font-body); letter-spacing: 0; text-transform: uppercase; color: var(--ink); }
-.hud-pow__key { position: absolute; left: 2px; top: 2px; }
+.hud-pow__name { font: 600 11px/1 var(--font-body); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+.hud-pow__key { position: absolute; left: 2px; top: 2px; display: flex; }
+.hud-pow:not(.is-locked):has(.hud-pow__key .hud-kbd) > .dk-icon-wrap { transform: translateX(6px); }
+:root[data-touch='true'] .hud .hud-pow > .dk-icon-wrap { transform: none; }
 .hud-pow__sweep { position: absolute; left: 0; right: 0; bottom: 0; background: #000000a8; }
-.hud-pow__cd { position: absolute; inset: 0 0 12px; display: grid; place-items: center; font: 500 18px/1 var(--font-mono); color: var(--ink); text-shadow: 0 1px 2px #000; }
-.hud-pow__lock { display: none; position: absolute; left: 0; right: 0; top: 4px; text-align: center; white-space: nowrap; font: 500 12px/1 var(--font-body); color: var(--ink-dim); }
-.hud-pow.is-locked { cursor: not-allowed; }
-.hud-pow.is-locked .dk-icon, .hud-pow.is-locked .hud-pow__name { opacity: 0.4; }
-.hud-pow.is-locked .hud-pow__lock { display: block; }
-.hud-pow.is-locked .hud-pow__key { display: none; }
+.hud-pow__cd { position: absolute; inset: 0 0 14px; display: grid; place-items: center; font: 500 20px/1 var(--font-mono); color: var(--ink); text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+.hud-pow__cd:empty { display: none; }
+.hud-pow:has(.hud-pow__cd:not(:empty)) > .dk-icon-wrap { opacity: 0.25; }
+.hud-pow__lock { display: none; align-items: center; gap: 4px; white-space: nowrap; font: 500 13px/1 var(--font-body); color: var(--ink-dim); }
+.hud-pow__lock .dk-icon { width: 11px; height: 11px; }
+.hud-pow.is-locked { cursor: not-allowed; border-color: var(--edge); }
+.hud-pow.is-locked > .dk-icon-wrap, .hud-pow.is-locked .hud-pow__key { display: none; }
+.hud-pow.is-locked .hud-pow__lock { display: flex; }
+.hud-pow.is-locked .hud-pow__name { color: var(--ink-faint); }
+.hud-pow.is-auto.is-ready { border-color: var(--brass-hi); box-shadow: inset 0 0 14px color-mix(in srgb, var(--brass-hi) 35%, transparent); }
+.hud .hud-auto { display: flex; align-items: center; justify-content: center; gap: 5px; height: 18px; padding: 0; background: #00000066; border: 1px solid var(--edge); border-radius: 3px; font: 600 11px/1 var(--font-body); color: var(--ink-dim); cursor: pointer; }
+.hud .hud-auto:hover { color: var(--ink); border-color: var(--brass); }
+.hud-auto__dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink-faint); }
+.hud .hud-auto[aria-pressed='true'] { color: var(--brass-hi); border-color: var(--brass); background: color-mix(in srgb, var(--brass) 22%, #000); }
+.hud-auto[aria-pressed='true'] .hud-auto__dot { background: var(--brass-hi); border-color: var(--brass-hi); box-shadow: 0 0 6px var(--brass-hi); }
+.hud-autoall { display: none; }
 
 /* ---------- hovered enemy ---------- */
 .hud-target { --cut: 6px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 14px 8px 8px; max-width: 380px; }
@@ -414,7 +443,12 @@
   .hud-res__rate, .hud-hero__info, .hud-target { display: none; }
   .hud-hero { padding: 4px 6px; gap: 6px; }
   .hud-hero__pic { width: 46px; height: 46px; }
-  .hud-pow { width: 48px; height: 46px; }
+  .hud-pow { width: 50px; height: 46px; padding: 4px 0; }
+  .hud-pow > .dk-icon-wrap .dk-icon { width: 19px; height: 19px; }
+  .hud-pow__lock { font-size: 11px; gap: 2px; }
+  .hud-pow__lock .dk-icon { width: 9px; height: 9px; }
+  .hud-auto { display: none !important; }
+  .hud-autoall { display: flex; }
   .hud-tbtn { width: 46px; height: 46px; }
   .hud-tools { gap: 6px; }
   .hud-decree__cards { gap: 8px; }
@@ -448,7 +482,7 @@
   .hud-sel:has(.hud-sel__empty) { min-height: 0; }
   .hud-sel__empty { font-size: 15px; line-height: 1.3; }
   .hud-one { grid-template-columns: minmax(0, 1fr); align-content: center; }
-  .hud-one__pic, .hud-one__sub, .hud-chips, .hud-traits, .hud-tiles, .hud-groups { display: none; }
+  .hud-one__pic, .hud-one__sub, .hud-one__hint, .hud-stats, .hud-traits, .hud-tiles, .hud-groups { display: none; }
   .hud-one__name { font-size: 16px; }
   .hud-bacts { gap: 4px; margin-top: 2px; }
   .hud-bact { flex: 1 1 0; min-width: 0; height: 44px; flex-direction: column; justify-content: center; gap: 4px; padding: 0 2px; white-space: nowrap; }
@@ -489,6 +523,9 @@
   .hud-decree__ic { grid-row: 1 / span 3; }
   .hud-queue { align-self: flex-start; }
 }
+
+/* The smallest phones: the name matters more than the state badge. */
+@media (max-width: 360px) { .hud-state { display: none; } }
 
 /* Phone on its side: the guide sits beside the objectives, clear of the champion row. */
 @media (max-height: 500px) {

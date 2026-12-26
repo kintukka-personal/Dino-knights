@@ -1,9 +1,9 @@
 # Dino Knights
 
-**Your fortress rides a dinosaur. Plant it, then take theirs.**
+**Your fortress rides a dinosaur. Occupy good land, then take theirs.**
 
 A real-time strategy game in the style of Command & Conquer, with dinosaur-mounted knights. You start with one
-enormous Brachiosaurus carrying a fortress. Walk it to a good spot near feed and iron, plant it as your base, upgrade
+enormous Brachiosaurus carrying a fortress. Walk it to a good spot near feed and iron, occupy the land to make it your base, upgrade
 it from Outpost to Citadel and train dinosaur riders. To win, destroy or capture every enemy base.
 
 Runs in the browser. TypeScript, Vite, PixiJS. No server.
@@ -28,13 +28,15 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | Input | Action |
 |---|---|
 | Left-click / drag | Select / box-select. Double-click selects that type on screen. Shift adds or removes |
-| Right-click | Go there and fight anything on the way, or attack an enemy. Shade Agents capture planted enemy bases |
+| Right-click | Go there and fight anything on the way, or attack an enemy. Shade Agents capture enemy bases |
 | Double right-click | Run there without stopping to fight |
 | `0` / `C` | Select the whole army / the champion |
 | `Q W E` | Champion powers: Stomp, Banner, Roar (while no base is selected) |
-| `Q W E R T` `A S D F G` | Train from the selected planted base |
+| `Q W E R T` `A S D F G` | Train from the selected base |
+| `Shift` + `Q W E` | Cast that power automatically. Right-clicking the power does the same |
+| `G` | March together: a group moves at the speed of its slowest unit |
 | `S` | Stop |
-| `P` / `K` / `U` / `Y` | Siege Corps: plant / pack up / upgrade / set rally point |
+| `P` / `K` / `U` / `Y` | Siege Corps: occupy land / pack up / upgrade / set rally point |
 | `B` | Pause. Orders still work |
 | `1 2 3` | Choose a decree when one is offered |
 | `Tab` | Switch between the unit types you've selected |
@@ -51,7 +53,7 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 has weaker bases. The Marsh Lords' land units wade through water, and their bases gather 30% more. All three use the same
 ten units.
 
-**Bases.** The Siege Corps is a base that can walk. It takes 3 seconds to plant. A planted base gathers the feed and iron
+**Bases.** The Siege Corps is a base that can walk. It takes 3 seconds to occupy a spot. A base gathers the feed and iron
 in reach, trains units and shoots at enemies. Four tiers (Outpost, Keep, Fortress, Citadel) unlock units, raise the
 population limit and strengthen the base. Units from a Fortress or Citadel start tougher. If you lose your last Siege
 Corps, you lose the battle. You can have up to three.

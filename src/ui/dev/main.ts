@@ -68,7 +68,7 @@ const services: ShellServices = {
   campaign: {
     chapters: [{ title: 'First chapter', realm: 'crown', blurb: 'Two missions.' }, { title: 'Second chapter', realm: 'horde', blurb: 'One mission.' }],
     challenge: 'normal', challenges: [{ id: 'easy', label: 'Easy', desc: 'Smaller forces.' }, { id: 'normal', label: 'Normal', desc: 'As written.' }, { id: 'hard', label: 'Hard', desc: 'Larger forces.' }],
-    stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, owned: true }, { id: 'b', name: 'Battle-hardened', desc: 'Champion starts at level 2.', cost: 4, owned: false }],
+    stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, track: 'Supplies', owned: true }, { id: 'b', name: 'Battle-hardened', desc: 'Champion starts at level 2.', cost: 4, track: 'Champion', owned: false }],
   },
   progress: { next: 'm2', bestWave: 7, won: 1, quickDifficulty: 'warlord' },
 };

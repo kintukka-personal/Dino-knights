@@ -145,7 +145,7 @@ describe('First Roots', () => {
     const g = new Game({ mission: m, steps: m.steps });
     const run = (n: number): void => { for (let i = 0; i < n; i++) g.update(50); };
     run(12);
-    expect(g.guide?.text).toMatch(/Press P to plant/);
+    expect(g.guide?.text).toMatch(/Press P to occupy/);
     expect(g.guide?.focus).toBe('plant');
     g.issue({ type: 'plant', player: 0, id: base(g).id });
     run(30);

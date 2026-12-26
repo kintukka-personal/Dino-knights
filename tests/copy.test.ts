@@ -37,6 +37,10 @@ describe('interface copy (docs/VOICE.md)', () => {
     expect(offenders(/\b(?:pop cap|population cap|warbands?|harvests?|food|the match|this match|damage matrix)\b/i)).toEqual([]);
   });
 
+  it('says occupy, never plant', () => {
+    expect(offenders(/\b(?:plant (?:a|an|the|your|it|here|there|another|land)|planted (?:enemy|base)|planting (?:takes|or)|(?:finish|isn't|already) plant\w*)\b/i)).toEqual([]);
+  });
+
   it('avoids stiff wording and vague errors', () => {
     expect(offenders(/\b(?:cannot|could not|none of those|under way|is not valid|invalid|an error occurred)\b/i)).toEqual([]);
   });

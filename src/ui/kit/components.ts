@@ -447,6 +447,8 @@ export interface ModalOptions {
   onClose?: () => void;
   host?: HTMLElement;
   wide?: boolean;
+  /** extra class for the box */
+  class?: string;
 }
 export interface ModalHandle {
   el: HTMLElement;
@@ -459,7 +461,7 @@ export function Modal(o: ModalOptions): ModalHandle {
   const closeBtn = Button({ variant: 'icon', icon: 'close', label: 'Close', sound: 'back', onClick: () => close() });
   const box = h(
     'div',
-    { class: cx('dk-modal__box', o.wide && 'dk-modal__box--wide'), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title },
+    { class: cx('dk-modal__box', o.wide && 'dk-modal__box--wide', o.class), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title },
     h('header', { class: 'dk-modal__head' }, h('h2', { class: 'dk-modal__title' }, o.title), closeBtn),
     h('div', { class: 'dk-modal__body' }, o.body),
     o.actions && o.actions.length ? h('footer', { class: 'dk-modal__foot' }, ...o.actions) : null,

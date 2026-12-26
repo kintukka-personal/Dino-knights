@@ -1,5 +1,5 @@
 // Command-card and hotkey actions. One implementation so buttons and keys behave the same.
-import type { PowerId } from '../../data/champions';
+import { powerDef, type PowerId } from '../../data/champions';
 import { powerBlocked } from '../../sim/champion';
 import { UNITS } from '../../data/defs';
 import { inputCopy } from '../kit/touch';
@@ -57,6 +57,26 @@ export function selectArmy(game: Game): number {
   return army.length;
 }
 
+/** Turn automatic casting of one power, or of all of them, on or off. */
+export function toggleAuto(game: Game, powers: readonly PowerId[]): boolean {
+  const on = !powers.every((p) => game.autoPowers.has(p));
+  for (const p of powers) {
+    if (on) game.autoPowers.add(p);
+    else game.autoPowers.delete(p);
+  }
+  game.onPrefs?.();
+  const what = powers.length === 1 ? powerDef(powers[0] as PowerId).name : 'All powers';
+  showChip(game, on ? `${what}: automatic. Your champion decides when.` : `${what}: manual. You decide when.`, 2200);
+  return on;
+}
+
+export function toggleMarch(game: Game): boolean {
+  game.marchTogether = !game.marchTogether;
+  game.onPrefs?.();
+  showChip(game, game.marchTogether ? 'Marching together. Your next order moves everyone at the slowest unit\'s speed.' : 'Marching freely. Every unit moves at its own speed.', 3000);
+  return game.marchTogether;
+}
+
 export function castPower(game: Game, power: PowerId): Availability {
   const reason = powerBlocked(game.world, game.localPlayer, power);
   if (reason) return { enabled: false, reason };
@@ -71,7 +91,7 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
       showChip(game, 'Move: right-click the map or the minimap.');
       return { enabled: true };
     case 'capture':
-      showChip(game, 'Capture: right-click a planted enemy base.');
+      showChip(game, 'Capture: right-click an enemy base.');
       return { enabled: true };
     case 'attackMove': {
       if (!sub || !sub.entities.some((e) => UNITS[e.defId]?.attack)) return { enabled: false, reason: 'Nothing selected can attack. Select units that can fight.' };
@@ -86,13 +106,13 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
     }
     case 'plant': {
       const cs = selectedCarriers(game, false);
-      if (cs.length === 0) return { enabled: false, reason: "Select a Siege Corps that isn't planted." };
+      if (cs.length === 0) return { enabled: false, reason: "Select a Siege Corps that isn't a base yet." };
       for (const c of cs) game.issue({ type: 'plant', player: me, id: c.id });
       return { enabled: true };
     }
     case 'unplant': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a base first.' };
       const ok = cs.filter((c) => packUpInfo(c).enabled);
       if (ok.length === 0) return packUpInfo(cs[0] as Entity);
       for (const c of ok) game.issue({ type: 'unplant', player: me, id: c.id });
@@ -100,7 +120,7 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
     }
     case 'upgrade': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a base first.' };
       const pick = cs.find((c) => upgradeInfo(game.world, c).enabled);
       if (!pick) return upgradeInfo(game.world, cs[0] as Entity);
       game.issue({ type: 'upgrade', player: me, id: pick.id });
@@ -108,12 +128,12 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
     }
     case 'rally': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a base first.' };
       toggleMode(game, 'rally');
       return { enabled: true };
     }
     case 'train': {
-      if (!sub || sub.kind !== 'base' || !opts.defId) return { enabled: false, reason: 'Select a planted base first.' };
+      if (!sub || sub.kind !== 'base' || !opts.defId) return { enabled: false, reason: 'Select a base first.' };
       return doTrain(game, sub.entities, opts.defId, opts.shift === true);
     }
     default:

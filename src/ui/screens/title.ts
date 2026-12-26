@@ -80,7 +80,7 @@ export function createTitleScreen(ctx: ScreenContext): ScreenInstance {
       { class: 'dk-title__col' },
       h('div', { class: 'dk-title__crest', html: icon('dragon') }),
       h('h1', { class: 'dk-title__name' }, 'Dino Knights'),
-      h('p', { class: 'dk-title__tag' }, 'Your fortress rides a dinosaur. Plant it, then take theirs.'),
+      h('p', { class: 'dk-title__tag' }, 'Your fortress rides a dinosaur. Occupy good land, then take theirs.'),
       menu,
       small,
     ),

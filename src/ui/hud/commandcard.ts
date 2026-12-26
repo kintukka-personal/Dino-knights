@@ -2,6 +2,9 @@ import { UNITS, type Realm } from '../../data/defs';
 import type { Entity } from '../../sim/types';
 import { h } from '../kit/h';
 import { attachTooltip, type TooltipContent } from '../kit/tooltip';
+import { isTouch } from '../kit/touch';
+import { siteBlocked } from '../../sim/commands';
+import { harvests } from '../../sim/production';
 import { doAction } from './actions';
 import type { Component, HudCtx } from './component';
 import { bar, img, kbd, setText, toggle } from './dom';
@@ -16,9 +19,9 @@ const ACTION_META: Record<Exclude<ActionId, 'train'>, { icon: HudIconName; label
   move: { icon: 'move', label: 'Move', title: 'Move', body: 'Right-click the map or the minimap to send your units there.' },
   attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click the map to send units there. They\'ll fight anything they meet on the way.' },
   stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Cancel the current order and stand still.' },
-  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click a planted enemy base. Your Shade Agents will walk over and capture it.' },
-  plant: { icon: 'plant', label: 'Plant', title: 'Plant base', body: 'Takes 3 seconds. A planted base gathers feed and iron, trains units and shoots at enemies.' },
-  unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until you plant it.' },
+  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy base. Your Shade Agents will walk over and capture it.' },
+  plant: { icon: 'plant', label: 'Occupy', title: 'Occupy this spot', body: 'Takes 3 seconds. Your Siege Corps becomes a base that gathers feed and iron, trains units and shoots at enemies.' },
+  unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until it occupies land again.' },
   upgrade: { icon: 'upgrade', label: 'Upgrade', title: 'Upgrade base', body: 'Upgrade your base to the next tier. It gets more health, gathers more and supports a bigger army.' },
   rally: { icon: 'rally', label: 'Rally', title: 'Set rally point', body: 'New units go to the point you click on the map or the minimap.' },
 };
@@ -79,6 +82,17 @@ export function createCommandCard(ctx: HudCtx): Component {
           };
         }
       }
+      if (s.action === 'plant') {
+        const c = activeSub?.entities[0];
+        const near = c ? game.world.map.nodes.filter((n) => harvests(c, n)) : [];
+        const count = (k: 'feed' | 'iron'): string => String(near.filter((n) => n.kind === k).length);
+        const bad = c && s.enabled ? siteBlocked(game.world, c) : null;
+        return {
+          title: m.title, body: m.body, hotkey: s.hotkey || undefined,
+          stats: [{ label: 'Meat racks in reach', value: count('feed') }, { label: 'Gray rocks in reach', value: count('iron') }],
+          note: s.enabled ? (bad ?? (near.length === 0 ? 'There\'s nothing to gather here. Move closer to some feed or iron.' : undefined)) : s.reason,
+        };
+      }
       return { title: m.title, body: m.body, hotkey: s.hotkey || undefined, note: s.enabled ? undefined : s.reason };
     }
     return null;
@@ -128,6 +142,7 @@ export function createCommandCard(ctx: HudCtx): Component {
     if (s.hotkey) btn.append(h('span', { class: 'cmd__key' }, kbd(s.hotkey)));
   }
 
+  let pointed: { slot: CardSlot } | null = null;
   for (let i = 0; i < shown; i++) {
     const btn = h('button', { type: 'button', class: 'cmd is-empty', tabindex: '-1' });
     const rec = { btn, slot: cardLayout(game, null)[i] as CardSlot, sig: '' };
@@ -151,6 +166,11 @@ export function createCommandCard(ctx: HudCtx): Component {
       }
       lastSlow = -1e9;
     });
+    // Pointing at Occupy previews the spot on the map.
+    btn.addEventListener('pointerenter', () => (pointed = rec));
+    btn.addEventListener('pointerleave', () => (pointed = null));
+    btn.addEventListener('focus', () => (pointed = rec));
+    btn.addEventListener('blur', () => (pointed = null));
     attachTooltip(btn, () => tipFor(rec.slot));
     buttons.push(rec);
     card.append(btn);
@@ -220,6 +240,8 @@ export function createCommandCard(ctx: HudCtx): Component {
           }
         });
       }
+      // A finger can't hover, so touch players see the reach as soon as they pick the Siege Corps.
+      game.siting = pointed?.slot.action === 'plant' || (isTouch() && sub?.kind === 'carrier');
       // queue strip
       const base = queueBase();
       queue.hidden = !base;

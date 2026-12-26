@@ -140,7 +140,7 @@ describe('upgrade info', () => {
     expect(upgradeInfo(game.world, base).reason).toBe('This base is fully upgraded.');
     base.tier = 1;
     base.state = 'idle';
-    expect(upgradeInfo(game.world, base).reason).toBe('Plant the base first.');
+    expect(upgradeInfo(game.world, base).reason).toBe('Occupy land first.');
   });
 });
 

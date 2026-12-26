@@ -1,8 +1,15 @@
 // What a click on the ground means, kept apart from the DOM so it can be tested.
 import type { Game } from './game';
+import { UNITS } from './data/defs';
 import { MT } from './sim/core';
 import type { Entity } from './sim/types';
 import { isEntityVisibleTo } from './sim/vision';
+
+/** The speed limit that keeps a mixed group together, ready to spread into a command. Empty when marching together is off. */
+export function groupPace(game: Game, units: readonly Entity[]): { pace?: number } {
+  if (!game.marchTogether || units.length < 2) return {};
+  return { pace: Math.min(...units.map((e) => UNITS[e.defId]?.speed ?? Infinity)) };
+}
 
 /** True when enemies are close and the destination leads clearly away from them. */
 export function isRetreat(game: Game, units: readonly Entity[], x: number, y: number): boolean {

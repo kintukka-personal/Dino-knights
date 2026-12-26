@@ -41,19 +41,19 @@ export const theLongRoad: Mission = {
   art: 'keyart',
   par: 8,
   intro: [
-    'Walk your Siege Corps to Fenwick Ford in the far corner of the map, then plant it there.',
+    'Walk your Siege Corps to Fenwick Ford in the far corner of the map, then occupy it.',
     'Two groups of mercenaries are blocking the road, and riders will attack you along the way.',
-    'You can plant along the way to train and heal. Don\'t stay too long, because the attacks get bigger over time.',
+    'You can occupy a spot along the way to train and heal. Don\'t stay too long, because the attacks get bigger over time.',
   ],
   outro: 'We made it, but the ford\'s deserted. The garrison was ordered out a week ago.',
   hints: [
-    { atTick: 0, text: 'Plant here first and train a few units. Your Siege Corps can\'t fight while it\'s walking, so it needs an escort.' },
+    { atTick: 0, text: 'Occupy this spot first and train a few units. Your Siege Corps can\'t fight while it\'s walking, so it needs an escort.' },
     { when: (w) => army(w, PLAYER).length >= 8 && plantedBases(w, PLAYER).length > 0, text: 'Your escort is ready. Select your base, press K to pack up, then head for the ring on the minimap. Send the army in front.' },
     { when: (w) => get(w, 'riders') >= 3, text: 'The riders are after your Siege Corps. Keep a few units next to it.' },
     { when: atFord, text: 'You\'ve reached the ford. One last attack is coming, so stay close to your base.' },
   ],
   objectives: [
-    obj('ford', 'Plant your Siege Corps at Fenwick Ford', atFord),
+    obj('ford', 'Occupy Fenwick Ford with your Siege Corps', atFord),
     obj('last', 'Defeat the riders who follow you to the ford', ridersBeaten),
     obj('escort', 'Finish with at least eight units alive', (w, p) => ridersBeaten(w) && army(w, p).length >= 8, { optional: true, progress: (w, p) => count(army(w, p).length, 8) }),
   ],
@@ -228,7 +228,7 @@ export const threeWells: Mission = {
   ],
   outro: 'That\'s the last barrel, Reeve. We\'ve got enough water for a few weeks.',
   hints: [
-    { atTick: 0, text: 'Plant your base, then send your starting units to the middle well right away.' },
+    { atTick: 0, text: 'Occupy a spot for your base, then send your starting units to the middle well right away.' },
     { when: (w) => held(w, PLAYER) >= 1, text: 'You keep a well even after your units leave, but the enemy can take it back. Leave two or three units to guard it.' },
     { when: (w) => get(w, 'squads') >= 4, text: 'The enemy groups are getting bigger. Keep your main army at the middle well so it can reach the other two quickly.' },
     { when: (w) => get(w, 'theirs') / 2 > DRAIN * 0.6, text: 'The enemy\'s barrels are more than half full. Take a well from them now.' },
@@ -317,7 +317,7 @@ export const theTollRoad: Mission = {
   ],
   outro: 'That\'s the fourth wagon, Reeve. Nobody\'s getting paid this week.',
   hints: [
-    { atTick: 0, text: 'Plant your base and train an army. The road runs right past you, so you can choose where to attack.' },
+    { atTick: 0, text: 'Occupy a spot for your base and train an army. The road runs right past you, so you can choose where to attack.' },
     { when: (w) => get(w, 'sent') >= 1, text: 'The first wagon is on the road. Follow its ring on the minimap. Wagons can\'t fight back, so kill the guards first.' },
     { when: (w) => get(w, 'taken') >= 1, text: 'Tyrant Riders and River Reapers destroy wagons the fastest.' },
     { when: (w) => get(w, 'through') >= 1, text: 'A wagon got through. Attack the next one earlier on the road.' },
@@ -424,7 +424,7 @@ export const nightOfHorns: Mission = {
   ],
   outro: 'It\'s morning, Warchief, and they\'re running. We did it!',
   hints: [
-    { atTick: 0, text: 'Plant your base and train an army. Try to upgrade to a Keep before the third wave so you can train Tyrant Riders.' },
+    { atTick: 0, text: 'Occupy a spot for your base and train an army. Try to upgrade to a Keep before the third wave so you can train Tyrant Riders.' },
     { when: (w) => cleared(w) >= 2, text: 'The Crown arrives after the third wave. Put their Royal Guards in front. They take 30% less damage while standing still.' },
     { when: (w) => cleared(w) >= 4, text: 'The next wave has a champion. Attack it with your whole army, and use Roar to freeze it if you can.' },
     { when: (w) => cleared(w) >= 6, text: 'Two waves left. Spend everything you\'ve got.' },
@@ -481,7 +481,7 @@ export const thePaymaster: Mission = {
   ],
   outro: 'Dross has surrendered, Marshal. The other mercenaries are heading home.',
   hints: [
-    { atTick: 0, text: 'Plant your base and build an army. Dross will send a raid every minute or so, and the raids get bigger.' },
+    { atTick: 0, text: 'Occupy a spot for your base and build an army. Dross will send a raid every minute or so, and the raids get bigger.' },
     { when: (w) => paid(w) < 3, text: 'Dross just got weaker. The minimap shows the camps that are left.' },
     { when: (w) => paid(w) === 0, text: 'All the camps are gone. Attack Dross with your whole army, and use Stomp when the guards crowd around your champion.' },
     { atTick: minutes(7), text: 'Take your time. Powderbacks can hit Dross from a safe distance.' },

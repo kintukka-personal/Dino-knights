@@ -105,7 +105,7 @@ export const REALMS: Record<Realm, RealmDef> = {
     perks: [
       { id: 'raiders', name: 'Raiders', desc: 'Units train 30% faster and cost 10% less.' },
       { id: 'plunder', name: 'Plunder', desc: 'Every kill earns feed worth 20% of the enemy\'s cost.' },
-      { id: 'brittle', name: 'Brittle walls', desc: 'Planted bases have 10% less health.' },
+      { id: 'brittle', name: 'Brittle walls', desc: 'Bases have 10% less health.' },
     ],
     baseHpMult: 0.9, baseDefMult: 1, trainTimeMult: 0.7, plunder: 0.2, wadeLandUnits: false, harvestMult: 1, costMult: 0.9,
   },
@@ -175,12 +175,12 @@ export const UNITS: Record<string, UnitDef> = {
   },
   siege_corps: {
     id: 'siege_corps', name: 'Siege Corps', dino: 'Brachiosaurus', role: 'Base carrier',
-    blurb: 'A brachiosaur with a fortress on its back. Plant it to build a base. Lose your last one and you lose the battle.',
+    blurb: 'A brachiosaur with a fortress on its back. Occupy land with it to build a base. Lose your last one and you lose the battle.',
     layer: 'land', hp: 3000, speed: 0.9, sight: 9, drawTiles: 6.0, radius: 1.4,
     cost: { feed: 700, iron: 600 }, buildTime: 45, minTier: 2, pop: 0, armor: 'structure',
     attack: null,
     traits: [
-      { id: 'plant', name: 'Plant', desc: 'Takes 3 seconds to plant or pack up. A planted base gathers feed and iron, trains units and shoots at enemies.' },
+      { id: 'plant', name: 'Occupy', desc: 'Takes 3 seconds to set up or pack up. A base gathers feed and iron, trains units and shoots at enemies.' },
     ],
     isCarrier: true,
   },
@@ -190,7 +190,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'land', hp: 950, speed: 1.6, sight: 6, drawTiles: 2.8, radius: 0.7,
     cost: { feed: 350, iron: 300 }, buildTime: 20, minTier: 3, pop: 3, armor: 'heavy',
     attack: { damage: 70, damageType: 'crush', range: 1.4, cooldown: 2.0, canHitAir: false },
-    traits: [{ id: 'ram', name: 'Ram', desc: 'Deals 150% extra damage to planted bases.' }],
+    traits: [{ id: 'ram', name: 'Ram', desc: 'Deals 150% extra damage to bases.' }],
   },
   river_reaper: {
     id: 'river_reaper', name: 'River Reaper', short: 'Reaper', dino: 'Spinosaurus', role: 'Coastal heavy cavalry',

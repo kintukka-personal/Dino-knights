@@ -79,7 +79,7 @@ const heroAt = ({ world, player }: StepView): { x: number; y: number } | null =>
 const campCleared = (v: StepView): boolean => campAt(v.world) === null;
 
 const firstSteps = [
-  { ...plantStep, text: 'This is your Siege Corps, a base that can walk. Press P to plant it here. Meat racks give you feed, and gray rocks give you iron.' },
+  { ...plantStep, text: 'This is your Siege Corps, a base that can walk. Press P to occupy this spot. Meat racks give you feed, and gray rocks give you iron.' },
   {
     id: 'hero', focus: 'champion', point: heroAt,
     text: 'This is Marshal Rook, your champion. Click the portrait to select them. Champions level up in battle and come back if they fall.',
@@ -136,22 +136,22 @@ const firstRoots: Mission = {
   steps: firstSteps,
   intro: [
     'The valley has plenty of feed and iron, but a group of mercenaries got here first.',
-    'Plant your Siege Corps near the resources to turn it into a working base. Then upgrade it and train some Flankers.',
+    'Occupy a spot near the resources with your Siege Corps to turn it into a working base. Then upgrade it and train some Flankers.',
     'When you\'re ready, attack the camp to the northeast.',
   ],
   outro: 'That\'s the last of them, Marshal. The valley\'s ours.',
   hints: [
     {
       atTick: 0,
-      text: `Select the Siege Corps and press P on open grass near the feed and iron. Planting takes ${PLANT_TICKS / TICK_RATE} seconds.`,
+      text: `Select the Siege Corps and press P on open grass near the feed and iron. It takes ${PLANT_TICKS / TICK_RATE} seconds to set up.`,
     },
     {
       when: (w) => w.tick > minutes(1) && plantedBases(w, PLAYER).length === 0,
-      text: 'Your base isn\'t planted yet. Find open grass next to some feed and iron, then press P.',
+      text: 'You don\'t have a base yet. Find open grass next to some feed and iron, then press P.',
     },
     {
       when: (w) => plantedBases(w, PLAYER).length > 0 && topTier(w, PLAYER) < 2 && !harvestsSomething(w, PLAYER),
-      text: `There are no resources in reach of this base. Press K to pack up, then plant within ${OUTPOST?.buildRadius} tiles of some.`,
+      text: `There are no resources in reach of this base. Press K to pack up, then occupy a spot within ${OUTPOST?.buildRadius} tiles of some.`,
     },
     {
       when: (w) => topTier(w, PLAYER) === 1 && harvestsSomething(w, PLAYER),
@@ -171,7 +171,7 @@ const firstRoots: Mission = {
     },
   ],
   objectives: [
-    obj('plant', 'Plant your Siege Corps near feed or iron', (w, p) => harvestsSomething(w, p)),
+    obj('plant', 'Occupy a spot near feed or iron', (w, p) => harvestsSomething(w, p)),
     obj('keep', 'Upgrade your base to a Keep', (w, p) => topTier(w, p) >= 2),
     obj('flankers', 'Train three Flankers', (w, p) => mine(w, p, 'flanker').length >= 3, { progress: (w, p) => count(mine(w, p, 'flanker').length, 3) }),
     obj('camp', 'Clear the mercenary camp', (w) => {
@@ -181,7 +181,7 @@ const firstRoots: Mission = {
     obj('hero', 'Bring your champion to level 2', (w, p) => heroLevel(w, p) >= 2, { optional: true }),
   ],
   setup: setupFirstRoots,
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. Plant it farther from the camp next time.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. Occupy a spot farther from the camp next time.' : null),
 };
 
 // ---- mission 2: Hold the Line -----------------------------------------------------------------------------
@@ -218,7 +218,7 @@ const holdTheLine: Mission = {
   ],
   outro: 'They\'re falling back, Marshal! We held them off.',
   hints: [
-    { atTick: 0, text: 'Press P to plant your base right away. Then train Royal Guards. They take 30% less damage while standing still.' },
+    { atTick: 0, text: 'Press P to occupy this spot right away. Then train Royal Guards. They take 30% less damage while standing still.' },
     { when: (w) => (w.siege?.wave ?? 0) >= 1, text: 'That horn means a wave is on its way. Keep your army near the base and let them come to you.' },
     { when: (w) => (w.siege?.cleared ?? 0) >= 2, text: 'Upgrade to a Keep between waves. It lets you train Tyrant Riders and build a bigger army.' },
     { when: (w) => (w.siege?.cleared ?? 0) >= 4, text: 'The last wave has a champion. Save Stomp until the enemies are crowded around yours.' },
@@ -294,7 +294,7 @@ const theRaid: Mission = {
   ],
   outro: 'The outpost is ours, Warchief! They never saw us coming.',
   hints: [
-    { atTick: 0, text: 'Press P to plant your base near some resources, then press U to upgrade it to a Keep. You need a Keep to train Shade Agents.' },
+    { atTick: 0, text: 'Occupy a spot near some resources, then press U to upgrade your base to a Keep. You need a Keep to train Shade Agents.' },
     {
       when: (w) => topTier(w, PLAYER) >= 2,
       text: `Train a few Shade Agents for ${SHADE?.cost.feed} feed and ${SHADE?.cost.iron} iron each. One agent captures an Outpost in 6 seconds. Three can do it in 2.`,
@@ -354,7 +354,7 @@ const theHunt: Mission = {
   ],
   outro: 'That\'s three camps down, Warchief. The rest are running.',
   hints: [
-    { atTick: 0, text: 'Plant your base and train a few Flankers and Royal Guards. The camps closest to you are the weakest.' },
+    { atTick: 0, text: 'Occupy a spot for your base and train a few Flankers and Royal Guards. The camps closest to you are the weakest.' },
     { when: (w) => clearedCamps(w) >= 1, text: 'One camp down. Let your army heal at the base before you attack the next one.' },
     { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'You\'ve unlocked Banner. Press W in the middle of a fight to heal your army and make it stronger.' },
     { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Attack with everything you have.' },
@@ -383,7 +383,7 @@ const citadelWar: Mission = {
   ],
   outro: 'The Citadel\'s ours, Reeve. The Crown is pulling out.',
   hints: [
-    { atTick: 0, text: 'Plant, upgrade and train an army. Send one fast unit to scout for the Crown\'s base.' },
+    { atTick: 0, text: 'Occupy a spot for your base, upgrade it and train an army. Send one fast unit to scout for the Crown\'s base.' },
     {
       atTick: minutes(5),
       text: 'The Crown will attack soon. Fight near your base so it can help you.',

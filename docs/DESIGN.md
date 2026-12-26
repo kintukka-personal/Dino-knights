@@ -2,7 +2,7 @@
 
 ## Pillars
 
-1. **Plant your base.** You begin with one Siege Corps Brachiosaurus. Where you plant it, and when you pick it up
+1. **Occupy your land.** You begin with one Siege Corps Brachiosaurus. Where you set it down (`plant` in the code), and when you pick it up
    and move it, is the opening game.
 2. **Capture over destroy.** Shade Agents can flip a planted base; a flipped base keeps its tier and changes sides.
 3. **Three layers.** Land, water (amphibious units) and air, each with its own movement and targeting rules.
@@ -114,4 +114,8 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 - **Waves** (`src/sim/siege.ts`). A budget that grows per wave, spent on a roster that widens.
 - **Guide** (`src/campaign/advice.ts`). One instruction at a time, a ring on the button it means and an arrow in the world.
   Settings can turn tips off for battles and Last Stand.
+- **Marching together.** Off by default. Orders to a group carry a `pace`, the slowest member's speed, which can only slow a
+  unit down. Units drop it when they fight. A second click on the same spot sends everyone at full speed.
+- **Automatic powers** (`src/autocast.ts`). Off by default, one switch per power. The game decides on the player's side and logs
+  an ordinary `power` command, so replays hold and the sim has no extra state.
 - **Walking means fighting.** A right-click is an attack-move. A second click, or a click away from nearby enemies, runs.

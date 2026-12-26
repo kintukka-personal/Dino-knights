@@ -1,3 +1,4 @@
+import { starEl } from '../kit/star';
 import { h, type Child } from '../kit/h';
 import { Button } from '../kit/components';
 import { iconEl, realmIcon } from '../kit/icons';
@@ -45,7 +46,7 @@ export function realmMark(services: ShellServices, realm: Realm, cls = ''): HTML
 
 /** Three stars, the first `n` of them lit. */
 export function starRow(n: number, cls = ''): HTMLElement {
-  return h('span', { class: `dk-stars ${cls}`, role: 'img', 'aria-label': `${n} of 3 stars` }, ...[1, 2, 3].map((i) => h('span', { class: i <= n ? 'is-lit' : '' }, '\u2605')));
+  return h('span', { class: `dk-stars ${cls}`, role: 'img', 'aria-label': `${n} of 3 stars` }, ...[1, 2, 3].map((i) => starEl(i <= n)));
 }
 
 /** Small uppercase label above a control. */

@@ -167,7 +167,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'div',
       null,
-      SectionHead('Base tiers', 'You can upgrade a planted base three times. Each tier adds health, income and population.'),
+      SectionHead('Base tiers', 'You can upgrade a base three times. Each tier adds health, income and population.'),
       h(
         'div',
         { class: 'dk-tiers' },

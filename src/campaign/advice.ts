@@ -13,7 +13,7 @@ const seconds = (v: StepView): number => v.world.tick / 20;
 
 export const plantStep: Step = {
   id: 'plant', focus: 'plant', point: (v) => at(bases(v)[0]),
-  text: 'Press P to plant your base here. It gathers feed from meat racks and iron from gray rocks, all by itself.',
+  text: 'Press P to occupy this spot. Your base gathers feed from meat racks and iron from gray rocks, all by itself.',
   done: (v) => bases(v).some((b) => b.state === 'planted' || b.state === 'planting'),
 };
 

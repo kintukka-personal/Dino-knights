@@ -115,7 +115,7 @@ async function run(browser, name, viewport) {
   });
   await step('plant, then train a unit', async () => {
     await btn('Go to your next base').tap();
-    await page.locator('.cmd', { hasText: 'Plant' }).tap();
+    await page.locator('.cmd', { hasText: 'Occupy' }).tap();
     await page.waitForFunction(() => window.__dk.game.carriers()[0].state === 'planted', null, { timeout: 25000 });
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: /^Train Flanker/ }).tap();

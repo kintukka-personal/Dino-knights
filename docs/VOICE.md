@@ -70,7 +70,7 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 
 ### Errors and alerts
 
-- **Say what is wrong, then the smallest fix.** "Can't plant here. Move to a wider patch of open grass."
+- **Say what is wrong, then the smallest fix.** "Can't occupy this spot. Move to a wider patch of open grass."
 - **Never offer a fix that will not work.** At the highest population limit, do not say "Upgrade a base".
 - **Name the thing,** not "it", "that" or "those". The toast appears far from what caused it.
 - **Say what happened to the player.** "You lost a base. The enemy captured it", not "Base captured".
@@ -99,8 +99,9 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | battle | match, game (except "game speed" and "the game" as a product) |
 | population limit | pop cap, population cap |
 | mercenary camp | warband, neutral camp |
-| plant, pack up | deploy, unplant |
-| Siege Corps (walking), base (planted) | carrier, structure |
+| occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
+| Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
+| march together, automatic (powers) | formation speed, autocast |
 | Outpost, Keep, Fortress, Citadel | tier 1 to 4 |
 | defeat (units), destroy or capture (bases) | bring down, take out |
 
@@ -117,7 +118,7 @@ These are the mistakes we made before. Look for them when you review.
 | Objects with opinions | "Slow, heavy and very sure of itself." | "Here comes the first wagon!" |
 | Clipped label | "Time star: 6 minutes." | "Finish in 6 minutes for a bonus star." |
 | Unusual verb | "Hand an upgrade back for its full price." | "You can refund upgrades at any time." |
-| Error with no fix | "None of those can move right now." | "Nothing selected can move. A planted base has to pack up first." |
+| Error with no fix | "None of those can move right now." | "Nothing selected can move. A base has to pack up first." |
 | Slogan where a fact helps | "Hit first. Hit hard." | "Faster training, cheaper units." |
 | Label from the code | "Damage dealt is base damage times the multiplier." | "Multiply the attack's damage by the number where they meet." |
 | Objective that needs the one above it | "Do it before the riders fill theirs" | "Finish before the enemy fills their barrels" |
@@ -129,8 +130,8 @@ These are the mistakes we made before. Look for them when you review.
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
 - Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
-- Tagline: "Your fortress rides a dinosaur. Plant it, then take theirs." The README uses it too, so change both or neither.
-- Touch wording: `src/ui/kit/touch.ts` swaps "press P" for "tap Plant". Read a new hint both ways.
+- Tagline: "Your fortress rides a dinosaur. Occupy good land, then take theirs." The README uses it too, so change both or neither.
+- Touch wording: `src/ui/kit/touch.ts` swaps "press P" for "tap Occupy". Read a new hint both ways.
 
 ## Before you commit
 

@@ -435,10 +435,17 @@
 .dk-toast--ok .dk-toast__icon { color: var(--ok); }
 .dk-toast--error .dk-toast__icon { color: #e98a77; }
 
-/* Scrollbars */
-.dk-scroll { scrollbar-width: thin; scrollbar-color: var(--edge-hi) transparent; overflow-y: auto; }
-.dk-scroll::-webkit-scrollbar { width: 10px; }
-.dk-scroll::-webkit-scrollbar-thumb { background: var(--edge); border: 2px solid transparent; background-clip: content-box; border-radius: 5px; }
+/* Scrollbars: a brass bar in a dark groove, everywhere in the game. Chrome ignores the ::-webkit rules once the
+   standard properties are set, so those only go to browsers without the pseudo-elements. */
+.dk-scroll { overflow-y: auto; }
+.dk-shell *::-webkit-scrollbar { width: 12px; height: 12px; }
+.dk-shell *::-webkit-scrollbar-track { background: linear-gradient(90deg, #0000, #0007 40%, #0007 60%, #0000); }
+.dk-shell *::-webkit-scrollbar-thumb { min-height: 44px; border: 3px solid transparent; border-radius: 6px; background: linear-gradient(90deg, var(--brass-hi), var(--brass) 60%, #7c5a28) padding-box; }
+.dk-shell *::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #ffe39a, var(--brass-hi)) padding-box; }
+.dk-shell *::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  .dk-shell * { scrollbar-width: thin; scrollbar-color: var(--brass) #0006; }
+}
 
 /* Reduced motion (setting or OS): opacity only */
 [data-reduced-motion='true'] .dk-shell *, [data-reduced-motion='true'] .dk-shell *::before, [data-reduced-motion='true'] .dk-shell *::after {

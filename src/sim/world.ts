@@ -209,6 +209,7 @@ export function hashWorld(world: World): number {
     h.add(e.kills);
     h.add(e.frozenUntil);
     h.add(e.ralliedUntil);
+    h.add(Math.round(e.pace * 1000));
     h.add(e.queue.length);
     for (const q of e.queue) h.add(q.remaining);
   }

@@ -1,3 +1,4 @@
+import { POWERS } from '../../data/champions';
 import { h } from '../kit/h';
 import { Button, Panel, Segmented, Slider, Toggle } from '../kit/components';
 import { UI_SCALE_RANGE, SPEEDS, settings, type Volumes } from '../kit/settings';
@@ -42,6 +43,8 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
   const fps = Toggle({ label: 'Show frame rate', hint: 'Show a small counter in the top corner during battles.', checked: s.showFps, onChange: (v) => settings.set({ showFps: v }) });
   const tips = Toggle({ label: 'Show tips', hint: 'Step-by-step advice in battles and Last Stand.', checked: s.showTips, onChange: (v) => settings.set({ showTips: v }) });
   const motion = Toggle({ label: 'Reduce motion', hint: 'Turn off embers and sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
+  const march = Toggle({ label: 'March together', hint: 'Selected units move at the speed of the slowest one. You can also press G during a battle.', checked: s.marchTogether, onChange: (v) => settings.set({ marchTogether: v }) });
+  const auto = Toggle({ label: 'Cast powers automatically', hint: 'Your champion uses Stomp, Banner and Roar without being told. You can set each one during a battle.', checked: s.autoPowers.length === POWERS.length, onChange: (v) => settings.set({ autoPowers: v ? POWERS.map((p) => p.id) : [] }) });
   const speed = Segmented(
     SPEEDS.map((v) => ({ value: v, label: `${v}x` })),
     (SPEEDS as readonly number[]).includes(s.defaultSpeed) ? s.defaultSpeed : 1,
@@ -69,6 +72,8 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
       fps.set(n.showFps);
       tips.set(n.showTips);
       motion.set(n.reducedMotion);
+      march.set(n.marchTogether);
+      auto.set(n.autoPowers.length === POWERS.length);
       speed.set(n.defaultSpeed as (typeof SPEEDS)[number]);
       ctx.toast('All settings are back to their defaults.', 'ok');
     },
@@ -83,6 +88,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
         'div',
         { class: 'dk-settings__col' },
         Panel({ title: 'Interface', icon: 'layers' }, scale.el, h('div', { class: 'dk-rule dk-rule--soft' }), preview),
+        Panel({ title: 'Your army', icon: 'people' }, march.el, auto.el),
         Panel({ title: 'Game', icon: 'gear' }, edge.el, tips.el, fps.el, motion.el, h('div', { class: 'dk-field' }, h('span', { class: 'dk-field__label' }, 'Default game speed'), speed.el)),
       ),
       h('div', { class: 'dk-settings__col' }, Panel({ title: 'Sound', icon: 'volume' }, ...volumes.map(([, sl]) => sl.el), h('p', { class: 'dk-field__hint' }, iconEl('info'), 'Your browser only allows sound after you click or tap the game.'))),
