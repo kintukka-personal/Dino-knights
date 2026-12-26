@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PERKS } from '../src/campaign/run';
 import { AFTER, BEFORE, CHOICES } from '../src/campaign/story';
 import { MISSIONS, missionById } from '../src/campaign/missions';
@@ -137,6 +137,9 @@ const PLAYS: Record<string, { minutes: number; play(g: Game): void }> = {
 };
 
 const report = (g: Game): string => `${g.summary?.outcome} at ${(g.world.tick / 1200).toFixed(1)} min, stars ${g.summary?.stars}, note ${g.summary?.note}, units ${units(g.world, 0).length}, script ${JSON.stringify(g.world.script)}`;
+
+// The longest of these take three seconds on an idle machine, too close to the default limit of five on a busy one.
+vi.setConfig({ testTimeout: 30000 });
 
 describe('scripted missions', () => {
   it.each(Object.keys(PLAYS))('%s is won by a player who follows the briefing', (id) => {

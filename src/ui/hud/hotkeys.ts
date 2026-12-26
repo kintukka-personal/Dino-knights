@@ -4,8 +4,8 @@ import type { Game } from '../../game';
 import { SPEEDS } from '../../game';
 import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
-import { POWERS } from '../../data/champions';
-import { championOf } from '../../sim/champion';
+import type { PowerSlot } from '../../data/champions';
+import { championOf, sidePowers } from '../../sim/champion';
 import { castPower, doAction, selectArmy, showChip, toggleAuto, toggleMarch } from './actions';
 import { activeSubgroup, buildSubgroups, cycleSubgroup, GRID_KEYS, hudState, isBase, isCarrierDef, HUD_SPEEDS } from './logic';
 
@@ -19,11 +19,13 @@ export interface HotkeyRow {
 export const HOTKEY_TABLE: readonly HotkeyRow[] = [
   { keys: '0', action: 'Select your whole army' },
   { keys: 'C', action: 'Select your champion', note: 'Press twice to center the camera.' },
-  { keys: 'Q W E', action: 'Champion powers: Stomp, Banner, Roar', note: 'While no base is selected.' },
+  { keys: 'Q W E', action: 'Champion powers', note: 'While no base is selected.' },
   { keys: 'Shift + Q W E', action: 'Cast that power automatically', note: 'Press again to turn it off. You can also right-click the power.' },
   { keys: 'G', action: 'March together', note: 'While no base is selected. Units you send as a group move at the speed of the slowest one.' },
   { keys: 'A', action: 'Attack-move', note: 'Units selected. Click the map. Esc cancels.' },
-  { keys: 'S', action: 'Stop', note: 'Units selected.' },
+  { keys: 'S', action: 'Stop', note: 'Units selected. Clears queued orders too.' },
+  { keys: 'D', action: 'Hold position', note: 'Units selected. They attack enemies in reach but never chase them.' },
+  { keys: 'Shift + order', action: 'Queue an order', note: 'Hold Shift while you right-click, or press P or D. Units finish one order, then start the next.' },
   { keys: 'P', action: 'Occupy land', note: 'Siege Corps selected.' },
   { keys: 'K', action: 'Pack up', note: 'Base selected.' },
   { keys: 'U', action: 'Upgrade base', note: 'Base selected.' },
@@ -205,18 +207,19 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
       const defId = slot >= 0 ? UNIT_ORDER[slot] : undefined;
       if (defId) return result(doAction(game, 'train', sub, { defId, shift: ev.shiftKey }));
     }
-    const power = POWERS.find((p) => p.hotkey === k);
+    const slot = ['Q', 'W', 'E'].indexOf(k);
+    const power = sidePowers(game.world, game.localPlayer)[slot as PowerSlot];
     if (power && game.world.players[game.localPlayer]?.champion) {
       if (ev.repeat) return true;
       if (!ev.shiftKey) return result(castPower(game, power.id));
-      toggleAuto(game, [power.id]);
+      toggleAuto(game, [slot as PowerSlot]);
       return true;
     }
     if (k === 'G') {
       if (!ev.repeat) toggleMarch(game);
       return true;
     }
-    if (ev.repeat) return ['A', 'S', 'P', 'K', 'U', 'Y'].includes(k);
+    if (ev.repeat) return ['A', 'S', 'D', 'P', 'K', 'U', 'Y'].includes(k);
     switch (k) {
       case 'A':
         if (!sub || sub.kind !== 'unit') return false;
@@ -224,8 +227,11 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
       case 'S':
         if (!sub || sub.kind === 'base') return false;
         return result(doAction(game, 'stop', sub));
+      case 'D':
+        if (!sub || sub.kind !== 'unit') return false;
+        return result(doAction(game, 'hold', sub, { shift: ev.shiftKey }));
       case 'P':
-        return hasCarrier(game, false) ? result(doAction(game, 'plant', sub)) : false;
+        return hasCarrier(game, false) ? result(doAction(game, 'plant', sub, { shift: ev.shiftKey })) : false;
       case 'K':
         return hasCarrier(game, true) ? result(doAction(game, 'unplant', sub)) : false;
       case 'U':

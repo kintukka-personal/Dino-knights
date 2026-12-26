@@ -81,6 +81,7 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 - **War chest.** Stars buy upgrades that apply from the second mission on. They can be swapped at any time.
 - **Last Stand.** One base against growing waves. A champion leads every fifth. The best wave is saved.
 - **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
+- **Resume battle.** One saved battle, kept in the browser. See Saves below.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
 
 ## Architecture
@@ -100,14 +101,21 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 - Separation keeps units from stacking, but there is no group flow-field: a big army squeezing through a one-tile gap
   will jam for a moment.
-- No unit abilities beyond the passive traits.
+- Only champions have powers to cast. Other units have passive traits.
 - No hotseat or network multiplayer, though the deterministic core is built for it.
 - Walk and run animation is procedural deformation of a single painted pose, not authored frames.
 
 ## What keeps a battle interesting
 
 - **Champion** (`src/data/champions.ts`, `src/sim/champion.ts`). One per side, five levels, three powers. A kill within 9 tiles
-  is worth a tenth of the victim's cost in experience. Falling costs time, never the game.
+  is worth a tenth of the victim's cost in experience. Falling costs time, never the game. Powers differ by realm:
+
+  | Realm | Q (level 1) | W (level 2) | E (level 3) |
+  |---|---|---|---|
+  | The Crown | Stomp: damage around the champion | Banner: heals, then more damage and speed | Shield wall: 40% less damage taken |
+  | The Horde | Rampage: the champion heals and fights faster | Battle cry: allies attack and move faster | Roar: freezes enemies |
+  | The Marsh Lords | Mire: damages and slows enemies | Healing rain: heals 40% | Mist: hides allies, even while they fight |
+
 - **Decrees** (`src/data/decrees.ts`, `src/sim/decrees.ts`). Three choices at each new tier. The sim draws the offer from its
   own RNG and the choice is a command, so replays hold. The computer player chooses too.
 - **Veterans and recovery.** Two, five and nine kills give ranks. Units out of combat heal beside a planted base.
@@ -116,6 +124,22 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   Settings can turn tips off for battles and Last Stand.
 - **Marching together.** Off by default. Orders to a group carry a `pace`, the slowest member's speed, which can only slow a
   unit down. Units drop it when they fight. A second click on the same spot sends everyone at full speed.
-- **Automatic powers** (`src/autocast.ts`). Off by default, one switch per power. The game decides on the player's side and logs
+- **Automatic powers** (`src/autocast.ts`). Off by default, one switch per slot (Q, W, E), so it carries over between realms. The game decides on the player's side and logs
   an ordinary `power` command, so replays hold and the sim has no extra state.
+- **Queued orders** (`src/sim/plans.ts`). An order with `queue` joins the unit's plan, up to twelve. Any order without it clears the
+  plan. A plan can end in holding a spot or occupying one. Lines on the ground show it (`src/render/route.ts`).
+- **Hold position.** The unit attacks what it can reach and never chases.
+- **Saves** (`src/app/savegame.ts`). A save is the replay data plus a tick and a world hash. Loading plays the orders back at full
+  speed, then compares the hash. A mismatch means the game's rules changed since, and the save is dropped with a message.
 - **Walking means fighting.** A right-click is an attack-move. A second click, or a click away from nearby enemies, runs.
+
+## Roadmap
+
+1. **Done: control and variety.** Save and resume, queued orders, hold position, champion powers by realm.
+2. **Next: Last Stand with builds.** A choice of three boons every few waves, about twenty that combine, medals at set waves and
+   permanent unlocks. Then a weekly challenge: the same map for everyone, two or three twists, and a score to share.
+3. **After that: Conquest, rival warlords and champion relics.** Conquest is a map of eight to ten short battles where the player
+   picks the route and the rewards, with lasting losses as a hard option. Six named rivals each fight in their own style. Mercenary
+   camps drop relics, and a champion carries up to three.
+
+Later, because they need a server: online battles and a worldwide leaderboard.

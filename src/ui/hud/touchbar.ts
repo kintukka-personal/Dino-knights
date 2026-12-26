@@ -2,7 +2,7 @@
 import { attachTooltip } from '../kit/tooltip';
 import { h } from '../kit/h';
 import type { IconName } from '../kit/icons';
-import { selectArmy, showChip, toggleMarch } from './actions';
+import { selectArmy, showChip, toggleMarch, toggleQueue } from './actions';
 import type { Component, HudCtx } from './component';
 import { kbd, setAttr, toggle } from './dom';
 import { iconSpan, type HudIconName } from './icons';
@@ -26,6 +26,7 @@ export function createTouchbar({ game, sfx }: HudCtx): Component {
     if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at your base.', 'info');
   }, '0');
   const march = mk('together', 'March', 'March together', () => toggleMarch(game), 'G', 'Units you send as a group move at the speed of the slowest one. In a fight, everyone moves at full speed.');
+  const plan = mk('queue', 'Queue', 'Queue orders', () => toggleQueue(game));
   const box = mk('crosshair', 'Box', 'Draw a selection box', () => {
     game.boxSelect = !game.boxSelect;
     if (game.boxSelect) showChip(game, 'Drag across your units to select them.');
@@ -33,13 +34,15 @@ export function createTouchbar({ game, sfx }: HudCtx): Component {
   const clear = mk('close', 'Clear', 'Clear the selection', () => {
     game.setCommandMode('none');
     game.boxSelect = false;
+    game.queueOrders = false;
     game.selected.clear();
   });
-  const el = h('div', { class: 'hud-touch', role: 'group', 'aria-label': 'Quick selection' }, base, army, march, box, clear);
+  const el = h('div', { class: 'hud-touch', role: 'group', 'aria-label': 'Quick selection' }, base, army, march, plan, box, clear);
   return {
     el,
     update() {
       setAttr(march, 'aria-pressed', String(game.marchTogether));
+      setAttr(plan, 'aria-pressed', String(game.queueOrders));
       setAttr(box, 'aria-pressed', String(game.boxSelect));
       toggle(clear, 'is-off', game.selected.size === 0 && game.commandMode === 'none' && !game.boxSelect);
     },

@@ -81,6 +81,10 @@ export interface AppHooks {
   /** resume after pause */
   resume(): void;
   restart(): void;
+  /** go back to the saved battle */
+  resumeSaved(): void;
+  /** save the battle in progress now. False when it can't be saved: a replay, or a browser that allows no storage. */
+  saveNow(): boolean;
   /** set the campaign to Easy and start the same mission again */
   restartEasier(): void;
   /** play a finished mission's scenes again */

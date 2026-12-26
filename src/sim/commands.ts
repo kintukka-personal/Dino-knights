@@ -7,6 +7,7 @@ import { validCaptureTarget } from './capture';
 import { baseMaxHp, carriersOf, distMT, layerOf, player, setFootprint, unitDef } from './entities';
 import { terrainAt, GRASS } from './map';
 import { findPath } from './pathfinding';
+import { planOrder } from './plans';
 import { canAfford, canTrain, trainCost, trainTicks } from './production';
 import type { Command, CommandResult, Entity, World } from './types';
 
@@ -19,7 +20,7 @@ function owned(world: World, player: number, id: number): Entity | null {
 }
 
 /** Formation offsets (in milli-tiles) so a group does not stack on one point. */
-function formationOffset(i: number, n: number): { x: number; y: number } {
+export function formationOffset(i: number, n: number): { x: number; y: number } {
   const cols = Math.ceil(Math.sqrt(n));
   const col = i % cols;
   const row = Math.floor(i / cols);
@@ -31,10 +32,11 @@ const paceOf = (cmd: { pace?: number }): number => (cmd.pace !== undefined && cm
 function clearOrders(e: Entity): void {
   e.pace = 0;
   e.order = { type: 'none' };
+  e.plan = [];
   e.target = 0;
 }
 
-function movable(e: Entity): boolean {
+export function movable(e: Entity): boolean {
   return (e.state === 'idle' || e.state === 'moving') && !e.upgrading;
 }
 
@@ -51,6 +53,7 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
     const x = Math.max(0, Math.min(maxX, cmd.x + off.x));
     const y = Math.max(0, Math.min(maxY, cmd.y + off.y));
     e.target = 0;
+    e.plan = [];
     e.pace = paceOf(cmd);
     const attacks = cmd.type === 'attackMove' && unitDef(e).attack !== null;
     e.order = { type: attacks ? 'attackMove' : 'move', x, y };
@@ -83,6 +86,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
   const p = world.players[cmd.player];
   if (!p || p.eliminated) return { ok: false, reason: "You're not in this battle." };
   if (world.over) return { ok: false, reason: 'The battle is over.' };
+  if ('queue' in cmd && cmd.queue) return planOrder(world, cmd);
   switch (cmd.type) {
     case 'move':
     case 'attackMove':
@@ -90,8 +94,20 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'stop': {
       for (const id of cmd.ids) {
         const e = owned(world, cmd.player, id);
+        if (e) e.plan = [];
         if (!e || !movable(e)) continue;
         clearOrders(e);
+        e.path = [];
+        e.state = 'idle';
+      }
+      return { ok: true };
+    }
+    case 'hold': {
+      const units = cmd.ids.map((id) => owned(world, cmd.player, id)).filter((e): e is Entity => e !== null && movable(e) && unitDef(e).attack !== null);
+      if (units.length === 0) return { ok: false, reason: 'Nothing selected can hold position. Select units that can fight.' };
+      for (const e of units) {
+        clearOrders(e);
+        e.order = { type: 'hold' };
         e.path = [];
         e.state = 'idle';
       }
@@ -109,6 +125,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         return { ok: false, reason: air ? 'Nothing selected can hit flyers. Use Marsh Rangers, Skybacks or your champion.' : 'Nothing selected can attack. Select units that can fight.' };
       }
       for (const e of attackers) {
+        e.plan = [];
         e.order = { type: 'attack', target: target.id };
         e.target = target.id;
         e.pace = paceOf(cmd);
@@ -125,6 +142,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       if (agents.length === 0) return { ok: false, reason: 'Only Shade Agents can capture a base. Select some first.' };
       if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Choose an enemy base to capture.' };
       for (const e of agents) {
+        e.plan = [];
         e.order = { type: 'capture', target: (target as Entity).id };
         e.target = 0;
         e.pace = 0;

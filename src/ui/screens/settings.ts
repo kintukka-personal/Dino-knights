@@ -1,4 +1,4 @@
-import { POWERS } from '../../data/champions';
+import { SLOTS } from '../../data/champions';
 import { h } from '../kit/h';
 import { Button, Panel, Segmented, Slider, Toggle } from '../kit/components';
 import { UI_SCALE_RANGE, SPEEDS, settings, type Volumes } from '../kit/settings';
@@ -44,7 +44,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
   const tips = Toggle({ label: 'Show tips', hint: 'Step-by-step advice in battles and Last Stand.', checked: s.showTips, onChange: (v) => settings.set({ showTips: v }) });
   const motion = Toggle({ label: 'Reduce motion', hint: 'Turn off embers and sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
   const march = Toggle({ label: 'March together', hint: 'Selected units move at the speed of the slowest one. You can also press G during a battle.', checked: s.marchTogether, onChange: (v) => settings.set({ marchTogether: v }) });
-  const auto = Toggle({ label: 'Cast powers automatically', hint: 'Your champion uses Stomp, Banner and Roar without being told. You can set each one during a battle.', checked: s.autoPowers.length === POWERS.length, onChange: (v) => settings.set({ autoPowers: v ? POWERS.map((p) => p.id) : [] }) });
+  const auto = Toggle({ label: 'Cast powers automatically', hint: 'Your champion uses their powers without being told. You can set each one during a battle.', checked: s.autoPowers.length === SLOTS.length, onChange: (v) => settings.set({ autoPowers: v ? [...SLOTS] : [] }) });
   const speed = Segmented(
     SPEEDS.map((v) => ({ value: v, label: `${v}x` })),
     (SPEEDS as readonly number[]).includes(s.defaultSpeed) ? s.defaultSpeed : 1,
@@ -73,7 +73,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
       tips.set(n.showTips);
       motion.set(n.reducedMotion);
       march.set(n.marchTogether);
-      auto.set(n.autoPowers.length === POWERS.length);
+      auto.set(n.autoPowers.length === SLOTS.length);
       speed.set(n.defaultSpeed as (typeof SPEEDS)[number]);
       ctx.toast('All settings are back to their defaults.', 'ok');
     },

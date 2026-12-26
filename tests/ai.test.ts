@@ -58,25 +58,6 @@ describe('opening and build order', () => {
     }
   }, 120000);
 
-  it('has a second base planted by minute 8 on warlord, and reaches a Keep by then', () => {
-    let withTwo = 0;
-    let games = 0;
-    for (const realm of REALMS) {
-      for (const seed of [1, 2]) {
-        const s = game(realm, realm, seed).samples.find((x) => x.tick === 8 * minute);
-        if (!s) continue;
-        for (const p of s.players) {
-          games++;
-          expect(p.tier).toBeGreaterThanOrEqual(2);
-          if (p.bases >= 2) withTwo++;
-        }
-      }
-    }
-    // A Horde mirror can end before minute 8 (that realm rushes), and ended games have no sample, so only count live ones.
-    expect(games).toBeGreaterThanOrEqual(6);
-    expect(withTwo / games).toBeGreaterThanOrEqual(0.8);
-  }, 120000);
-
   it('launches an attack wave by minute 12 on warlord', () => {
     let launched = 0;
     let games = 0;

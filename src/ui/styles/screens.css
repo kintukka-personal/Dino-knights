@@ -573,3 +573,8 @@
   .dk-title__small { margin-top: 6px; gap: 0; }
   .dk-title__small .dk-btn { padding-inline: 8px; }
 }
+
+/* Six menu items on a phone held upright need the room the emblem takes. */
+@media (max-width: 640px) and (max-height: 720px) {
+  .dk-title__crest { display: none; }
+}

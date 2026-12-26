@@ -6,6 +6,7 @@ import { MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type AppHooks, type GameConf
 import { showBriefing } from './app/briefing';
 import { showScene } from './app/scene';
 import { MusicDirector } from './app/director';
+import { clearBattle, loadBattle, snapshot, storeBattle, type SavedBattle } from './app/savegame';
 import { audio } from './audio';
 import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
@@ -16,14 +17,14 @@ import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
 import assetIndexJson from './data/assetIndex.json';
 import { DEFAULT_CONFIG } from './app/config';
-import type { Realm } from './data/defs';
+import { REALMS, type Realm } from './data/defs';
 import { Game, type LoggedCommand } from './game';
 import { attachInput, type InputHandle } from './input';
 import { GameRenderer } from './render/renderer';
 import { createAi } from './sim/ai';
 import { championOf } from './sim/champion';
 import { toTiles } from './sim/core';
-import { warbandRealm } from './sim/world';
+import { hashWorld, warbandRealm } from './sim/world';
 import { isCompact, settings } from './ui/kit';
 import { mountShell, type Shell, type ShellServices } from './ui/app-shell';
 import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
@@ -61,6 +62,7 @@ let session: Session | null = null;
 let menuOpen = false;
 let shell: Shell;
 let progress = loadProgress();
+let saved = loadBattle();
 let lastFinished: { config: GameConfig; mission: Mission | undefined; log: LoggedCommand[] } | null = null;
 
 const gameRoot = (): HTMLElement => document.getElementById('game-root') as HTMLElement;
@@ -138,7 +140,7 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
 
 function refreshMissions(): void {
   services.missions.length = 0;
-  services.progress = { next: nextMission(progress), bestWave: progress.bestWave, won: progress.won, quickDifficulty: quickDifficulty(progress) };
+  services.progress = { next: nextMission(progress), bestWave: progress.bestWave, won: progress.won, quickDifficulty: quickDifficulty(progress), saved: saved ? { title: savedTitle(saved), minutes: Math.floor(saved.tick / 1200) } : null };
   services.campaign = {
     chapters: CHAPTERS, challenge: progress.challenge, challenges: CHALLENGES, stars: starTotal(progress), starsLeft: starsLeft(progress),
     perks: PERKS.map((p) => ({ ...p, owned: progress.perks.includes(p.id) })),
@@ -155,6 +157,35 @@ function refreshMissions(): void {
       chapter: chapterOf(m.id),
     });
   });
+}
+
+// ---- the saved battle ----------------------------------------------------------------------
+
+const SAVE_EVERY_MS = 10_000;
+/** A battle opened by mistake must not wipe a longer one, so it saves by itself only after this many ticks. */
+const SAVE_FROM = 400;
+
+function saveSession(force = false): boolean {
+  const s = session;
+  if (!s || s.isReplay || s.game.world.over || (!force && s.game.world.tick < SAVE_FROM)) return false;
+  const r = s.view.viewRectTiles();
+  const next = snapshot(s.game, { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, zoom: s.view.zoom });
+  if (!storeBattle(next)) return false;
+  saved = next;
+  return true;
+}
+
+function dropSave(): void {
+  saved = null;
+  clearBattle();
+}
+
+function savedTitle(s: SavedBattle): string {
+  const c = s.config;
+  if (c.mode === 'mission') return missionById(c.missionId ?? '')?.title ?? 'Mission';
+  if (c.mode === 'survival') return `Last Stand as ${REALMS[c.playerRealm].name.replace('The', 'the')}`;
+  const foes = sideRealms(c).length - 1;
+  return foes > 1 ? `${REALMS[c.playerRealm].name} against ${foes} enemies` : `${REALMS[c.playerRealm].name} against ${REALMS[c.enemyRealm].name.replace('The', 'the')}`;
 }
 
 // ---- game lifecycle ----------------------------------------------------------------------
@@ -188,6 +219,7 @@ interface StartOptions {
   mission?: Mission;
   replay?: LoggedCommand[];
   fromConfig?: GameConfig;
+  resume?: SavedBattle;
 }
 
 async function startGame(opts: StartOptions): Promise<void> {
@@ -202,9 +234,28 @@ async function startGame(opts: StartOptions): Promise<void> {
     mission: opts.mission,
     aiFactory: createAi,
     replay: opts.replay,
+    resume: opts.resume,
     // A mission brings its own guide or none: battle advice would tell the player to do the wrong thing.
     steps: !opts.mission && settings.get().showTips ? (opts.config?.mode === 'survival' || opts.fromConfig?.mode === 'survival' ? SIEGE_STEPS : SKIRMISH_STEPS) : [],
   });
+  if (opts.resume) {
+    const back = opts.resume;
+    for (let done = 0; (done = game.restore(60)) < 1; ) {
+      setLoading(`Restoring your battle: ${Math.floor(done * 100)}%`);
+      await new Promise((r) => window.setTimeout(r));
+    }
+    if (game.world.over || hashWorld(game.world) !== back.hash) {
+      dropSave();
+      refreshMissions();
+      setLoading(null);
+      shell.show('title');
+      audio.setMusic('menu', 'crown');
+      shell.toast('The game has been updated since you saved, so that battle can\'t be resumed.', 'error');
+      return;
+    }
+    for (const [n, ids] of back.groups) game.groups.set(n, ids);
+    game.guideStep = back.guide;
+  }
   const sides = sideRealms(game.config);
   const realms: Realm[] = [...new Set(game.config.neutrals ? [...sides, warbandRealm(sides)] : sides)];
 
@@ -227,7 +278,15 @@ async function startGame(opts: StartOptions): Promise<void> {
     view.centerOnTile(toTiles(home.x), toTiles(home.y), game);
     if (!game.isReplay) game.selected.add(home.id);
   }
-  game.speed = game.isReplay ? 4 : settings.get().defaultSpeed;
+  game.speed = game.isReplay ? 4 : (opts.resume?.speed ?? settings.get().defaultSpeed);
+  if (opts.resume) {
+    if (opts.resume.view) {
+      view.zoom = opts.resume.view.zoom;
+      view.centerOnTile(opts.resume.view.x, opts.resume.view.y, game);
+    }
+    // Let the player look around before anything happens.
+    game.paused = true;
+  }
 
   const centre = (x: number, y: number): void => view.glideToTile(x, y);
   const hudServices: HudServices = {
@@ -277,8 +336,13 @@ async function startGame(opts: StartOptions): Promise<void> {
   game.toast = (m, k) => shell.toast(m, k);
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let sinceSave = 0;
   const ticker = (t: { deltaMS: number }): void => {
     const dt = t.deltaMS;
+    if (!game.paused && (sinceSave += dt) >= SAVE_EVERY_MS) {
+      sinceSave = 0;
+      saveSession();
+    }
     input.update(dt);
     game.update(dt);
     view.harvest.still = settings.get().reducedMotion || calm.matches;
@@ -306,6 +370,7 @@ function pause(): void {
   if (s.hud.busy()) return;
   s.game.paused = true;
   menuOpen = true;
+  saveSession();
   shell.showPause();
   audio.ui('open');
 }
@@ -320,6 +385,7 @@ function onGameOver(game: Game, summary: GameSummary): void {
   const mission = s.mission;
   const oldBest = progress.bestWave;
   if (!game.isReplay) {
+    dropSave();
     progress = recordGame(progress, summary);
     saveProgress(progress);
     refreshMissions();
@@ -342,6 +408,11 @@ function onGameOver(game: Game, summary: GameSummary): void {
 // ---- app hooks ---------------------------------------------------------------------------
 
 const hooks: AppHooks = {
+  resumeSaved: () => {
+    if (saved) void startGame({ fromConfig: saved.config, mission: saved.config.mode === 'mission' ? missionById(saved.config.missionId ?? '') : undefined, resume: saved });
+  },
+  // Quitting an accidental battle must not cost the player the one they had saved.
+  saveNow: () => saveSession(saved === null),
   startSkirmish: (config) => void startGame({ config }),
   startMission: (id) => {
     const mission = missionById(id);
@@ -389,12 +460,14 @@ const hooks: AppHooks = {
     const s = session ?? null;
     const last = s ? { config: s.config, mission: s.mission } : lastFinished;
     if (!last) return;
+    if (s && !s.isReplay) dropSave();
     // A fresh Last Stand gets a fresh map; everything else restarts exactly as it was.
     if (last.config.mode === 'survival') hooks.startLastStand(last.config.playerRealm);
     else void startGame({ fromConfig: last.config, mission: last.mission });
   },
   quitToMenu: () => {
     stopGame();
+    refreshMissions();
     shell.hidePause();
     shell.hideGameOver();
     shell.show('title');
@@ -452,10 +525,13 @@ async function main(): Promise<void> {
   for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, finish);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      saveSession();
       pause();
       audio.suspend();
     } else audio.resume();
   });
+
+  window.addEventListener('pagehide', () => saveSession());
 
   const quick = parseQuick();
   if (quick) {

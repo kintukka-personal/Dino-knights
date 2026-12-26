@@ -1,6 +1,6 @@
 import { MT, TICK_RATE, dist } from './core';
 import { collisionRadius, hasDecree, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
-import { BANNER } from '../data/champions';
+import { BANNER, HASTE, MIRE } from '../data/champions';
 import { tilePassable } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Point, World } from './types';
@@ -22,8 +22,20 @@ export function speedOf(world: World, e: Entity): number {
   else if (def.layer === 'land' && realmOf(world, e.owner).wadeLandUnits && inWater(world, e)) s *= 0.7;
   if (inStep(world, e)) s = Math.min(s, e.pace);
   if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;
-  if (e.ralliedUntil > world.tick) s *= 1 + BANNER.speed;
+  // Two boosts at once are no faster than the better one.
+  s *= 1 + Math.max(e.ralliedUntil > world.tick ? BANNER.speed : 0, e.hastedUntil > world.tick ? HASTE.speed : 0);
+  if (e.miredUntil > world.tick) s *= 1 - MIRE.slow;
   return Math.max(1, Math.round((s * MT) / TICK_RATE));
+}
+
+/** How close to its goal a unit on a longer plan has to come before it turns to the next order. */
+const NEAR_ENOUGH = 3 * MT;
+
+/** The unit's legs are done: end the order, unless it is an attack-move that a fight cut short. */
+function arrive(e: Entity, gaveUp: boolean): void {
+  const o = e.order;
+  const passed = o.type === 'attackMove' && e.plan.length > 0 && e.target === 0 && (gaveUp || dist(e.x, e.y, o.x ?? e.x, o.y ?? e.y) < NEAR_ENOUGH);
+  if (o.type === 'move' || passed) e.order = { type: 'none' };
 }
 
 /** Move along the current path. Call once per tick for every entity, in id order. */
@@ -58,7 +70,7 @@ export function stepMovement(world: World, e: Entity): void {
   e.stillTicks = 0;
   if (e.path.length === 0) {
     e.state = 'idle';
-    if (e.order.type === 'move') e.order = { type: 'none' };
+    arrive(e, false);
     e.stuck = 0;
     return;
   }
@@ -69,7 +81,7 @@ export function stepMovement(world: World, e: Entity): void {
     e.path = [];
     e.state = 'idle';
     e.stuck = 0;
-    if (e.order.type === 'move') e.order = { type: 'none' };
+    arrive(e, true);
   }
 }
 

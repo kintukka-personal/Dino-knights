@@ -29,6 +29,17 @@ async function run(browser, name, viewport) {
   const order = (id) => page.evaluate((id) => window.__dk.game.world.entities.get(id).order.type, id);
   const btn = (n) => page.getByRole('button', { name: n, exact: true });
   const mid = { x: viewport.width / 2, y: viewport.height * 0.4 };
+  /** A spot with no unit near it and no HUD over it. */
+  const openGround = () => page.evaluate(() => {
+    const { game, view } = window.__dk;
+    const at = [...game.world.entities.values()].map((e) => [view.world.x + (e.x / 1000) * 64 * view.zoom, view.world.y + (e.y / 1000 - 1) * 64 * view.zoom]);
+    for (let y = 110; y < innerHeight * 0.5; y += 10) for (let x = 20; x < innerWidth - 20; x += 10) {
+      // Fingers snap to nearby buttons, so keep clear of the HUD on every side.
+      const clear = [[0, 0], [-25, 0], [25, 0], [0, -25], [0, 25]].every(([dx, dy]) => (document.elementFromPoint(x + dx, y + dy) || {}).tagName === 'CANVAS');
+      if (clear && at.every(([a, b]) => Math.hypot(a - x, b - y) > 100)) return [x, y];
+    }
+    return null;
+  });
 
   await step('nothing in the HUD is off screen or overlapping', async () => {
     const bad = await page.evaluate(() => {
@@ -66,16 +77,7 @@ async function run(browser, name, viewport) {
     const u = await unitAt('royal_guard');
     await tap(u.x, u.y);
     ok((await sel()).join() === 'royal_guard', `selected ${await sel()}`);
-    const free = await page.evaluate(() => {
-      const { game, view } = window.__dk;
-      const at = [...game.world.entities.values()].map((e) => [view.world.x + (e.x / 1000) * 64 * view.zoom, view.world.y + (e.y / 1000 - 1) * 64 * view.zoom]);
-      for (let y = 110; y < innerHeight * 0.5; y += 10) for (let x = 20; x < innerWidth - 20; x += 10) {
-        // Fingers snap to nearby buttons, so keep clear of the HUD on every side.
-        const clear = [[0, 0], [-25, 0], [25, 0], [0, -25], [0, 25]].every(([dx, dy]) => (document.elementFromPoint(x + dx, y + dy) || {}).tagName === 'CANVAS');
-        if (clear && at.every(([a, b]) => Math.hypot(a - x, b - y) > 100)) return [x, y];
-      }
-      return null;
-    });
+    const free = await openGround();
     ok(free, 'no empty ground in view');
     await tap(...free);
     await page.waitForTimeout(250);
@@ -92,6 +94,20 @@ async function run(browser, name, viewport) {
     await page.waitForTimeout(250);
     const o = await page.evaluate(() => { const g = window.__dk.game; return [...g.selected].map((id) => g.world.entities.get(id).order.type); });
     ok(o.includes('attackMove') || o.includes('attack'), `orders ${o}`);
+  });
+  await step('Queue, then two taps, gives two orders in turn', async () => {
+    await btn('Queue orders').tap();
+    const spot = await openGround();
+    ok(spot, 'no empty ground in view');
+    await tap(...spot);
+    await page.waitForTimeout(400);
+    // The army is on its way to the first spot, so look again for open ground.
+    await tap(...(await openGround()));
+    await page.waitForTimeout(250);
+    const n = await page.evaluate(() => { const g = window.__dk.game; return Math.max(...[...g.selected].map((id) => g.world.entities.get(id).plan.length)); });
+    await shot('queue');
+    await btn('Queue orders').tap();
+    ok(n >= 1, `${n} queued`);
   });
   await step('Box, then drag, selects several', async () => {
     await btn('Clear the selection').tap();

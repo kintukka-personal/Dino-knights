@@ -57,19 +57,19 @@ describe('command card layout', () => {
     expect(slots).toHaveLength(10);
     expect(slots.every((s) => s.kind === 'empty')).toBe(true);
   });
-  it('units get Attack-move on A and Stop on S; moving needs no button', () => {
+  it('units get Attack-move on A, Stop on S and Hold on D; moving needs no button', () => {
     const { game } = setup();
     const u = spawn(game.world, 0, 'flanker', 10, 10);
     game.selected.add(u.id);
     const slots = cardLayout(game, activeSubgroup(game));
-    expect(slots.slice(0, 2).map((s) => [s.action, s.hotkey])).toEqual([['attackMove', 'A'], ['stop', 'S']]);
-    expect(slots[2]?.kind).toBe('empty');
+    expect(slots.slice(0, 3).map((s) => [s.action, s.hotkey])).toEqual([['attackMove', 'A'], ['stop', 'S'], ['hold', 'D']]);
+    expect(slots[3]?.kind).toBe('empty');
   });
   it('shade agents also get Capture', () => {
     const { game } = setup();
     const u = spawn(game.world, 0, 'shade_agent', 10, 10);
     game.selected.add(u.id);
-    expect(cardLayout(game, activeSubgroup(game))[2]?.action).toBe('capture');
+    expect(cardLayout(game, activeSubgroup(game))[3]?.action).toBe('capture');
   });
   it('a travelling carrier shows only what it can do: plant and stop', () => {
     const { game, base } = setup();
@@ -189,6 +189,8 @@ describe('unit stats and state', () => {
     expect(stateLabel(u)).toBe('Idle');
     u.order = { type: 'attackMove', x: 1, y: 1 };
     expect(stateLabel(u)).toBe('Advancing');
+    u.order = { type: 'hold' };
+    expect(stateLabel(u)).toBe('Holding');
   });
 });
 

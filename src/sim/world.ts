@@ -7,6 +7,7 @@ import { stepDecrees } from './decrees';
 import { siegeBeaten, stepSiege } from './siege';
 import { stepCapture } from './capture';
 import { stepCombat, stepPending, killEntity } from './combat';
+import { stepPlans } from './plans';
 import { applyCommand } from './commands';
 import { carriersOf, setFootprint, unitDef } from './entities';
 import { generateMap } from './map';
@@ -109,6 +110,7 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   if (world.over) return commands.map(() => ({ ok: false, reason: 'The battle is over.' }));
   world.events.length = 0;
   const results = commands.map((c) => applyCommand(world, c));
+  stepPlans(world);
   const ids = (): number[] => [...world.entities.keys()].sort((a, b) => a - b);
 
   const grid = buildGrid(world);
@@ -189,7 +191,7 @@ export function hashWorld(world: World): number {
     h.add(q.damage);
   }
   const states = ['idle', 'moving', 'planting', 'planted', 'unplanting'];
-  const orders = ['none', 'move', 'attackMove', 'attack', 'capture'];
+  const orders = ['none', 'move', 'attackMove', 'attack', 'capture', 'hold', 'plant'];
   for (const id of [...world.entities.keys()].sort((a, b) => a - b)) {
     const e = world.entities.get(id) as Entity;
     h.add(e.id);
@@ -209,6 +211,9 @@ export function hashWorld(world: World): number {
     h.add(e.kills);
     h.add(e.frozenUntil);
     h.add(e.ralliedUntil);
+    for (const until of [e.shieldedUntil, e.hastedUntil, e.miredUntil, e.hiddenUntil]) h.add(until);
+    h.add(e.plan.length);
+    for (const o of e.plan) for (const n of [orders.indexOf(o.type), o.x ?? -1, o.y ?? -1, o.target ?? 0]) h.add(n);
     h.add(Math.round(e.pace * 1000));
     h.add(e.queue.length);
     for (const q of e.queue) h.add(q.remaining);

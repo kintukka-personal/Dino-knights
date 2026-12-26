@@ -1,5 +1,5 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
-import { BANNER } from '../data/champions';
+import { BANNER, HASTE, SHIELD } from '../data/champions';
 import { creditKill, championFell } from './champion';
 import { MT, TICK_RATE } from './core';
 import { collisionRadius, distMT, hasDecree, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
@@ -84,6 +84,7 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
 
 export function damageEntity(world: World, target: Entity, amount: number, attackerId: number, attackerOwner: number): void {
   if (!world.entities.has(target.id)) return;
+  if (target.shieldedUntil > world.tick) amount = Math.max(1, Math.round(amount * (1 - SHIELD.block)));
   target.hp -= amount;
   target.hitFlash = 3;
   target.lastCombatTick = world.tick;
@@ -161,7 +162,7 @@ function setPathTo(world: World, e: Entity, x: number, y: number): void {
 function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<typeof attackProfile>>): void {
   const damage = computeDamage(world, e, t, prof.damage, prof.damageType);
   const ranged = prof.range > 2.2 || prof.splash > 0;
-  e.cooldown = Math.max(1, Math.round(prof.cooldown * TICK_RATE));
+  e.cooldown = Math.max(1, Math.round((prof.cooldown * TICK_RATE) / (e.hastedUntil > world.tick ? 1 + HASTE.attack : 1)));
   e.lastCombatTick = world.tick;
   if (unitDef(e).id === 'tyrant_rider') e.runUp = 0;
   e.facing = t.x >= e.x ? 1 : -1;
@@ -220,7 +221,7 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
   const prof = attackProfile(world, e);
 
   // Shade Agents are cloaked while out of combat.
-  e.cloaked = def.id === 'shade_agent' && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
+  e.cloaked = e.hiddenUntil > world.tick || def.id === 'shade_agent' && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
 
   if (!prof || e.frozenUntil > world.tick) {
     e.target = 0;
@@ -263,7 +264,16 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
   if (!target) {
     if (order.type === 'attackMove' && order.x !== undefined && order.y !== undefined && e.state === 'idle' && !isBase) {
       if (distMT(e, { x: order.x, y: order.y }) < MT) e.order = { type: 'none' };
-      else if (world.tick % 10 === e.id % 10) setPathTo(world, e, order.x, order.y);
+      else if (world.tick % 10 === e.id % 10) {
+        setPathTo(world, e, order.x, order.y);
+        // As close as it can get: a unit with more to do moves on.
+        const end = e.path.at(-1);
+        if (e.plan.length > 0 && (!end || distMT(e, end) < MT)) {
+          e.path = [];
+          e.state = 'idle';
+          e.order = { type: 'none' };
+        }
+      }
     }
     return;
   }
@@ -280,6 +290,8 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
     }
     e.facing = target.x >= e.x ? 1 : -1;
     if (e.cooldown <= 0) fire(world, e, target, prof);
+  } else if (order.type === 'hold') {
+    e.target = 0; // let it go: this unit stays where it was put
   } else if (!isBase && e.state !== 'planting' && e.state !== 'unplanting') {
     const tooClose = minRange > 0 && distMT(e, target) < minRange;
     if (tooClose) return; // artillery holds; it cannot fire this close

@@ -8,7 +8,7 @@ import type { SimEvent } from './events';
 import type { GameMap } from './map';
 
 export type EntityState = 'idle' | 'moving' | 'planting' | 'planted' | 'unplanting';
-export type OrderType = 'none' | 'move' | 'attackMove' | 'attack' | 'capture';
+export type OrderType = 'none' | 'move' | 'attackMove' | 'attack' | 'capture' | 'hold';
 
 export interface Order {
   type: OrderType;
@@ -16,6 +16,16 @@ export interface Order {
   x?: number;
   y?: number;
   target?: number;
+}
+
+/** An order waiting its turn. `plant` is only ever planned: once it starts, the unit's state says the rest. */
+export interface PlannedOrder {
+  type: Exclude<OrderType, 'none'> | 'plant';
+  /** milli-tiles */
+  x?: number;
+  y?: number;
+  target?: number;
+  pace?: number;
 }
 
 export interface QueueItem {
@@ -44,6 +54,8 @@ export interface Entity {
   path: Point[];
   state: EntityState;
   order: Order;
+  /** what to do after the current order, first to last */
+  plan: PlannedOrder[];
   /** current attack target id, or 0 */
   target: number;
   /** ticks until the next attack */
@@ -80,6 +92,15 @@ export interface Entity {
   /** kills made, and the veteran rank (0..3) they earned; for a champion the rank is its level - 1 */
   kills: number;
   rank: number;
+  // Champion powers: each effect lasts until the tick it names.
+  /** takes less damage (Shield wall) */
+  shieldedUntil: number;
+  /** attacks and moves faster (Battle cry, Rampage) */
+  hastedUntil: number;
+  /** moves at half speed (Mire) */
+  miredUntil: number;
+  /** cloaked even in a fight (Mist) */
+  hiddenUntil: number;
   /** cannot move or fight before this tick (Roar) */
   frozenUntil: number;
   /** hits harder and runs faster before this tick (Banner) */
@@ -96,7 +117,7 @@ export interface ChampionState {
   xp: number;
   /** ticks until it may return */
   respawn: number;
-  /** ticks until each power is ready again, in POWERS order */
+  /** ticks until each power is ready again, in Q W E order */
   cooldowns: [number, number, number];
 }
 
@@ -187,12 +208,14 @@ export interface World {
 
 export type Command =
   // `pace` holds everyone to one speed in tiles per second. It can only slow a unit down.
-  | { type: 'move'; player: number; ids: number[]; x: number; y: number; pace?: number }
-  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number; pace?: number }
-  | { type: 'attack'; player: number; ids: number[]; target: number; pace?: number }
-  | { type: 'capture'; player: number; ids: number[]; target: number }
+  // `queue` adds the order after the ones a unit already has instead of replacing them.
+  | { type: 'move'; player: number; ids: number[]; x: number; y: number; pace?: number; queue?: boolean }
+  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number; pace?: number; queue?: boolean }
+  | { type: 'attack'; player: number; ids: number[]; target: number; pace?: number; queue?: boolean }
+  | { type: 'capture'; player: number; ids: number[]; target: number; queue?: boolean }
+  | { type: 'hold'; player: number; ids: number[]; queue?: boolean }
   | { type: 'stop'; player: number; ids: number[] }
-  | { type: 'plant'; player: number; id: number }
+  | { type: 'plant'; player: number; id: number; queue?: boolean }
   | { type: 'unplant'; player: number; id: number }
   | { type: 'upgrade'; player: number; id: number }
   | { type: 'train'; player: number; baseId: number; defId: string }

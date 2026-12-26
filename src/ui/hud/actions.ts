@@ -1,8 +1,9 @@
 // Command-card and hotkey actions. One implementation so buttons and keys behave the same.
-import { powerDef, type PowerId } from '../../data/champions';
-import { powerBlocked } from '../../sim/champion';
+import { type PowerId, type PowerSlot } from '../../data/champions';
+import { powerBlocked, sidePowers } from '../../sim/champion';
 import { UNITS } from '../../data/defs';
 import { inputCopy } from '../kit/touch';
+import { queued } from '../../orders';
 import type { Game } from '../../game';
 import type { Entity } from '../../sim/types';
 import { QUEUE_LIMIT } from '../../sim/production';
@@ -58,14 +59,14 @@ export function selectArmy(game: Game): number {
 }
 
 /** Turn automatic casting of one power, or of all of them, on or off. */
-export function toggleAuto(game: Game, powers: readonly PowerId[]): boolean {
+export function toggleAuto(game: Game, powers: readonly PowerSlot[]): boolean {
   const on = !powers.every((p) => game.autoPowers.has(p));
   for (const p of powers) {
     if (on) game.autoPowers.add(p);
     else game.autoPowers.delete(p);
   }
   game.onPrefs?.();
-  const what = powers.length === 1 ? powerDef(powers[0] as PowerId).name : 'All powers';
+  const what = powers.length === 1 ? sidePowers(game.world, game.localPlayer)[powers[0] as PowerSlot].name : 'All powers';
   showChip(game, on ? `${what}: automatic. Your champion decides when.` : `${what}: manual. You decide when.`, 2200);
   return on;
 }
@@ -75,6 +76,13 @@ export function toggleMarch(game: Game): boolean {
   game.onPrefs?.();
   showChip(game, game.marchTogether ? 'Marching together. Your next order moves everyone at the slowest unit\'s speed.' : 'Marching freely. Every unit moves at its own speed.', 3000);
   return game.marchTogether;
+}
+
+/** Touch players have no Shift key, so a switch on the HUD stands in for it. */
+export function toggleQueue(game: Game): boolean {
+  game.queueOrders = !game.queueOrders;
+  showChip(game, game.queueOrders ? 'Queue is on. Tap several places and your units will go to each one in turn.' : 'Queue is off. New orders replace old ones.', 3500);
+  return game.queueOrders;
 }
 
 export function castPower(game: Game, power: PowerId): Availability {
@@ -104,10 +112,16 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
       game.issue({ type: 'stop', player: me, ids });
       return { enabled: true };
     }
+    case 'hold': {
+      const ids = idsOf(game.selectedEntities().filter((e) => !isBase(e)));
+      if (ids.length === 0) return { enabled: false, reason: 'Select some units to hold position.' };
+      game.issue({ type: 'hold', player: me, ids, ...queued(game, opts.shift) });
+      return { enabled: true };
+    }
     case 'plant': {
       const cs = selectedCarriers(game, false);
       if (cs.length === 0) return { enabled: false, reason: "Select a Siege Corps that isn't a base yet." };
-      for (const c of cs) game.issue({ type: 'plant', player: me, id: c.id });
+      for (const c of cs) game.issue({ type: 'plant', player: me, id: c.id, ...queued(game, opts.shift) });
       return { enabled: true };
     }
     case 'unplant': {

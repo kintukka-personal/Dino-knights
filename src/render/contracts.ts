@@ -25,9 +25,15 @@ export interface REntity {
   target?: number;
   /** veteran rank, 0 to 3 */
   rank?: number;
-  /** ticks: frozen by Roar, or fighting harder under Banner, until then */
+  /** the current order and the queued ones, milli-tiles */
+  order?: { type: string; x?: number; y?: number; target?: number };
+  plan?: { type: string; x?: number; y?: number; target?: number }[];
+  /** ticks: under a champion's power until then */
   frozenUntil?: number;
   ralliedUntil?: number;
+  shieldedUntil?: number;
+  hastedUntil?: number;
+  miredUntil?: number;
 }
 
 export interface RPlayer {

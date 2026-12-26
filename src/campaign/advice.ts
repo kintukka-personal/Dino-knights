@@ -35,9 +35,9 @@ const upgradeStep: Step = {
   done: (v) => planted(v).some((b) => b.tier > 1 || b.upgrading),
 };
 
-const stompStep: Step = {
-  id: 'stomp', focus: 'power-stomp', point: (v) => at(championOf(v.world, v.player)),
-  text: 'Your champion is in a fight. Press Q while no base is selected: Stomp damages every enemy nearby.',
+const powerStep: Step = {
+  id: 'power', focus: 'power-Q', point: (v) => at(championOf(v.world, v.player)),
+  text: 'Your champion is in a fight. Press Q while no base is selected to use their first power.',
   done: (v) => (v.world.players[v.player]?.champion?.cooldowns[0] ?? 0) > 0 || seconds(v) > 600,
 };
 
@@ -72,6 +72,6 @@ export const SIEGE_STEPS: Step[] = [
     text: 'The horn means a wave is coming. Fight next to your base. It shoots at enemies and heals your units.',
     done: (v) => (v.world.siege?.cleared ?? 0) >= 1,
   },
-  { ...stompStep, done: (v) => stompStep.done(v) || (v.world.siege?.cleared ?? 0) >= 2 },
+  { ...powerStep, done: (v) => powerStep.done(v) || (v.world.siege?.cleared ?? 0) >= 2 },
   upgradeStep,
 ];
