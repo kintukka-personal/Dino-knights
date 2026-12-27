@@ -320,7 +320,7 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
         setPathTo(world, e, order.x, order.y);
         // As close as it can get: a unit with more to do moves on.
         const end = e.path.at(-1);
-        if (e.plan.length > 0 && (!end || distMT(e, end) < MT)) {
+        if ((e.plan.length > 0 || e.post) && (!end || distMT(e, end) < MT)) {
           e.path = [];
           e.state = 'idle';
           e.order = { type: 'none' };

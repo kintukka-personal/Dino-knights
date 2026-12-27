@@ -70,7 +70,7 @@ export function createEntity(world: World, owner: number, wanted: string, x: num
     id: world.nextId++, owner, defId, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp,
     path: [], state: 'idle', order: { type: 'none' }, plan: [], target: 0, cooldown: 0, timer: 0, tier, upgrading: false,
     queue: [], rally: null, facing: 1, cloaked: false, hitFlash: 0, vet: { hp: 0, damage: 0 },
-    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, venomUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, burnUntil: 0, burnBy: 0, burnOwner: 0, risen: false, pace: 0,
+    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, post: false, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, venomUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, burnUntil: 0, burnBy: 0, burnOwner: 0, risen: false, pace: 0,
   };
   e.maxHp = baseMaxHp(world, e);
   e.hp = e.maxHp;

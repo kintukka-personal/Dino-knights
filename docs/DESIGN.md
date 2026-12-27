@@ -185,7 +185,7 @@ one-tile gap in about 19 seconds (`tests/traffic.test.ts`).
   an ordinary `power` command, so replays hold and the sim has no extra state.
 - **Queued orders** (`src/sim/plans.ts`). An order with `queue` joins the unit's plan, up to twelve. Any order without it clears the
   plan. A plan can end in holding a spot or occupying one. Lines on the ground show it (`src/render/route.ts`).
-- **Hold position.** The unit attacks what it can reach and never chases.
+- **Hold position.** The unit attacks what it can reach and never chases. After a move or an attack it holds again where it ends up, until Stop.
 - **Saves** (`src/app/savegame.ts`). A save is the replay data plus a tick and a world hash. Loading plays the orders back at full
   speed, then compares the hash. A mismatch means the game's rules changed since, and the save is dropped with a message.
 - **Walking means fighting.** A right-click is an attack-move. A second click, or a click away from nearby enemies, runs.

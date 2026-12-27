@@ -48,13 +48,15 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     tabs.select('units', true);
     render();
     frame.main.scrollTop = 0;
+    // The button that was clicked is gone, so the keyboard carries on from the unit it opened.
+    body.querySelector<HTMLElement>('.dk-unitrow.is-selected')?.focus({ preventScroll: true });
   };
 
   function render(): void {
     clear(body);
     frame.el.dataset.tab = tab;
     body.append(
-      tab === 'units' ? unitsView(services, realm, selected, (id) => { selected = id; })
+      tab === 'units' ? unitsView(services, realm, selected, (id) => { selected = id; }, openUnit)
         : tab === 'tiers' ? tiersView(services, realm, openUnit)
           : tab === 'realms' ? realmsView(services, openUnit)
             : tab === 'damage' ? damageView(services, openUnit)

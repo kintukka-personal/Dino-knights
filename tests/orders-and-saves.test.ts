@@ -144,6 +144,54 @@ describe('holding position', () => {
     expect(foe.hp).toBeLessThan(foe.maxHp);
     expect(g.order.type).toBe('hold');
   });
+
+  const moved = (es: Entity[], w: World, over: Partial<Command>): void => {
+    give(w, { type: 'hold', player: 0, ids: es.map((e) => e.id) });
+    give(w, { type: 'attackMove', player: 0, ids: es.map((e) => e.id), x: 30 * MT, y: 20 * MT, ...over } as Command);
+  };
+
+  it('holds again after a move, alone or in a group, until told to stop', () => {
+    const w = field();
+    const es = [0, 1, 2, 3, 4, 5].map((i) => spawn(w, 0, 'royal_guard', 20 + (i % 3) * 1.5, 20 + Math.floor(i / 3) * 2));
+    moved(es, w, { keepHold: true });
+    expect(es[0]!.order.type).toBe('attackMove');
+    // A second order on the way must not make it forget.
+    give(w, { type: 'move', player: 0, ids: es.map((e) => e.id), x: 28 * MT, y: 24 * MT, keepHold: true });
+    run(w, 10 * TICK_RATE);
+    expect(es.map((e) => e.order.type)).toEqual(es.map(() => 'hold'));
+    expect(at(es[0]!)[0]).toBeGreaterThan(25);
+    give(w, { type: 'attackMove', player: 0, ids: es.map((e) => e.id), x: 20 * MT, y: 20 * MT, keepHold: true });
+    run(w, 10 * TICK_RATE);
+    expect(es.map((e) => e.order.type)).toEqual(es.map(() => 'hold'));
+    give(w, { type: 'stop', player: 0, ids: es.map((e) => e.id) });
+    give(w, { type: 'move', player: 0, ids: es.map((e) => e.id), x: 26 * MT, y: 20 * MT, keepHold: true });
+    run(w, 10 * TICK_RATE);
+    expect(es.map((e) => e.order.type)).toEqual(es.map(() => 'none'));
+  });
+
+  it('holds again after queued moves and after an attack', () => {
+    const w = field();
+    const g = spawn(w, 0, 'royal_guard', 20, 20);
+    moved([g], w, { queue: true, keepHold: true });
+    give(w, { type: 'move', player: 0, ids: [g.id], x: 30 * MT, y: 24 * MT, queue: true, keepHold: true });
+    run(w, 12 * TICK_RATE);
+    expect([g.order.type, ...at(g).map(Math.round)]).toEqual(['hold', 30, 24]);
+    const foe = spawn(w, 1, 'powderback', 33, 24);
+    foe.hp = 1;
+    foe.cooldown = 9999;
+    give(w, { type: 'attack', player: 0, ids: [g.id], target: foe.id, keepHold: true });
+    run(w, 6 * TICK_RATE);
+    expect(w.entities.has(foe.id)).toBe(false);
+    expect(g.order.type).toBe('hold');
+  });
+
+  it('plays battles saved before this as they were: a move ends the hold', () => {
+    const w = field();
+    const g = spawn(w, 0, 'royal_guard', 20, 20);
+    moved([g], w, {});
+    run(w, 10 * TICK_RATE);
+    expect([g.order.type, g.post]).toEqual(['none', false]);
+  });
 });
 
 describe('champion powers by realm', () => {

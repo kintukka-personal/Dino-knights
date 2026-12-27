@@ -232,8 +232,9 @@ export function hashWorld(world: World): number {
     h.add(e.frozenUntil);
     h.add(e.ralliedUntil);
     for (const until of [e.shieldedUntil, e.hastedUntil, e.miredUntil, e.hiddenUntil, e.burnUntil]) h.add(until);
-    // Only when it is in use, so that battles saved before venom existed keep their hash.
+    // Only when it is in use, so that battles saved before these existed keep their hash.
     if (e.venomUntil > 0) h.add(e.venomUntil);
+    if (e.post && e.order.type !== 'hold') h.add(1);
     h.add(e.risen ? 1 : 0);
     h.add(e.plan.length);
     for (const o of e.plan) for (const n of [orders.indexOf(o.type), o.x ?? -1, o.y ?? -1, o.target ?? 0]) h.add(n);

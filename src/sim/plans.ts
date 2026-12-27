@@ -21,11 +21,11 @@ function forUnit(world: World, cmd: Queueable, e: Entity, i: number, n: number):
       const off = n > 1 ? formationOffset(i, n) : { x: 0, y: 0 };
       const x = Math.max(0, Math.min(world.map.width * MT - 1, cmd.x + off.x));
       const y = Math.max(0, Math.min(world.map.height * MT - 1, cmd.y + off.y));
-      return { type: cmd.type, x, y, pace: cmd.pace };
+      return { type: cmd.type, x, y, pace: cmd.pace, keepHold: cmd.keepHold };
     }
     case 'attack': {
       const t = world.entities.get(cmd.target);
-      return t && t.owner !== e.owner && def.attack && canTarget(e, t) ? { type: 'attack', target: cmd.target, pace: cmd.pace } : null;
+      return t && t.owner !== e.owner && def.attack && canTarget(e, t) ? { type: 'attack', target: cmd.target, pace: cmd.pace, keepHold: cmd.keepHold } : null;
     }
     case 'capture':
       return isInfiltrator(e.defId) && validCaptureTarget(world, e, world.entities.get(cmd.target)) ? { type: 'capture', target: cmd.target } : null;
@@ -71,13 +71,14 @@ export function planOrder(world: World, cmd: Queueable): CommandResult {
 function start(world: World, e: Entity, o: PlannedOrder): boolean {
   const rest = e.plan;
   const heard = world.events.length;
-  const by = { player: e.owner, ids: [e.id], pace: o.pace };
+  const by = { player: e.owner, ids: [e.id], pace: o.pace, keepHold: o.keepHold };
   const at = { x: o.x ?? e.x, y: o.y ?? e.y };
   let r: CommandResult;
   if (o.type === 'plant') r = applyCommand(world, { type: 'plant', player: e.owner, id: e.id });
   else if (o.type === 'move' || o.type === 'attackMove') r = applyCommand(world, { type: o.type, ...by, ...at });
   else if (o.type === 'hold') r = applyCommand(world, { type: 'hold', player: e.owner, ids: [e.id] });
-  else r = applyCommand(world, { type: o.type, ...by, target: o.target ?? 0 });
+  else if (o.type === 'attack') r = applyCommand(world, { type: 'attack', ...by, target: o.target ?? 0 });
+  else r = applyCommand(world, { type: 'capture', player: e.owner, ids: [e.id], target: o.target ?? 0 });
   // The player heard the acknowledgement when they gave the order.
   world.events.splice(heard, world.events.length - heard, ...world.events.slice(heard).filter((ev) => ev.type !== 'command'));
   e.plan = rest;
@@ -85,11 +86,19 @@ function start(world: World, e: Entity, o: PlannedOrder): boolean {
   return r.ok;
 }
 
-/** Hand every unit that has finished an order its next one. */
+/** Hand every unit that has finished an order its next one. With nothing left to do, a unit that was holding holds again. */
 export function stepPlans(world: World): void {
   for (const id of [...world.entities.keys()].sort((a, b) => a - b)) {
     const e = world.entities.get(id);
-    if (!e || e.plan.length === 0 || !movable(e)) continue;
+    if (!e || !movable(e)) continue;
+    if (e.plan.length === 0) {
+      if (e.post && e.order.type === 'none') {
+        e.order = { type: 'hold' };
+        e.path = [];
+        e.state = 'idle';
+      }
+      continue;
+    }
     // Holding never ends by itself, so a new order ends it. Orders that no longer make sense are skipped.
     while (e.plan.length > 0 && (e.order.type === 'none' || e.order.type === 'hold') && movable(e)) {
       if (start(world, e, e.plan.shift() as PlannedOrder)) break;

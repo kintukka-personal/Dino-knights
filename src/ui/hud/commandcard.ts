@@ -18,8 +18,8 @@ import { trainCost } from '../../sim/world';
 const ACTION_META: Record<Exclude<ActionId, 'train'>, { icon: HudIconName; label: string; title: string; body: string }> = {
   move: { icon: 'move', label: 'Move', title: 'Move', body: 'Right-click the map or the minimap to send your units there.' },
   attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click the map to send units there. They\'ll fight anything they meet on the way.' },
-  stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Cancel the current order and stand still.' },
-  hold: { icon: 'hold', label: 'Hold', title: 'Hold position', body: 'Stay in this spot. Your units attack enemies in reach but never chase them.' },
+  stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Cancel every order, including Hold.' },
+  hold: { icon: 'hold', label: 'Hold', title: 'Hold position', body: 'Stay in this spot. Your units attack enemies in reach but never chase them. If you move them, they hold again when they arrive.' },
   capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy base. Your infiltrators will walk over and capture it.' },
   plant: { icon: 'plant', label: 'Occupy', title: 'Occupy this spot', body: 'Takes 3 seconds. Your Siege Corps becomes a base that gathers feed and iron, trains units and shoots at enemies.' },
   unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until it occupies land again.' },

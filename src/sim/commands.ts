@@ -34,6 +34,7 @@ const paceOf = (cmd: { pace?: number }): number => (cmd.pace !== undefined && cm
 function clearOrders(e: Entity): void {
   e.pace = 0;
   e.order = { type: 'none' };
+  e.post = false;
   e.plan = [];
   e.target = 0;
 }
@@ -57,6 +58,7 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
     e.target = 0;
     e.plan = [];
     e.pace = paceOf(cmd);
+    e.post = e.post && cmd.keepHold === true;
     const attacks = cmd.type === 'attackMove' && unitDef(e).attack !== null;
     e.order = { type: attacks ? 'attackMove' : 'move', x, y };
     e.path = findPath(world.map, layerOf(world, e), e.x, e.y, x, y);
@@ -110,6 +112,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       for (const e of units) {
         clearOrders(e);
         e.order = { type: 'hold' };
+        e.post = true;
         e.path = [];
         e.state = 'idle';
       }
@@ -131,6 +134,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         e.order = { type: 'attack', target: target.id };
         e.target = target.id;
         e.pace = paceOf(cmd);
+        e.post = e.post && cmd.keepHold === true;
       }
       world.events.push({ type: 'command', owner: cmd.player, kind: 'attack', x: target.x / MT, y: target.y / MT, ids: attackers.map((a) => a.id) });
       return { ok: true };
@@ -148,6 +152,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         e.order = { type: 'capture', target: (target as Entity).id };
         e.target = 0;
         e.pace = 0;
+        e.post = false;
       }
       world.events.push({ type: 'command', owner: cmd.player, kind: 'capture', x: (target as Entity).x / MT, y: (target as Entity).y / MT, ids: agents.map((a) => a.id) });
       return { ok: true };
