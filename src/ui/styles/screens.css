@@ -683,8 +683,23 @@
 @keyframes cq-ember { 0%, 100% { filter: drop-shadow(0 0 5px #ff5a2e55); } 50% { filter: drop-shadow(0 0 14px #ff5a2eb0); } }
 @keyframes cq-flare { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 .dk-cq__board { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: stretch; }
-.dk-panel.dk-cq__map { --cut: 12px; display: block; padding: 34px 30px 52px; background: radial-gradient(70% 90% at 88% 34%, #5a1f1466, transparent 70%), radial-gradient(60% 80% at 12% 50%, color-mix(in srgb, var(--realm) 26%, transparent), transparent 70%), linear-gradient(160deg, #2a2213, #14100a); }
-.dk-cq__field { position: relative; height: 100%; min-height: 400px; }
+.dk-panel.dk-cq__map { --cut: 12px; display: flex; flex-direction: column; padding: 34px 30px 52px; background: radial-gradient(70% 90% at 88% 50%, var(--glow, #5a1f1466), transparent 70%), radial-gradient(60% 80% at 12% 50%, color-mix(in srgb, var(--realm) 26%, transparent), transparent 70%), linear-gradient(160deg, #2a2213, #14100a); }
+.dk-cq__stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dk-cq__stage { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 4px; background: #0000004d; color: var(--ink-dim); cursor: pointer; transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast); }
+.dk-shell .dk-cq__stage { font: 600 15px/1.2 var(--font-display); text-align: left; }
+.dk-cq__stage:hover { border-color: var(--brass-hi); color: var(--ink); }
+.dk-cq__stage[aria-pressed='true'] { border-color: var(--brass-hi); background: linear-gradient(180deg, #d9b46a33, #d9b46a12); color: var(--ink); }
+.dk-cq__stagenum { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid currentColor; border-radius: 50%; font-size: 14px; }
+.dk-cq__stagenum .dk-icon { width: 12px; height: 12px; }
+.dk-cq__stage.is-won .dk-cq__stagenum { color: var(--ok); }
+.dk-cq__stage.is-now .dk-cq__stagenum { color: var(--bg-0); background: var(--brass-hi); border-color: var(--brass-hi); }
+.dk-shell .dk-cq__stagetext { margin: 12px 0 40px; font-size: 17px; text-align: center; color: var(--ink-dim); }
+.dk-panel.dk-cq__map:has(.dk-cq__stages) { padding-top: 14px; }
+.dk-cq__map.is-stage1 { --glow: #2f5a2966; }
+.dk-cq__map.is-stage2 { --glow: #7a5a1f66; }
+.dk-cq__facts .is-trick .dk-icon, .dk-cq__facts .is-trick b { color: #ff9a75; }
+.dk-cq__swap { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
+.dk-cq__field { position: relative; flex: 1; min-height: 400px; }
 .dk-cq__roads { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dk-cq__roads.is-tall { display: none; }
 .dk-cq__roads line { stroke: #6b5733; stroke-width: 3px; stroke-dasharray: 3 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -739,7 +754,6 @@
 .dk-cq__reward:hover, .dk-cq__reward:focus-visible { transform: translateY(-3px); border-color: var(--brass-hi); }
 .dk-cq__reward b { font: 600 19px/1.2 var(--font-display); }
 .dk-cq__reward > span:not(.dk-boon):not(.dk-cq__troops) { color: var(--ink-dim); }
-.dk-cq__reward em { font-style: normal; color: var(--brass-hi); }
 .dk-cq__troops { height: 64px; }
 .dk-cq__troops img { height: 100%; }
 .dk-cq__end { --cut: 14px; display: grid; gap: 14px; justify-items: center; padding: 40px 24px; text-align: center; }
@@ -759,6 +773,11 @@
   .dk-cq__realmart { width: 104px; height: auto; min-height: 112px; flex: none; position: relative; }
   .dk-cq__realmart img { position: absolute; inset: 0; }
   .dk-panel.dk-cq__map { padding: 34px 34px 40px; }
+  .dk-panel.dk-cq__map:has(.dk-cq__stages) { padding-top: 12px; }
+  .dk-cq__stages { margin: 0 -22px; gap: 6px; }
+  .dk-cq__stage { flex-direction: column; gap: 5px; padding: 8px 4px; }
+  .dk-shell .dk-cq__stage { font-size: 13px; text-align: center; }
+  .dk-shell .dk-cq__stagetext { margin: 12px -14px 40px; }
   .dk-cq__field { min-height: 600px; }
   .dk-cq__roads.is-tall { display: block; }
   .dk-cq__roads.is-wide { display: none; }

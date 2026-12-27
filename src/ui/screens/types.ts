@@ -71,8 +71,8 @@ export interface GameOverExtra {
   /** a new best Last Stand */
   record?: boolean;
   isReplay?: boolean;
-  /** how this battle left the Conquest */
-  conquest?: { status: 'active' | 'won' | 'lost'; reward: boolean; lasting: boolean; lost: number; defeatsLeft: number };
+  /** how this battle left the Conquest. `next` names the stage it opened. */
+  conquest?: { status: 'active' | 'won' | 'lost'; reward: boolean; lasting: boolean; lost: number; defeatsLeft: number; next?: string };
   /** medals this Last Stand won, and the boons they unlocked */
   medals?: string[];
   unlocked?: BoonId[];

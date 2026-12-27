@@ -15,7 +15,7 @@ import { CHALLENGES, PERKS } from './campaign/run';
 import { AFTER, BEFORE, CHAPTERS, SECOND, chapterOf, type Scene, type Speaker } from './campaign/story';
 import { MISSIONS, missionById } from './campaign/missions';
 import { missionFor, survivors } from './conquest/battle';
-import { isOpen, placeOf, postings } from './conquest/map';
+import { currentStage, isOpen, placeOf, postings, STAGES } from './conquest/map';
 import { battleConfig, countDefeat, finishBattle, loadRun, MAX_DEFEATS, newRun, storeRun, takeReward, type ConquestRun } from './conquest/run';
 import { RIVALS } from './data/rivals';
 import type { Mission } from './campaign/types';
@@ -148,7 +148,7 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
 }
 
 /** This battle belongs to the Conquest in progress, not to one that was thrown away. */
-const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && isOpen(c.conquest.place, run.won) && postings(run.seed)[c.conquest.place].seed === c.seed;
+const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && isOpen(c.conquest.place, run) && postings(run)[c.conquest.place].seed === c.seed;
 
 function setConquest(run: ConquestRun | null): void {
   conquest = run;
@@ -440,7 +440,7 @@ function onGameOver(game: Game, summary: GameSummary): void {
     medals: medals > 0 ? MEDALS.slice(medalsFor(before.stands[game.config.playerRealm] ?? 0)).slice(0, medals).map((x) => x.name) : [],
     unlocked: poolFor(medalCount(progress)).filter((b) => !poolFor(medalCount(before)).includes(b)),
     ...stand,
-    ...(fought && conquest ? { conquest: { status: conquest.status, reward: conquest.pending !== null, lasting: conquest.lasting, lost: fought.army.length - (summary.conquest?.army.length ?? 0), defeatsLeft: Math.max(0, MAX_DEFEATS - conquest.defeats) } } : {}),
+    ...(fought && conquest ? { conquest: { status: conquest.status, reward: conquest.pending !== null, lasting: conquest.lasting, lost: fought.army.length - (summary.conquest?.army.length ?? 0), defeatsLeft: Math.max(0, MAX_DEFEATS - conquest.defeats), ...(currentStage(conquest) > currentStage(fought) ? { next: STAGES[currentStage(conquest) - 1]?.name } : {}) } } : {}),
   };
   window.setTimeout(() => {
     if (session !== s) return;
@@ -535,9 +535,9 @@ const hooks: AppHooks = {
     const config = conquest && battleConfig(conquest, id);
     if (config) void startGame({ fromConfig: config, mission: missionFor(config) });
   },
-  takeReward: (r) => {
+  takeReward: (r, leave) => {
     if (!conquest) return;
-    setConquest(takeReward(conquest, r));
+    setConquest(takeReward(conquest, r, leave));
     shell.refresh();
   },
   resume: () => {

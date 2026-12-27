@@ -1,3 +1,4 @@
+import { currentStage } from '../../conquest/map';
 import { DEFAULT_CONFIG } from '../../app/config';
 import type { Realm } from '../../data/defs';
 import { h } from '../kit/h';
@@ -43,7 +44,7 @@ export function createTitleScreen(ctx: ScreenContext): ScreenInstance {
     const campaign: Item = { label: 'Campaign', icon: 'flag', sub: `${done} of ${missions.length} missions, ${stars} of ${missions.length * 3} stars`, run: () => ctx.go('campaign') };
     const stand: Item = { label: 'Last Stand', icon: 'shield', sub: progress.bestWave > 0 ? `Endless waves. Your best: ${progress.bestWave} beaten` : 'Endless waves and a weekly challenge', run: () => ctx.go('laststand') };
     const { run } = ctx.services.conquest;
-    const conquest: Item = { label: 'Conquest', icon: 'map', sub: run?.status === 'active' ? `${run.won.length} ${run.won.length === 1 ? 'battle' : 'battles'} won so far` : 'Fight your way to Blackspire', run: () => ctx.go('conquest') };
+    const conquest: Item = { label: 'Conquest', icon: 'map', sub: run?.status === 'active' ? `${run.staged ? `Stage ${currentStage(run)} of 3, ` : ''}${run.won.length} ${run.won.length === 1 ? 'battle' : 'battles'} won` : 'Fight your way to Blackspire', run: () => ctx.go('conquest') };
     const custom: Item = { label: 'Custom battle', icon: 'sliders', sub: 'Choose the map and up to three enemies', run: () => ctx.go('skirmish') };
     const back: Item[] = progress.saved ? [{ label: 'Resume battle', icon: 'play', sub: `${progress.saved.title}, ${progress.saved.minutes < 1 ? 'just started' : progress.saved.minutes === 1 ? '1 minute in' : `${progress.saved.minutes} minutes in`}`, run: () => ctx.hooks.resumeSaved() }] : [];
     if (!next) return [...back, conquest, quick, stand, campaign, custom];

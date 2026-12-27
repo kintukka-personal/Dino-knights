@@ -22,6 +22,19 @@ export interface RivalDef {
   decrees: DecreeId[];
   relics: RelicId[];
   plan: Partial<Omit<Profile, 'realm' | 'difficulty'>>;
+  /** what they add when they are the boss of a Conquest stage: a group of extra units, again and again */
+  boss?: {
+    /** told to the player before the battle */
+    trick: string;
+    /** shown when a group sets out */
+    notice: string;
+    /** the first group. The second stage adds `more`. */
+    units: string[];
+    more: string[];
+    /** minutes between groups */
+    every: number;
+    relic: RelicId;
+  };
   taunts: {
     /** the battle starts */
     start: string;
@@ -43,6 +56,11 @@ const LIST: RivalDef[] = [
     advice: 'Powderbacks can\'t hit units next to them or in the air. Send Flankers or Skybacks after them.',
     decrees: ['walls'], relics: ['shield'],
     plan: { waveAt: 420, waveMin: 1900, tierAt: [40, 130, 520], weights: { powderback: 5, royal_guard: 4, breacher: 1.5, flanker: 0.3 } },
+    boss: {
+      trick: 'Every three minutes, a group of Powderbacks marches on your base with guards.',
+      notice: 'Bram\'s Powderbacks are on their way to your base.',
+      units: ['powderback', 'powderback', 'powderback', 'royal_guard'], more: ['royal_guard', 'powderback'], every: 3, relic: 'scale',
+    },
     taunts: {
       start: 'I\'ve measured the distance to your walls. Twice.',
       attack: 'All crews, load. Aim for the towers.',
@@ -57,6 +75,11 @@ const LIST: RivalDef[] = [
     advice: 'Skybacks are best against Tyrant Riders. If you use Royal Guards, keep them standing still so they take less damage.',
     decrees: ['swift'], relics: ['saddle'],
     plan: { waveAt: 330, waveMin: 1700, waveRatio: 1.1, tierAt: [35, 260, 9999], weights: { tyrant_rider: 7, royal_guard: 1.5, flanker: 1 } },
+    boss: {
+      trick: 'Every three minutes, a line of Tyrant Riders charges your base.',
+      notice: 'Ysolde\'s riders are charging your base.',
+      units: ['tyrant_rider', 'tyrant_rider', 'tyrant_rider'], more: ['tyrant_rider', 'tyrant_rider'], every: 3, relic: 'sword',
+    },
     taunts: {
       start: 'I hope your guards can run, because mine won\'t slow down.',
       attack: 'Lances down! Ride straight through them!',
@@ -71,6 +94,11 @@ const LIST: RivalDef[] = [
     advice: 'Train units before you upgrade, and fight close to your base. Tyrant Riders beat Flankers.',
     decrees: ['muster'], relics: ['drum'],
     plan: { waveAt: 110, waveMin: 650, waveRatio: 0.8, patience: 60, tierAt: [150, 700, 9999], raidSize: 3, raidTypes: ['flanker'], raidAt: 70, weights: { flanker: 8, tyrant_rider: 1.5, royal_guard: 0.5 } },
+    boss: {
+      trick: 'Every two minutes, a pack of Flankers runs for your base.',
+      notice: 'Skarn\'s Flankers are running for your base.',
+      units: ['flanker', 'flanker', 'flanker', 'flanker'], more: ['flanker', 'flanker', 'flanker'], every: 2, relic: 'horn',
+    },
     taunts: {
       start: 'Still unpacking? We\'re already on our way!',
       attack: 'Go, go, go! Don\'t let them build!',
@@ -85,6 +113,11 @@ const LIST: RivalDef[] = [
     advice: 'Keep part of your army at home. Tyrant Riders and Flankers beat Breachers.',
     decrees: ['spoils'], relics: ['horn'],
     plan: { waveAt: 320, waveMin: 1500, raidSize: 5, raidTypes: ['flanker', 'tyrant_rider'], raidAt: 90, tierAt: [50, 200, 9999], weights: { breacher: 5, flanker: 4, tyrant_rider: 2.5, royal_guard: 0.8 } },
+    boss: {
+      trick: 'Every three minutes, a group of Breachers and Flankers attacks your base.',
+      notice: 'Gall\'s Breachers are coming for your base.',
+      units: ['breacher', 'breacher', 'flanker', 'flanker'], more: ['breacher', 'flanker'], every: 3, relic: 'drum',
+    },
     taunts: {
       start: 'My children are hungry, dear. What have you got for them?',
       attack: 'Into the walls, my loves. Knock hard.',
@@ -99,6 +132,11 @@ const LIST: RivalDef[] = [
     advice: 'Leave a few units at every base. You can see Shade Agents once they start a capture.',
     decrees: ['thrift'], relics: ['feather'],
     plan: { waveAt: 330, waveMin: 1500, shade: 4, shadeAt: 170, tierAt: [35, 260, 700], weights: { marsh_ranger: 5, river_reaper: 2, flanker: 1.5, royal_guard: 1 } },
+    boss: {
+      trick: 'Every three minutes, hidden Shade Agents go after all of your bases at once.',
+      notice: 'Mirelle\'s Shade Agents are sneaking toward your bases.',
+      units: ['shade_agent', 'shade_agent'], more: ['shade_agent'], every: 3, relic: 'hourglass',
+    },
     taunts: {
       start: 'Lovely base you have. I\'ll take good care of it.',
       attack: 'Look over here, young one. That\'s it. Keep looking.',
@@ -113,6 +151,11 @@ const LIST: RivalDef[] = [
     advice: 'Marsh Rangers are best against Skybacks. Your bases can shoot at them too.',
     decrees: ['sharp'], relics: ['bell'],
     plan: { waveAt: 380, waveMin: 1600, tierAt: [35, 130, 700], weights: { skyback: 7, marsh_ranger: 2.5, river_reaper: 1.5, royal_guard: 0.5 } },
+    boss: {
+      trick: 'Every three minutes, a group of Skybacks flies at your base.',
+      notice: 'Skye\'s Skybacks are flying toward your base.',
+      units: ['skyback', 'skyback', 'skyback'], more: ['skyback', 'skyback'], every: 3, relic: 'feather',
+    },
     taunts: {
       start: 'You look so small from up here!',
       attack: 'Everyone, dive on my signal. Now!',

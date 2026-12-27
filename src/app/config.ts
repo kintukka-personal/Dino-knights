@@ -103,7 +103,8 @@ export interface AppHooks {
   /** throw the current Conquest away */
   endConquest(): void;
   fightPlace(id: PlaceId): void;
-  takeReward(r: Reward): void;
+  /** `leave` is the relic left behind when the champion can't carry another one */
+  takeReward(r: Reward, leave?: RelicId): void;
   /** resume after pause */
   resume(): void;
   restart(): void;

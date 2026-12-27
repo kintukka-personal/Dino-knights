@@ -6,7 +6,7 @@ import { UNITS, type Realm } from '../data/defs';
 import { MAX_RELICS, RELICS, RELIC_IDS, type RelicId } from '../data/relics';
 import { RIVALS } from '../data/rivals';
 import { Rng } from '../sim/core';
-import { DIFFICULTY_AT, LAST, PLACES, isOpen, isPlace, placeOf, postings } from './map';
+import { LAST, PLACES, difficultyAt, isOpen, isPlace, placeOf, postings, type RewardKind } from './map';
 import type { PlaceId } from './types';
 
 const KEY = 'dino-knights.conquest.v1';
@@ -38,6 +38,8 @@ export interface ConquestRun {
   v: 1;
   seed: number;
   realm: Realm;
+  /** three stages. False for a Conquest started before there were stages: it finishes on the single map it began on. */
+  staged: boolean;
   /** hardcore mode: units that die are gone, and the third defeat ends it */
   lasting: boolean;
   won: PlaceId[];
@@ -46,43 +48,53 @@ export interface ConquestRun {
   relics: RelicId[];
   purse: { feed: number; iron: number };
   defeats: number;
-  /** a win whose reward has not been chosen yet */
-  pending: { place: PlaceId; options: Reward[] } | null;
+  /** a win whose reward has not been chosen yet. A boss pays several, one after the other: `step` counts the ones already chosen. */
+  pending: { place: PlaceId; step: number; options: Reward[] } | null;
   status: 'active' | 'won' | 'lost';
 }
 
 export const newRun = (realm: Realm, lasting: boolean, seed: number): ConquestRun => ({
-  v: 1, seed, realm, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active',
+  v: 1, seed, realm, staged: true, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active',
 });
 
-/** Experience is kept as a head start: the champion begins one level higher for every win. */
-export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + run.won.length);
+/** Wins the champion needs for each level. */
+export const winsPerLevel = (run: ConquestRun): number => (run.staged ? 3 : 1);
+/** Experience is kept as a head start. With three stages the levels are spread out, so the last one arrives just before Blackspire. */
+export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + Math.floor(run.won.length / winsPerLevel(run)));
+/** Wins until the next one. */
+export const winsToLevel = (run: ConquestRun): number => winsPerLevel(run) - (run.won.length % winsPerLevel(run));
 
-export const canFight = (run: ConquestRun, id: PlaceId): boolean => run.status === 'active' && !run.pending && isOpen(id, run.won);
+export const canFight = (run: ConquestRun, id: PlaceId): boolean => run.status === 'active' && !run.pending && isOpen(id, run);
 
 /** The battle for a place, or null when it can't be fought now. */
 export function battleConfig(run: ConquestRun, id: PlaceId): GameConfig | null {
   const place = placeOf(id);
   if (!place || !canFight(run, id)) return null;
-  const post = postings(run.seed)[id];
+  const post = postings(run)[id];
   const others = (['crown', 'horde', 'marsh'] as const).filter((r) => r !== run.realm);
   return {
     ...DEFAULT_CONFIG,
     mode: 'mission', missionId: MISSION_ID, seed: post.seed, mapSize: 'small', playerRealm: run.realm, extraEnemies: [],
-    enemyRealm: post.rival ? RIVALS[post.rival].realm : (others[post.seed % 2] as Realm),
-    difficulty: DIFFICULTY_AT[place.col] ?? 'warlord', fog: place.kind !== 'hold', neutrals: place.kind === 'camps', startingResources: 'rich',
+    enemyRealm: post.rival ? RIVALS[post.rival].realm : post.realm ?? (others[post.seed % 2] as Realm),
+    difficulty: difficultyAt(place, run.staged), fog: place.kind !== 'hold', neutrals: place.kind === 'camps', startingResources: 'rich',
     ...(post.rival ? { rival: post.rival } : {}),
     conquest: {
       place: id, kind: place.kind, ...(post.rival ? { rival: post.rival } : {}), army: [...run.army], decrees: [...run.decrees],
       relics: [...run.relics], level: startLevel(run), purse: { ...run.purse }, lasting: run.lasting,
+      ...(run.staged ? { stage: place.stage } : {}), ...(post.army ? { favor: RIVALS[post.army].favor } : {}),
     },
   };
 }
 
-/** Three rewards of the kind a place pays, drawn from what the run doesn't have yet. */
-export function rewardsFor(run: ConquestRun, id: PlaceId): Reward[] {
-  const kind = postings(run.seed)[id].reward;
-  const rng = new Rng(run.seed + 7919 * (PLACES.findIndex((p) => p.id === id) + 1));
+/** What a win pays, in order. A boss pays one of everything. */
+export const paysFor = (run: ConquestRun, id: PlaceId): RewardKind[] => (placeOf(id)?.kind === 'boss' ? ['relic', 'decree', 'troops'] : [postings(run)[id].reward]);
+
+/** Three rewards of the kind a win pays, drawn from what the run doesn't have yet. */
+export function rewardsFor(run: ConquestRun, id: PlaceId, step = 0): Reward[] {
+  const kind = paysFor(run, id)[step];
+  if (!kind) return [];
+  const at = run.staged ? PLACES : PLACES.filter((p) => p.stage === 3);
+  const rng = new Rng(run.seed + 7919 * (at.findIndex((p) => p.id === id) + 1) + 104729 * step);
   const draw = <T>(pool: readonly T[]): T[] => {
     const left = [...pool];
     return Array.from({ length: Math.min(3, left.length) }, () => left.splice(rng.int(left.length), 1)[0] as T);
@@ -93,19 +105,33 @@ export function rewardsFor(run: ConquestRun, id: PlaceId): Reward[] {
   return draw(PACKS.map((p) => p.id)).map((p) => ({ kind: 'troops', id: p }));
 }
 
-/** The relic that makes room when a fourth one is taken: the one carried longest. */
-export const replaced = (run: ConquestRun): RelicId | null => (run.relics.length >= MAX_RELICS ? (run.relics[0] ?? null) : null);
+/** The champion can't carry another relic, so taking one means leaving one. */
+export const handsFull = (run: ConquestRun): boolean => run.relics.length >= MAX_RELICS;
 
-export function takeReward(run: ConquestRun, r: Reward): ConquestRun {
+/** The next reward still to choose after a win, if there is one. */
+function nextReward(run: ConquestRun, place: PlaceId, step: number): ConquestRun['pending'] {
+  for (let i = step; i < paysFor(run, place).length; i++) {
+    const options = rewardsFor(run, place, i);
+    if (options.length > 0) return { place, step: i, options };
+  }
+  return null;
+}
+
+/** With full hands, `leave` says which relic stays behind. Naming the new one keeps things as they are. */
+export function takeReward(run: ConquestRun, r: Reward, leave?: RelicId): ConquestRun {
   if (!run.pending?.options.some((o) => o.kind === r.kind && o.id === r.id)) return run;
   const next: ConquestRun = { ...run, pending: null };
-  if (r.kind === 'relic') next.relics = [...run.relics.slice(replaced(run) ? 1 : 0), r.id];
-  else if (r.kind === 'decree') next.decrees = [...run.decrees, r.id];
+  if (r.kind === 'relic') {
+    const all = [...run.relics, r.id];
+    if (handsFull(run) && (!leave || !all.includes(leave))) return run;
+    next.relics = handsFull(run) ? all.filter((x) => x !== leave) : all;
+  } else if (r.kind === 'decree') next.decrees = [...run.decrees, r.id];
   else {
     const pack = PACKS.find((p) => p.id === r.id);
     next.army = [...run.army, ...(pack?.units ?? [])];
     next.purse = { feed: run.purse.feed + (pack?.purse?.feed ?? 0), iron: run.purse.iron + (pack?.purse?.iron ?? 0) };
   }
+  next.pending = nextReward(next, run.pending.place, run.pending.step + 1);
   return next;
 }
 
@@ -117,7 +143,7 @@ export function countDefeat(run: ConquestRun): ConquestRun {
 /** The run after a battle. A battle for a place already won, or from another run, changes nothing. */
 export function finishBattle(run: ConquestRun, s: GameSummary): ConquestRun {
   const b = s.config.conquest;
-  if (!b || !canFight(run, b.place) || postings(run.seed)[b.place].seed !== s.config.seed) return run;
+  if (!b || !canFight(run, b.place) || postings(run)[b.place].seed !== s.config.seed) return run;
   if (s.outcome === 'defeat') {
     const next = countDefeat(run);
     // Whoever is still standing makes it home, even from a lost battle.
@@ -128,8 +154,9 @@ export function finishBattle(run: ConquestRun, s: GameSummary): ConquestRun {
     army: run.lasting && s.conquest ? [...s.conquest.army] : run.army,
   };
   if (b.place === LAST) return { ...next, status: 'won' };
-  const options = rewardsFor(next, b.place);
-  return { ...next, pending: options.length > 0 ? { place: b.place, options } : null };
+  // Beating a boss wins back one defeat, so a long hardcore run isn't decided by its first stage.
+  if (placeOf(b.place)?.kind === 'boss' && next.lasting) next.defeats = Math.max(0, next.defeats - 1);
+  return { ...next, pending: nextReward(next, b.place, 0) };
 }
 
 // ---- storage ---------------------------------------------------------------------------------------------
@@ -149,18 +176,18 @@ export function parseRun(text: string | null): ConquestRun | null {
     const purse = (typeof r.purse === 'object' && r.purse !== null ? r.purse : {}) as Record<string, unknown>;
     const run: ConquestRun = {
       ...newRun(realm, r.lasting === true, r.seed as number),
+      staged: r.staged === true,
       won: once(list<PlaceId>(r.won, isPlace)),
-      army: list(r.army, (id) => id in UNITS && id !== 'siege_corps' && id !== 'champion').slice(0, 60),
+      army: list(r.army, (id) => id in UNITS && id !== 'siege_corps' && id !== 'champion').slice(0, 80),
       decrees: once(list<DecreeId>(r.decrees, (id) => id in DECREES)),
       relics: once(list<RelicId>(r.relics, (id) => id in RELICS)).slice(0, MAX_RELICS),
       purse: { feed: whole(purse.feed, 9999), iron: whole(purse.iron, 9999) }, defeats: whole(r.defeats, 999),
       status: r.status === 'won' || r.status === 'lost' ? r.status : 'active',
     };
-    const pending = r.pending as { place?: unknown } | null | undefined;
-    // Options follow from the seed, so only the place has to be remembered.
+    const pending = r.pending as { place?: unknown; step?: unknown } | null | undefined;
+    // Options follow from the seed, so only the place and the step have to be remembered.
     if (pending && isPlace(pending.place) && run.won.includes(pending.place)) {
-      const options = rewardsFor(run, pending.place);
-      if (options.length > 0) run.pending = { place: pending.place, options };
+      run.pending = nextReward(run, pending.place, whole(pending.step, 9));
     }
     return run;
   } catch {

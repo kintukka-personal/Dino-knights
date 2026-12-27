@@ -51,24 +51,39 @@ async function run(browser, name, options) {
     await press(page.getByRole('button', { name: 'Start Conquest' }));
     await page.locator('.dk-cq__place').first().waitFor();
     await page.waitForTimeout(500);
-    ok((await page.locator('.dk-cq__place').count()) === 10, 'places');
+    ok((await page.locator('.dk-cq__place').count()) === 8, 'places');
+    ok((await page.locator('.dk-cq__stage').count()) === 3, 'stages');
     ok((await page.locator('.dk-cq__place.is-open').count()) === 2, 'open places');
     ok((await wide()) <= 1, 'scrolls sideways');
     const bad = await page.evaluate(() => { const f = document.querySelector('.dk-cq__map').getBoundingClientRect(); const r = [...document.querySelectorAll('.dk-cq__place')].map((e) => ({ id: e.dataset.place, r: e.getBoundingClientRect() })); const out = r.filter((q) => q.r.left < f.left - 1 || q.r.right > f.right + 1 || q.r.top < f.top || q.r.bottom > f.bottom).map((q) => `${q.id} leaves the map`); r.forEach((a, i) => r.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id} covers ${b.id}`); })); return out; });
     ok(bad.length === 0, bad.join(', '));
     await shot('map');
+    for (const n of ['2', '3']) {
+      await press(page.locator(`[data-stage="${n}"]`));
+      await page.waitForTimeout(300);
+      const cover = await page.evaluate(() => { const r = [...document.querySelectorAll('.dk-cq__place')].map((e) => ({ id: e.dataset.place, r: e.getBoundingClientRect() })); const out = []; r.forEach((a, i) => r.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id} covers ${b.id}`); })); return out; });
+      ok(cover.length === 0, cover.join(', '));
+      ok((await page.locator('.dk-cq__place.is-open').count()) === 0, 'a later stage is open');
+      ok((await wide()) <= 1, 'scrolls sideways');
+      await page.evaluate(() => document.querySelector('.dk-conquest .dk-screen__main').scrollTo(0, 0));
+      await shot(`stage${n}`);
+    }
     await press(page.locator('[data-place="blackspire"]'));
     ok(/You haven't reached this battle yet/.test(await page.locator('.dk-cq__side').innerText()), 'lock text');
     await page.locator('.dk-cq__side').scrollIntoViewIfNeeded();
     await shot('boss');
   });
   await step('a battle starts with the company, and a win pays a reward', async () => {
-    await press(page.locator('[data-place="redmill"]'));
-    await press(page.getByRole('button', { name: 'Fight for Redmill' }));
+    await press(page.locator('[data-stage="1"]'));
+    await press(page.locator('[data-place="borderkeep"]'));
+    ok(/Watch out/.test(await page.locator('.dk-cq__side').innerText()), 'the boss keeps its trick a secret');
+    await page.evaluate(() => document.querySelector('.dk-conquest .dk-screen__main').scrollTo(0, 0));
+    await shot('boss1');
+    await press(page.locator('[data-place="oxbridge"]'));
+    await press(page.getByRole('button', { name: 'Fight for Oxbridge' }));
     await inGame();
-    await page.locator('.hud-say:not([hidden])').waitFor({ timeout: 40000 });
-    await page.waitForTimeout(400);
-    await shot('taunt');
+    await page.waitForTimeout(1500);
+    await shot('start');
     await win();
     await over();
     await shot('won');
@@ -81,10 +96,10 @@ async function run(browser, name, options) {
     await press(page.locator('.dk-cq__reward').first());
     await page.locator('.dk-cq__map').waitFor();
     const r = await stored();
-    ok(r.won.join() === 'redmill' && !r.pending, JSON.stringify(r));
+    ok(r.won.join() === 'oxbridge' && !r.pending, JSON.stringify(r));
     await page.waitForTimeout(300);
-    ok((await page.locator('.dk-cq__place.is-open').evaluateAll((l) => l.map((e) => e.dataset.place).sort().join())) === 'gallow,saltmarket', 'open after Redmill');
-    await press(page.locator('[data-place="quarry"]'));
+    ok((await page.locator('.dk-cq__place.is-open').evaluateAll((l) => l.map((e) => e.dataset.place).sort().join())) === 'mudflats,watchtower', 'open after Oxbridge');
+    await press(page.locator('[data-place="wolfden"]'));
     ok(/You took another road/.test(await page.locator('.dk-cq__side').innerText()), 'the other start is still open');
     ok((await page.getByRole('button', { name: /^Fight for/ }).count()) === 0, 'the other start can be fought');
     await shot('map2');
@@ -92,8 +107,8 @@ async function run(browser, name, options) {
   await step('relics show next to the champion and can be dropped', async () => {
     await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.relics = ['horn', 'scale', 'plow']; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
     await open();
-    await press(page.locator('[data-place="saltmarket"]'));
-    await press(page.getByRole('button', { name: 'Fight for Saltmarket' }));
+    await press(page.locator('[data-place="mudflats"]'));
+    await press(page.getByRole('button', { name: 'Fight for Mudflats' }));
     await inGame();
     await page.waitForTimeout(1500);
     ok((await page.locator('.hud-relic').count()) === 3, 'relic buttons');
@@ -133,8 +148,8 @@ async function run(browser, name, options) {
   await step('in hardcore mode a restart costs a defeat', async () => {
     await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.lasting = true; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
     await open();
-    await press(page.locator('[data-place="saltmarket"]'));
-    await press(page.getByRole('button', { name: 'Fight for Saltmarket' }));
+    await press(page.locator('[data-place="mudflats"]'));
+    await press(page.getByRole('button', { name: 'Fight for Mudflats' }));
     await inGame();
     await page.evaluate(() => { const w = window.__dk.game.world; const e = [...w.entities.values()].find((x) => x.owner === 0 && x.defId === 'royal_guard'); w.entities.delete(e.id); });
     await page.waitForTimeout(600);
@@ -163,8 +178,47 @@ async function run(browser, name, options) {
     await page.waitForTimeout(500);
     await shot('end');
   });
+  await step('a boss pays three rewards, asks which relic to leave, and opens the next stage', async () => {
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'horde', staged: true, lasting: true, won: ['wolfden', 'mudflats', 'saltcreek'], army: ['royal_guard', 'royal_guard', 'tyrant_rider', 'flanker', 'flanker'], decrees: ['sharp'], relics: ['horn', 'bell', 'sword'], purse: { feed: 0, iron: 0 }, defeats: 2, pending: null, status: 'active' })), KEY);
+    await open();
+    await press(page.getByRole('button', { name: 'Fight for Border Keep' }));
+    await inGame();
+    await page.locator('.hud-say:not([hidden])').waitFor({ timeout: 40000 });
+    await page.waitForTimeout(400);
+    await shot('taunt');
+    await win();
+    await over();
+    await shot('bosswon');
+    await press(page.getByRole('button', { name: 'Choose a reward' }));
+    ok(/Reward 1 of 3/.test(await page.locator('.dk-cq__spoils').innerText()), 'first reward');
+    await press(page.locator('.dk-cq__reward').first());
+    ok((await page.locator('[data-leave]').count()) === 3, 'no choice of relic to leave');
+    await page.waitForTimeout(400);
+    ok((await wide()) <= 1, 'scrolls sideways');
+    await shot('leave');
+    await press(page.locator('[data-leave="bell"]'));
+    ok(!(await stored()).relics.includes('bell') && (await stored()).relics.length === 3, 'wrong relic left');
+    ok(/Reward 2 of 3/.test(await page.locator('.dk-cq__spoils').innerText()), 'second reward');
+    await page.reload();
+    await open();
+    ok(/Reward 2 of 3/.test(await page.locator('.dk-cq__spoils').innerText()), 'a reload loses a reward');
+    await press(page.locator('.dk-cq__reward').first());
+    await press(page.locator('.dk-cq__reward').first());
+    await page.locator('.dk-cq__map.is-stage2').waitFor();
+    ok((await page.locator('.dk-cq__place.is-open').count()) === 2, 'the next stage has no starts');
+    ok((await stored()).defeats === 1, 'the boss took no defeat away');
+    await page.waitForTimeout(400);
+    await shot('nextstage');
+  });
+  await step('a Conquest from before there were stages keeps its one map', async () => {
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'crown', lasting: false, won: ['redmill'], army: ['flanker'], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active' })), KEY);
+    await open();
+    ok((await page.locator('.dk-cq__stage').count()) === 0, 'it shows stages');
+    ok((await page.locator('.dk-cq__place').count()) === 10, 'places');
+    await shot('oldrun');
+  });
   await step('beating Mordane wins the Conquest', async () => {
-    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'marsh', lasting: false, won: ['redmill', 'gallow', 'stonebridge', 'caves'], army: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider', 'flanker', 'flanker', 'powderback', 'powderback'], decrees: ['sharp', 'hides'], relics: ['horn', 'bell', 'sword'], purse: { feed: 200, iron: 150 }, defeats: 1, pending: null, status: 'active' })), KEY);
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'marsh', staged: true, lasting: false, won: ['wolfden', 'mudflats', 'saltcreek', 'borderkeep', 'millpond', 'ashford', 'abbey', 'highcastle', 'redmill', 'gallow', 'stonebridge', 'caves'], army: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider', 'flanker', 'flanker', 'powderback', 'powderback'], decrees: ['sharp', 'hides'], relics: ['horn', 'bell', 'sword'], purse: { feed: 200, iron: 150 }, defeats: 1, pending: null, status: 'active' })), KEY);
     await open();
     await shot('late');
     await press(page.locator('[data-place="blackspire"]'));

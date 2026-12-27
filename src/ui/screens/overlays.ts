@@ -209,6 +209,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
         s.stars ? starRow(s.stars, 'dk-over__stars') : null,
         h('p', { class: 'dk-over__reason' }, reasonLine(s)),
         h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20)), s.championLevel ? Badge(`Champion level ${s.championLevel}`, 'brass', 'crown') : null),
+        cq?.next ? h('p', { class: 'dk-over__tip' }, `${cq.next} ${cq.next.endsWith('s') ? 'are' : 'is'} open. Choose your rewards, then pick your next battle.`) : null,
         cq?.lasting ? h('p', { class: 'dk-over__tip' }, `${cq.lost === 0 ? 'Your whole army survived.' : `${cq.lost} ${cq.lost === 1 ? 'unit' : 'units'} from your army died.`}${win ? '' : cq.status === 'lost' ? ' That was your last defeat.' : ` ${cq.defeatsLeft} more ${cq.defeatsLeft === 1 ? 'defeat ends' : 'defeats end'} the Conquest.`}`) : null,
         weekly ? h('p', { class: 'dk-over__tip' }, weekly.score >= weekly.best ? 'That\'s your best score this week.' : `Your best this week: ${weekly.best.toLocaleString('en-US')} points.`) : null,
         extra.medals?.length ? h('p', { class: 'dk-over__medals' }, `${extra.medals.join(' and ')} ${extra.medals.length === 1 ? 'medal' : 'medals'} won.`, ...(extra.unlocked?.length ? [` New ${extra.unlocked.length === 1 ? 'boon' : 'boons'}: ${extra.unlocked.map((b) => BOONS[b].name).join(', ')}.`] : [])) : null,
