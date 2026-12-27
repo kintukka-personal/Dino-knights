@@ -546,13 +546,20 @@
   .hud-touch { gap: 3px; }
   .hud-tbtn { width: 44px; }
 }
-/* The shortest phones: lower command buttons, for the same reason. */
+/* The shortest phones, and short ones where relics need a second row: lower command buttons, for the same reason. */
 @media (max-height: 330px) {
   .hud-card { --gap: 4px; padding: 4px; }
   .hud-card .cmd { height: 44px; }
   .hud-card .cmd__img { height: 20px; }
   .hud-queue { padding: 2px 6px; }
   .hud-q { height: 34px; }
+}
+@media (max-height: 360px) {
+  .hud:has(.hud-relics:not([hidden])) .hud-card { --gap: 4px; padding: 4px; }
+  .hud:has(.hud-relics:not([hidden])) .hud-card .cmd { height: 44px; }
+  .hud:has(.hud-relics:not([hidden])) .hud-card .cmd__img { height: 20px; }
+  .hud:has(.hud-relics:not([hidden])) .hud-queue { padding: 2px 6px; }
+  .hud:has(.hud-relics:not([hidden])) .hud-q { height: 34px; }
 }
 
 /* Phone on its side: the guide sits beside the objectives, clear of the champion row. */
