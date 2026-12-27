@@ -57,7 +57,7 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
 
   const parts: Component[] = [top, ctl, objectives, siege, chatter, banner, alerts, minimap, selection, card, champion, relics, touchbar, target, decree];
   const tools = h('div', { class: 'hud-tools' }, champion.el, relics.el, touchbar.el, target.el);
-  const bottom = h('div', { class: 'hud-bottom' }, tools, minimap.el, selection.el, card.el);
+  const bottom = h('div', { class: 'hud-bottom' }, selection.el, card.el, tools, minimap.el);
   banner.el.prepend(siege.el, chatter.el);
   wrap.classList.toggle('is-landless', game.world.players[game.localPlayer]?.landless === true);
   wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom, decree.el);

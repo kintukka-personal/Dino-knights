@@ -1,5 +1,6 @@
 // Command-card and hotkey actions. One implementation so buttons and keys behave the same.
 import { type PowerId, type PowerSlot } from '../../data/champions';
+import { settings } from '../kit/settings';
 import { powerBlocked, sidePowers } from '../../sim/champion';
 import { UNITS } from '../../data/defs';
 import { inputCopy } from '../kit/touch';
@@ -70,6 +71,8 @@ export function toggleAuto(game: Game, powers: readonly PowerSlot[]): boolean {
   showChip(game, on ? `${what}: automatic. Your champion decides when.` : `${what}: manual. You decide when.`, 2200);
   return on;
 }
+
+export const toggleMap = (): void => settings.set({ showMap: !settings.get().showMap });
 
 export function toggleMarch(game: Game): boolean {
   game.marchTogether = !game.marchTogether;

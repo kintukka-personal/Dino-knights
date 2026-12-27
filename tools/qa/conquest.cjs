@@ -48,7 +48,7 @@ async function run(browser, name, options) {
     ok(bad.length === 0, bad.join(', '));
     await shot('map');
     await press(page.locator('[data-place="blackspire"]'));
-    ok(/Win a place next to it first/.test(await page.locator('.dk-cq__side').innerText()), 'lock text');
+    ok(/You haven't reached this battle yet/.test(await page.locator('.dk-cq__side').innerText()), 'lock text');
     await page.locator('.dk-cq__side').scrollIntoViewIfNeeded();
     await shot('boss');
   });
@@ -73,13 +73,17 @@ async function run(browser, name, options) {
     const r = await stored();
     ok(r.won.join() === 'redmill' && !r.pending, JSON.stringify(r));
     await page.waitForTimeout(300);
+    ok((await page.locator('.dk-cq__place.is-open').evaluateAll((l) => l.map((e) => e.dataset.place).sort().join())) === 'gallow,saltmarket', 'open after Redmill');
+    await press(page.locator('[data-place="quarry"]'));
+    ok(/You took another road/.test(await page.locator('.dk-cq__side').innerText()), 'the other start is still open');
+    ok((await page.getByRole('button', { name: /^Fight for/ }).count()) === 0, 'the other start can be fought');
     await shot('map2');
   });
   await step('relics show next to the champion and can be dropped', async () => {
     await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.relics = ['horn', 'scale', 'plow']; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
     await open();
-    await press(page.locator('[data-place="quarry"]'));
-    await press(page.getByRole('button', { name: 'Fight for Old Quarry' }));
+    await press(page.locator('[data-place="saltmarket"]'));
+    await press(page.getByRole('button', { name: 'Fight for Saltmarket' }));
     await inGame();
     await page.waitForTimeout(1500);
     ok((await page.locator('.hud-relic').count()) === 3, 'relic buttons');
@@ -116,11 +120,11 @@ async function run(browser, name, options) {
     const r = await stored();
     ok(r.defeats === 1 && r.won.length === 1 && r.relics.length === 3, JSON.stringify(r));
   });
-  await step('with lasting losses a restart costs a defeat', async () => {
+  await step('in hardcore mode a restart costs a defeat', async () => {
     await page.evaluate((k) => { const r = JSON.parse(localStorage.getItem(k)); r.lasting = true; localStorage.setItem(k, JSON.stringify(r)); }, KEY);
     await open();
-    await press(page.locator('[data-place="quarry"]'));
-    await press(page.getByRole('button', { name: 'Fight for Old Quarry' }));
+    await press(page.locator('[data-place="saltmarket"]'));
+    await press(page.getByRole('button', { name: 'Fight for Saltmarket' }));
     await inGame();
     await page.evaluate(() => { const w = window.__dk.game.world; const e = [...w.entities.values()].find((x) => x.owner === 0 && x.defId === 'royal_guard'); w.entities.delete(e.id); });
     await page.waitForTimeout(600);
@@ -150,7 +154,7 @@ async function run(browser, name, options) {
     await shot('end');
   });
   await step('beating Mordane wins the Conquest', async () => {
-    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'marsh', lasting: false, won: ['redmill', 'gallow', 'stonebridge', 'caves', 'saltmarket'], army: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider', 'flanker', 'flanker', 'powderback', 'powderback'], decrees: ['sharp', 'hides'], relics: ['horn', 'bell', 'sword'], purse: { feed: 200, iron: 150 }, defeats: 1, pending: null, status: 'active' })), KEY);
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'marsh', lasting: false, won: ['redmill', 'gallow', 'stonebridge', 'caves'], army: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider', 'flanker', 'flanker', 'powderback', 'powderback'], decrees: ['sharp', 'hides'], relics: ['horn', 'bell', 'sword'], purse: { feed: 200, iron: 150 }, defeats: 1, pending: null, status: 'active' })), KEY);
     await open();
     await shot('late');
     await press(page.locator('[data-place="blackspire"]'));

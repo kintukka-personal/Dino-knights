@@ -6,7 +6,7 @@ import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
 import type { PowerSlot } from '../../data/champions';
 import { championOf, sidePowers } from '../../sim/champion';
-import { castPower, doAction, selectArmy, showChip, toggleAuto, toggleMarch } from './actions';
+import { castPower, doAction, selectArmy, showChip, toggleAuto, toggleMap, toggleMarch } from './actions';
 import { activeSubgroup, buildSubgroups, cycleSubgroup, GRID_KEYS, hudState, isBase, isCarrierDef, HUD_SPEEDS } from './logic';
 
 export interface HotkeyRow {
@@ -34,6 +34,7 @@ export const HOTKEY_TABLE: readonly HotkeyRow[] = [
   { keys: 'Tab', action: 'Switch between the unit types you\'ve selected', note: 'Shift+Tab goes back.' },
   { keys: 'Esc', action: 'Cancel a command, then deselect' },
   { keys: 'H', action: 'Jump to your next base' },
+  { keys: 'M', action: 'Show or hide the map' },
   { keys: 'Space', action: 'Jump to the last alert' },
   { keys: 'Ctrl+1..9', action: 'Set a control group' },
   { keys: '1..9', action: 'Select a control group', note: 'Press twice to center the camera on it.' },
@@ -194,6 +195,10 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     if (k === 'H') return !ev.repeat && nextBase();
     if (k === 'B') {
       if (!ev.repeat && !game.isReplay) game.paused = !game.paused;
+      return true;
+    }
+    if (k === 'M') {
+      if (!ev.repeat) toggleMap();
       return true;
     }
     if (k === 'C') return !ev.repeat && jumpToChampion(game, (x, y) => ctx.centerOnTile(x, y), now());

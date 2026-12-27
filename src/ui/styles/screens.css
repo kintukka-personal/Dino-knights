@@ -661,6 +661,10 @@
 .dk-cq__placename { padding: 2px 6px; font: 600 14px/1.15 var(--font-display); text-align: center; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 .dk-cq__place.is-shut { color: var(--ink-dim); }
 .dk-cq__place.is-shut .dk-cq__pin { border-style: dashed; opacity: 0.75; }
+/* Roads you passed by. */
+.dk-cq__place.is-gone { opacity: 0.38; }
+.dk-cq__place.is-gone .dk-cq__pin { border-style: dotted; }
+.dk-cq__roads line.is-gone { opacity: 0.35; }
 .dk-cq__place.is-open .dk-cq__pin { border-color: var(--brass-hi); color: var(--brass-hi); background: radial-gradient(circle at 50% 30%, var(--realm-dim, var(--panel-2)), var(--bg-0)); box-shadow: 0 0 0 4px #d9b46a2e, 0 0 20px #d9b46a4d; }
 .dk-cq__place.is-won .dk-cq__pin { border-color: var(--ok); color: var(--ok); }
 .dk-cq__place.is-boss .dk-cq__pin { width: 68px; height: 68px; margin-top: -7px; }

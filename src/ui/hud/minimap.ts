@@ -5,6 +5,7 @@ import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
 import { VIS_EXPLORED, VIS_UNSEEN, VIS_VISIBLE, isEntityVisibleTo } from '../../sim/vision';
 import { h } from '../kit/h';
+import { settings } from '../kit/settings';
 import type { Component, HudCtx } from './component';
 import { isBase, isCarrierDef } from './logic';
 import { miniToTile, pointerToMini, tileToMini, tilesToMilli, viewToMini } from './minimap-math';
@@ -332,6 +333,7 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
   return {
     el,
     update(now) {
+      el.hidden = !settings.get().showMap;
       if (game.world.map !== map) build();
       const mode = game.commandMode;
       if (mode !== lastMode) {
@@ -339,6 +341,7 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
         canvas.classList.toggle('is-order', mode === 'attackMove' || mode === 'rally');
         services.showCursorMode?.(mode);
       }
+      if (el.hidden) return;
       if (now - lastDraw < REDRAW_MS) return;
       lastDraw = now;
       updateFog(now);

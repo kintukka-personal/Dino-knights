@@ -1,7 +1,14 @@
 // Camera maths with no Pixi dependency: pan, eased zoom around an anchor, glide, shake, edge scroll.
+import { BORDER } from './border';
 import type { TileRect } from './contracts';
 
 export const TILE_PX = 64;
+
+/** Keep `at` between both margins, or centred when the map and its margins fit on the screen. */
+function within(at: number, screen: number, size: number, margin: number): number {
+  const lo = screen - size - margin;
+  return lo > margin ? (screen - size) / 2 : Math.min(margin, Math.max(lo, at));
+}
 
 export class Camera {
   /** translation of the world container in screen px (without shake) */
@@ -126,12 +133,17 @@ export class Camera {
     this.shakeY = a * (Math.sin(t * 53.7 + 1) * 0.6 + Math.sin(t * 29.3) * 0.4);
   }
 
+  /** Screen px the view may run past an edge: as far as the forest goes, but never so far that the map leaves the screen. */
+  private margin(screen: number): number {
+    return Math.min(BORDER * TILE_PX * this.zoom, screen * 0.45);
+  }
+
   clamp(): void {
     const ww = this.mapW * TILE_PX * this.zoom;
     const wh = this.mapH * TILE_PX * this.zoom;
-    const margin = 48;
-    this.x = ww < this.screenW ? (this.screenW - ww) / 2 : Math.min(margin, Math.max(this.screenW - ww - margin, this.x));
-    this.y = wh < this.screenH ? (this.screenH - wh) / 2 : Math.min(margin, Math.max(this.screenH - wh - margin, this.y));
+    // The view may run past the edge into the forest, so every corner can be brought clear of the panels.
+    this.x = within(this.x, this.screenW, ww, this.margin(this.screenW));
+    this.y = within(this.y, this.screenH, wh, this.margin(this.screenH));
   }
 
   visibleTileRect(): TileRect {

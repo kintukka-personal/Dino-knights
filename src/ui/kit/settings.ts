@@ -17,6 +17,8 @@ export interface Settings {
   /** step-by-step advice in skirmishes and Last Stand */
   showTips: boolean;
   reducedMotion: boolean;
+  /** the minimap in the corner */
+  showMap: boolean;
   /** selected units move at the speed of the slowest one */
   marchTogether: boolean;
   /** champion powers that cast themselves, by slot: 0 is Q, 1 is W, 2 is E */
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showFps: false,
   showTips: true,
   reducedMotion: false,
+  showMap: true,
   marchTogether: false,
   autoPowers: [],
   defaultSpeed: 1,
@@ -67,6 +70,7 @@ function sanitize(raw: unknown): Settings {
     showTips: bool(r.showTips, d.showTips),
     showFps: bool(r.showFps, d.showFps),
     reducedMotion: bool(r.reducedMotion, d.reducedMotion),
+    showMap: bool(r.showMap, d.showMap),
     marchTogether: bool(r.marchTogether, d.marchTogether),
     // Settings saved before each realm had its own powers name them.
     autoPowers: SLOTS.filter((i) => Array.isArray(r.autoPowers) && (r.autoPowers.includes(i) || r.autoPowers.includes(['stomp', 'banner', 'roar'][i]))),
@@ -110,7 +114,7 @@ class SettingsStore {
       /* ignore */
     }
     for (const l of [...this.listeners]) l(next, changed);
-    window.dispatchEvent(new CustomEvent('dk:settings', { detail: { settings: next, changed } }));
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('dk:settings', { detail: { settings: next, changed } }));
   }
 
   reset(): void {
@@ -124,6 +128,7 @@ class SettingsStore {
 
   /** Writes --ui-scale and the reduced-motion flag onto the document. */
   private apply(): void {
+    if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.style.setProperty('--ui-scale', String(this.value.uiScale));
     root.dataset.reducedMotion = this.value.reducedMotion ? 'true' : 'false';

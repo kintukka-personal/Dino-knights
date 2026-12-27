@@ -1,6 +1,7 @@
 // Light and air: drifting cloud shadows (world space), a warm vignette and dust motes (screen space).
 import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { Rng } from '../sim/core';
+import { BORDER } from './border';
 import { fbmTile, smoothstep } from './noise';
 
 function cloudTexture(): Texture {
@@ -94,8 +95,10 @@ export class Atmosphere {
   }
 
   setMapSize(wPx: number, hPx: number): void {
-    this.clouds.width = wPx;
-    this.clouds.height = hPx;
+    const pad = BORDER * 64;
+    this.clouds.position.set(-pad);
+    this.clouds.width = wPx + pad * 2;
+    this.clouds.height = hPx + pad * 2;
   }
 
   /** `particles` 0 hides motes entirely. */

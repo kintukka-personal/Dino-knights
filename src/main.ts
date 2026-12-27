@@ -15,7 +15,7 @@ import { CHALLENGES, PERKS } from './campaign/run';
 import { AFTER, BEFORE, CHAPTERS, SECOND, chapterOf, type Scene, type Speaker } from './campaign/story';
 import { MISSIONS, missionById } from './campaign/missions';
 import { missionFor, survivors } from './conquest/battle';
-import { placeOf, postings } from './conquest/map';
+import { isOpen, placeOf, postings } from './conquest/map';
 import { battleConfig, countDefeat, finishBattle, loadRun, MAX_DEFEATS, newRun, storeRun, takeReward, type ConquestRun } from './conquest/run';
 import { RIVALS } from './data/rivals';
 import type { Mission } from './campaign/types';
@@ -148,7 +148,7 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
 }
 
 /** This battle belongs to the Conquest in progress, not to one that was thrown away. */
-const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && !run.won.includes(c.conquest.place) && postings(run.seed)[c.conquest.place].seed === c.seed;
+const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && isOpen(c.conquest.place, run.won) && postings(run.seed)[c.conquest.place].seed === c.seed;
 
 function setConquest(run: ConquestRun | null): void {
   conquest = run;

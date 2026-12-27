@@ -112,7 +112,7 @@ export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
     { icon: 'lock', title: 'Capture', text: `${UNITS['shade_agent']?.name ?? 'Shade Agents'} can capture an enemy base by standing next to it for a few seconds. Enemies only see them up close.` },
     { icon: 'shield', title: 'Last Stand', text: 'Survive as many waves as you can. They keep getting bigger, and every fifth wave has a champion. After every second wave you choose a boon that lasts the whole battle, and many boons make each other stronger. Medals unlock new ones.' },
     { icon: 'gem', title: 'Relics', text: `Clear a mercenary camp and it drops a relic. Walk any unit over it, and your champion carries it. They can hold ${MAX_RELICS} at once, even after they fall. Press a relic twice to drop it.` },
-    { icon: 'map', title: 'Conquest', text: 'Fight short battles across a map. Each win opens the places next to it and gives you a relic, a decree or new troops. Win at Blackspire to finish. With lasting losses on, units that die stay dead, and three defeats end it.' },
+    { icon: 'map', title: 'Conquest', text: 'Fight your way to Blackspire, one battle at a time. Each win gives you a relic, a decree or new troops, and then you choose which road to take. You can\'t go back. In hardcore mode, units that die are gone for good, and three defeats end the Conquest.' },
     { icon: 'crown', title: 'Realms', text: `${REALMS.crown.name} has strong bases, ${REALMS.horde.name} trains fast and cheap, and ${REALMS.marsh.name} can cross water. All three use the same ten units.` },
   ];
 

@@ -2,7 +2,6 @@ import { BOONS } from '../../data/boons';
 import { boonBadge } from '../kit/boons';
 import { REALMS } from '../../data/defs';
 import type { Realm } from '../../data/defs';
-import { MAX_DEFEATS } from '../../conquest/run';
 import { sideRealms, type GameSummary } from '../../app/config';
 import { bannerColors } from '../../sim/world';
 import { h, mmss } from '../kit/h';
@@ -72,7 +71,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
   const resumeBtn = Button({ label: 'Resume battle', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
   const items = [
     resumeBtn,
-    Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', ctx.services.conquest.restartCosts ? `This counts as a defeat, and units you've lost stay dead. ${MAX_DEFEATS} defeats end the Conquest.` : 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
+    Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', ctx.services.conquest.restartCosts ? 'Restarting counts as a defeat, and you won\'t get back the units you\'ve lost. The third defeat ends the Conquest.' : 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
     Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => (ctx.hooks.saveNow() ? withClose('Quit this battle?', 'Your battle is saved. Choose Resume battle in the main menu to come back to it. You can only have one saved battle at a time.', 'Quit battle', () => ctx.hooks.quitToMenu()) : withClose('Quit this battle?', 'This battle isn\'t saved. You\'ll lose your progress.', 'Quit battle', () => ctx.hooks.quitToMenu())) }),
@@ -193,7 +192,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
     const next = nextId ? Button({ label: 'Next mission', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startMission(nextId) }) : null;
     const cq = extra.conquest;
     const map = s.config.conquest && !extra.isReplay ? Button({ label: cq?.reward ? 'Choose a reward' : 'Return to map', icon: 'map', variant: win || cq?.lasting ? 'primary' : 'secondary', size: 'lg', onClick: () => ctx.hooks.openConquest() }) : null;
-    // A won place stays won, and with lasting losses a lost battle can't be taken back.
+    // A won place stays won, and in hardcore mode a lost battle can't be taken back.
     const again = map && (win || cq?.lasting) ? null : Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
     primary = next ?? again ?? map;
     const easier = extra.easier ? Button({ label: 'Try on Easy', icon: 'shield', size: 'lg', onClick: () => ctx.hooks.restartEasier() }) : null;

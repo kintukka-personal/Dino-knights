@@ -91,6 +91,12 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     if (again) game.toast?.('Your units are running and won\'t stop to fight.', 'info');
   };
 
+  /** Where an order goes. A click in the forest around the map means the closest ground on it. */
+  const spot = (t: { x: number; y: number }): { x: number; y: number } => {
+    const { width, height } = game.world.map;
+    return { x: toMT(Math.min(width - 0.5, Math.max(0.5, t.x))), y: toMT(Math.min(height - 0.5, Math.max(0.5, t.y))) };
+  };
+
   /** Right-click context order. */
   const contextOrder = (sx: number, sy: number, shift: boolean, sel = playerOrder(), minRadius = 0): void => {
     if (sel.length === 0) return;
@@ -113,11 +119,11 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       return;
     }
     if (planted.length > 0 && planted.length === sel.length) {
-      for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
+      for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, ...spot(t) });
       return;
     }
-    for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
-    walk(movers.filter((e) => !planted.includes(e)), toMT(t.x), toMT(t.y), queue);
+    for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, ...spot(t) });
+    walk(movers.filter((e) => !planted.includes(e)), spot(t).x, spot(t).y, queue);
   };
 
   const modeClick = (sx: number, sy: number, additive: boolean, minRadius = 0): boolean => {
@@ -131,9 +137,9 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       const ids = sel.map((e) => e.id);
       const pace = { ...groupPace(game, sel.filter((e) => e.state === 'idle' || e.state === 'moving')), ...queued(game, additive) };
       if (hit && hit.owner !== p) game.issue({ type: 'attack', player: p, ids, target: hit.id, ...pace });
-      else game.issue({ type: 'attackMove', player: p, ids, x: toMT(t.x), y: toMT(t.y), ...pace });
+      else game.issue({ type: 'attackMove', player: p, ids, ...spot(t), ...pace });
     } else if (mode === 'rally') {
-      for (const b of sel.filter((e) => UNITS[e.defId]?.isCarrier)) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
+      for (const b of sel.filter((e) => UNITS[e.defId]?.isCarrier)) game.issue({ type: 'rally', player: p, baseId: b.id, ...spot(t) });
     }
     if (!additive) game.setCommandMode('none');
     return true;
