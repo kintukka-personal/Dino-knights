@@ -1,7 +1,8 @@
 import { REALMS, UNITS, UNIT_ORDER, START_RESOURCES, type Realm } from '../../data/defs';
+import { RIVALS, isRival, type RivalId } from '../../data/rivals';
 import { DEFAULT_CONFIG, MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type Difficulty, type GameConfig, type MapSize } from '../../app/config';
 import { h } from '../kit/h';
-import { Button, Card, Panel, Segmented, Toggle, setSelected } from '../kit/components';
+import { Button, Card, Panel, Segmented, Select, Toggle, setSelected } from '../kit/components';
 import { iconEl, realmIcon } from '../kit/icons';
 import { attachTooltip } from '../kit/tooltip';
 import { field, focusFirst, realmMark, screenFrame } from './common';
@@ -94,6 +95,27 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     paintDetail();
     paintSummary();
   };
+  // ----- a named warlord for the first enemy -----
+  const rivalHint = h('p', { class: 'dk-field__hint' });
+  const paintRival = () => {
+    rivalHint.textContent = cfg.rival ? `${RIVALS[cfg.rival].style} ${RIVALS[cfg.rival].advice}` : 'A named warlord fights in one way and brings decrees and relics.';
+  };
+  const rivalPick = Select<RivalId | ''>({
+    options: [{ value: '', label: 'No named warlord' }, ...Object.values(RIVALS).map((r) => ({ value: r.id, label: `${r.name}, ${REALMS[r.realm].name.replace('The', 'the')}` }))],
+    value: '',
+    onChange: (v) => {
+      if (isRival(v)) {
+        cfg.rival = v;
+        pickFirst(RIVALS[v].realm);
+      } else delete cfg.rival;
+      paintRival();
+      paintSummary();
+    },
+  });
+  rivalPick.querySelector('select')?.setAttribute('aria-label', 'Enemy warlord');
+  paintRival();
+  let pickFirst: (r: Realm) => void = () => undefined;
+
   const syncEnemies = () => {
     cfg.enemyRealm = enemies[0] as Realm;
     cfg.extraEnemies = enemies.slice(1, opponents);
@@ -123,8 +145,15 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     const set = (r: Realm) => {
       enemies[i] = r;
       for (const [k, c] of cards) setSelected(c, k === r);
+      // A warlord leads one realm, so another realm sends them home.
+      if (i === 0 && cfg.rival && RIVALS[cfg.rival].realm !== r) {
+        delete cfg.rival;
+        (rivalPick.querySelector('select') as HTMLSelectElement).value = '';
+        paintRival();
+      }
       syncEnemies();
     };
+    if (i === 0) pickFirst = set;
     for (const r of REALM_IDS) {
       const c = realmCard(r, r === enemies[i], () => set(r), true);
       cards.set(r, c);
@@ -232,7 +261,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const summary = h('p', { class: 'dk-summary' });
   function paintSummary(): void {
     const d = DIFFICULTY.find((x) => x.value === cfg.difficulty)?.label ?? '';
-    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name.replace(/^The/, 'the')))}. ${d}, ${cfg.mapSize} map.`;
+    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r, i) => (i === 0 && cfg.rival ? RIVALS[cfg.rival].name : REALMS[r].name.replace(/^The/, 'the'))))}. ${d}, ${cfg.mapSize} map.`;
   }
 
   const start = Button({
@@ -269,7 +298,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     { class: 'dk-skirmish__left' },
     h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Your realm'), playerRow),
     detail,
-    h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Enemy realms'), h('div', { class: 'dk-enemies' }, ...enemyRows)),
+    h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Enemy realms'), h('div', { class: 'dk-enemies' }, ...enemyRows), h('div', { class: 'dk-rivalpick' }, field('Enemy warlord', rivalPick, rivalHint))),
     h('div', { class: 'dk-startbar' }, summary, start),
   );
   const right = h('div', { class: 'dk-skirmish__right' }, matchPanel);

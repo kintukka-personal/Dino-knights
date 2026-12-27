@@ -1,4 +1,5 @@
 import { DEFAULT_CONFIG } from '../../app/config';
+import { PLACES } from '../../conquest/map';
 import type { Realm } from '../../data/defs';
 import { h } from '../kit/h';
 import { Button } from '../kit/components';
@@ -42,11 +43,13 @@ export function createTitleScreen(ctx: ScreenContext): ScreenInstance {
     const quick: Item = { label: 'Quick battle', icon: 'sword', sub: `One enemy, a new map. ${cap(progress.quickDifficulty)} difficulty`, run: quickBattle };
     const campaign: Item = { label: 'Campaign', icon: 'flag', sub: `${done} of ${missions.length} missions, ${stars} of ${missions.length * 3} stars`, run: () => ctx.go('campaign') };
     const stand: Item = { label: 'Last Stand', icon: 'shield', sub: progress.bestWave > 0 ? `Endless waves. Your best: ${progress.bestWave} beaten` : 'Endless waves and a weekly challenge', run: () => ctx.go('laststand') };
+    const { run } = ctx.services.conquest;
+    const conquest: Item = { label: 'Conquest', icon: 'map', sub: run?.status === 'active' ? `${run.won.length} of ${PLACES.length} places won` : 'Short battles on a route you choose', run: () => ctx.go('conquest') };
     const custom: Item = { label: 'Custom battle', icon: 'sliders', sub: 'Choose the map and up to three enemies', run: () => ctx.go('skirmish') };
     const back: Item[] = progress.saved ? [{ label: 'Resume battle', icon: 'play', sub: `${progress.saved.title}, ${progress.saved.minutes < 1 ? 'just started' : progress.saved.minutes === 1 ? '1 minute in' : `${progress.saved.minutes} minutes in`}`, run: () => ctx.hooks.resumeSaved() }] : [];
-    if (!next) return [...back, quick, campaign, stand, custom];
+    if (!next) return [...back, conquest, quick, stand, campaign, custom];
     const play: Item = { label: done > 0 ? 'Continue campaign' : 'Start campaign', icon: back.length > 0 ? 'flag' : 'play', sub: done > 0 ? `Next mission: ${next.title}` : `${next.title}. Teaches you the basics`, run: () => ctx.hooks.startMission(next.id) };
-    return [...back, play, quick, stand, campaign, custom];
+    return [...back, play, conquest, quick, stand, campaign, custom];
   };
 
   const build = (): void => {

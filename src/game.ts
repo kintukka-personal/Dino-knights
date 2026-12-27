@@ -4,12 +4,16 @@ import type { PowerSlot } from './data/champions';
 import { AUTO_CAST_TICKS, autoPower } from './autocast';
 import { BOONS } from './data/boons';
 import { DECREES } from './data/decrees';
+import { MAX_RELICS, RELICS } from './data/relics';
 import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
-import type { Line, Marker, Mission, Objective, Step } from './campaign/types';
+import { rivalChatter } from './campaign/taunts';
+import { carriedOut } from './conquest/battle';
+import type { Chatter, Line, Marker, Mission, Objective, Step } from './campaign/types';
 import { TICK_MS, TICK_RATE } from './sim/core';
 import type { AiController, AiFactory } from './sim/ai/types';
 import type { SimEvent } from './sim/events';
 import { createSkirmish } from './sim/scenario';
+import { VIS_VISIBLE } from './sim/vision';
 import { step } from './sim/world';
 import type { Command, Entity, World } from './sim/types';
 import { sidePowers } from './sim/champion';
@@ -117,6 +121,7 @@ export class Game {
   private overListeners = new Set<(s: GameSummary) => void>();
   private steps: Step[];
   private stepIdx = 0;
+  private chatter: Chatter[];
   private shownHints = new Set<number>();
   private spoken = new Set<number>();
 
@@ -132,6 +137,7 @@ export class Game {
       this.config.difficulty = shiftDifficulty(opts.mission.config.difficulty ?? DEFAULT_CONFIG.difficulty, run.challenge);
       this.config.enemyRealm = opts.mission.enemyRealm;
     }
+    this.chatter = opts.mission?.chatter ?? (this.config.rival ? rivalChatter(this.config.rival) : []);
     this.world = createSkirmish(this.config);
     this.isReplay = opts.replay !== undefined;
     this.replayLog = opts.replay ?? opts.resume?.log ?? [];
@@ -244,7 +250,10 @@ export class Game {
     const me = w.players[this.localPlayer];
     // Other sides may still be fighting, but the player's game ends with their last base.
     if (me?.eliminated && !w.over) this.finishWith('defeat', me.resigned ? 'resign' : 'elimination', me.resigned ? undefined : (this.mission?.failure?.(w, this.localPlayer) ?? undefined));
-    if (w.tick % 10 === 0) this.evaluateMission();
+    if (w.tick % 10 === 0) {
+      this.evaluateMission();
+      if (!w.over) this.listen();
+    }
     if (w.over && !this.summary) {
       this.evaluateObjectives(); // a win by elimination must still tick the final objectives
       this.finish();
@@ -274,6 +283,12 @@ export class Game {
     this.guide = null;
   }
 
+  /** The player has eyes on this spot. */
+  private sees(x: number, y: number): boolean {
+    const w = this.world;
+    return !w.fog || w.vis[this.localPlayer]?.[Math.floor(y) * w.map.width + Math.floor(x)] === VIS_VISIBLE;
+  }
+
   private announce(e: SimEvent): void {
     const me = this.localPlayer;
     if (e.type === 'levelUp' && e.owner === me) {
@@ -283,6 +298,9 @@ export class Game {
     else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your base in ${Math.round(e.seconds)} seconds.`, 'error');
     else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
     else if (e.type === 'boon' && e.owner === me) this.toast?.(`Boon chosen: ${BOONS[e.boon].name}.`, 'ok');
+    else if (e.type === 'relicDrop' && e.owner < 0 && this.sees(e.x, e.y)) this.toast?.(`${RELICS[e.relic].name} dropped. Walk any unit over it to pick it up.`, 'info');
+    else if (e.type === 'relicTaken' && e.owner === me) this.toast?.(`${RELICS[e.relic].name}: ${RELICS[e.relic].desc}`, 'ok');
+    else if (e.type === 'relicFull' && e.owner === me) this.toast?.(`Your champion already carries ${MAX_RELICS} relics. Drop one to take the ${RELICS[e.relic].name}.`, 'info');
     else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }
 
@@ -332,12 +350,16 @@ export class Game {
         for (const l of this.alertListeners) l(this.lastAlert);
       }
     }
-    m.chatter?.forEach((c, i) => {
-      if (this.spoken.has(i) || !c.when(w)) return;
+    this.markers = m.markers?.(w) ?? [];
+  }
+
+  /** Lines never change the battle, so they aren't part of the world. */
+  private listen(): void {
+    this.chatter.forEach((c, i) => {
+      if (this.spoken.has(i) || !c.when(this.world)) return;
       this.spoken.add(i);
       this.said.push(...c.lines);
     });
-    this.markers = m.markers?.(w) ?? [];
   }
 
   private evaluateMission(): void {
@@ -384,7 +406,8 @@ export class Game {
       ...(w.siege ? { waves: w.siege.cleared } : {}),
       ...(w.stand ? { boons: [...w.stand.boons] } : {}),
       ...(note ? { note } : {}),
-      ...(this.mission && outcome === 'victory' ? { stars: this.stars(this.mission) } : {}),
+      ...(this.config.conquest ? { conquest: carriedOut(w) } : {}),
+      ...(this.mission && !this.config.conquest && outcome === 'victory' ? { stars: this.stars(this.mission) } : {}),
     };
     for (const l of this.overListeners) l(this.summary);
   }

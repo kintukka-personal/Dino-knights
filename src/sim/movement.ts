@@ -1,9 +1,11 @@
+import { RELIC } from '../data/relics';
+import { hasRelic, inAura } from './relicstate';
 import { MT, TICK_RATE, dist } from './core';
 import { TWIST } from '../data/boons';
 import { hasTwist } from './standstate';
 import { collisionRadius, hasDecree, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
 import { BANNER, HASTE, MIRE } from '../data/champions';
-import { tilePassable } from './pathfinding';
+import { findPath, tilePassable } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Point, World } from './types';
 
@@ -24,6 +26,8 @@ export function speedOf(world: World, e: Entity): number {
   else if (def.layer === 'land' && realmOf(world, e.owner).wadeLandUnits && inWater(world, e)) s *= 0.7;
   if (inStep(world, e)) s = Math.min(s, e.pace);
   if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;
+  if (def.isChampion && hasRelic(world, e.owner, 'saddle')) s *= 1 + RELIC.saddle;
+  if (!def.isCarrier && inAura(world, e, 'drum')) s *= 1 + RELIC.drum;
   // Two boosts at once are no faster than the better one.
   s *= 1 + Math.max(e.ralliedUntil > world.tick ? BANNER.speed : 0, e.hastedUntil > world.tick ? HASTE.speed : 0);
   if (e.owner === world.siege?.player && hasTwist(world, 'swiftfoes')) s *= 1 + TWIST.swift;
@@ -43,6 +47,8 @@ function arrive(e: Entity, gaveUp: boolean): void {
 
 /** Move along the current path. Call once per tick for every entity, in id order. */
 export function stepMovement(world: World, e: Entity): void {
+  // What the last tick really gained, after everyone was pushed apart.
+  const gained = dist(e.x, e.y, e.px, e.py);
   e.px = e.x;
   e.py = e.y;
   if (e.state !== 'moving' || e.frozenUntil > world.tick) {
@@ -77,15 +83,31 @@ export function stepMovement(world: World, e: Entity): void {
     e.stuck = 0;
     return;
   }
-  // Give up on a destination that crowds keep us from reaching.
-  if (moved < speed * 0.25) e.stuck++;
+  if (gained < speed * 0.25) e.stuck++;
   else e.stuck = 0;
-  if (e.stuck > 40) {
+  if (e.stuck <= 40) return;
+  const goal = e.path[e.path.length - 1] as Point;
+  if (dist(e.x, e.y, goal.x, goal.y) > NEAR_ENOUGH) {
+    // Two units can lean on each other forever. Step aside and look for another way.
+    e.stuck = 0;
+    sidestep(world, e);
+  } else {
+    // Give up on a destination that crowds keep us from reaching.
     e.path = [];
     e.state = 'idle';
     e.stuck = 0;
     arrive(e, true);
   }
+}
+
+function sidestep(world: World, e: Entity): void {
+  const wp = e.path[0] as Point;
+  const goal = e.path[e.path.length - 1] as Point;
+  const d = Math.max(1, dist(e.x, e.y, wp.x, wp.y));
+  const by = (world.rng.int(2) === 0 ? 1 : -1) * world.rng.range(300, 700);
+  nudge(world, e, Math.round((-(wp.y - e.y) * by) / d), Math.round(((wp.x - e.x) * by) / d));
+  const path = findPath(world.map, layerOf(world, e), e.x, e.y, goal.x, goal.y);
+  if (path.length > 0) e.path = path;
 }
 
 const MAX_PUSH = 140;

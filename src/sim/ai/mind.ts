@@ -128,7 +128,7 @@ export class Mind {
     this.player = player;
     this.difficulty = difficulty;
     const realm = world.players[player]?.realm ?? 'crown';
-    this.profile = makeProfile(realm, difficulty);
+    this.profile = makeProfile(realm, difficulty, world.players[player]?.rival ?? null);
     const dh = difficulty === 'recruit' ? 11 : difficulty === 'warlord' ? 23 : 37;
     this.rng = new Rng((world.seed ^ Math.imul(player + 1, 0x9e3779b1) ^ Math.imul(dh, 0x85ebca6b)) >>> 0);
     const starts = world.map.starts;

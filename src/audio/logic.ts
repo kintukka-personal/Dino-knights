@@ -116,6 +116,9 @@ export const EVENT_RULES: Record<SimEventType, EventRule> = {
   decree: { handler: 'decree', scope: 'local', spacing: 0.5 },
   boonOffer: { handler: 'none', scope: 'none', spacing: 0 },
   boon: { handler: 'decree', scope: 'local', spacing: 0.5 },
+  relicDrop: { handler: 'relicDrop', scope: 'positional', spacing: 0.3 },
+  relicTaken: { handler: 'decree', scope: 'local', spacing: 0.5 },
+  relicFull: { handler: 'none', scope: 'none', spacing: 0 }, // the toast says it
   risen: { handler: 'none', scope: 'none', spacing: 0 }, // seen, not heard: dozens can rise at once
   wave: { handler: 'wave', scope: 'global', spacing: 1 },
   waveCleared: { handler: 'waveCleared', scope: 'global', spacing: 1 },

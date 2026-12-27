@@ -1,11 +1,13 @@
 import type { BoonId, TwistId } from '../../data/boons';
+import type { ConquestRun } from '../../conquest/run';
+import type { PlaceId } from '../../conquest/types';
 import type { Realm } from '../../data/defs';
 import type { AppHooks, Difficulty, GameSummary } from '../../app/config';
 import type { Challenge } from '../../campaign/run';
 import type { UiAudio } from '../kit/audio';
 import type { ToastKind } from '../kit/toast';
 
-export type ScreenId = 'title' | 'skirmish' | 'laststand' | 'campaign' | 'codex' | 'settings' | 'credits' | 'help';
+export type ScreenId = 'title' | 'skirmish' | 'laststand' | 'conquest' | 'campaign' | 'codex' | 'settings' | 'credits' | 'help';
 
 export interface MissionInfo {
   id: string;
@@ -50,6 +52,17 @@ export interface ProgressInfo {
   saved?: { title: string; minutes: number } | null;
 }
 
+/** The Conquest in progress, and the ones already won. */
+export interface ConquestInfo {
+  run: ConquestRun | null;
+  wins: Partial<Record<Realm, number>>;
+  hardWins: number;
+  /** the place whose battle is saved, unfinished */
+  saved: PlaceId | null;
+  /** restarting the battle on screen counts as a defeat */
+  restartCosts: boolean;
+}
+
 /** Extra facts about a finished game that only the application knows. */
 export interface GameOverExtra {
   nextMission?: string;
@@ -58,6 +71,8 @@ export interface GameOverExtra {
   /** a new best Last Stand */
   record?: boolean;
   isReplay?: boolean;
+  /** how this battle left the Conquest */
+  conquest?: { status: 'active' | 'won' | 'lost'; reward: boolean; lasting: boolean; lost: number; defeatsLeft: number };
   /** medals this Last Stand won, and the boons they unlocked */
   medals?: string[];
   unlocked?: BoonId[];
@@ -74,6 +89,7 @@ export interface ShellServices {
   missions: MissionInfo[];
   progress: ProgressInfo;
   campaign: CampaignInfo;
+  conquest: ConquestInfo;
   /** optional: base art per tier (1..4); the codex falls back to the Siege Corps sprite */
   tierSpriteFor?(tier: number, realm: Realm): string | null;
 }
@@ -92,6 +108,8 @@ export interface ScreenInstance {
   el: HTMLElement;
   onShow?(): void;
   onHide?(): void;
+  /** draw again while on screen, after the application changed something */
+  refresh?(): void;
 }
 
 export type { GameSummary };

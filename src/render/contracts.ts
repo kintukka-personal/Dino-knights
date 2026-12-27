@@ -55,6 +55,14 @@ export interface RWorld {
   vis?: Uint8Array[];
   fog?: boolean;
   events?: SimEvent[];
+  relics?: readonly RRelic[];
+}
+
+/** A relic on the ground. Milli-tiles. */
+export interface RRelic {
+  relic: string;
+  x: number;
+  y: number;
 }
 
 /** A place the mission points at. Tiles. */

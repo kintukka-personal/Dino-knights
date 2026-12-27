@@ -8,6 +8,7 @@ import { createBackdrop } from './screens/backdrop';
 import { createTitleScreen } from './screens/title';
 import { createSkirmishScreen } from './screens/skirmish';
 import { createLastStandScreen } from './screens/laststand';
+import { createConquestScreen } from './screens/conquest';
 import { createCampaignScreen } from './screens/campaign';
 import { createCodexScreen } from './screens/codex';
 import { createHelpScreen } from './screens/help';
@@ -21,6 +22,8 @@ export type { ShellServices, MissionInfo } from './screens/types';
 
 export interface Shell {
   show(screen: ScreenId | 'none'): void;
+  /** redraw the screen on show, if it knows how */
+  refresh(): void;
   showPause(): void;
   hidePause(): void;
   showGameOver(summary: GameSummary, extra?: GameOverExtra): void;
@@ -72,6 +75,7 @@ export function mountShell(root: HTMLElement, hooks: AppHooks, services: ShellSe
     title: createTitleScreen,
     skirmish: createSkirmishScreen,
     laststand: createLastStandScreen,
+    conquest: createConquestScreen,
     campaign: createCampaignScreen,
     codex: createCodexScreen,
     help: createHelpScreen,
@@ -148,6 +152,7 @@ export function mountShell(root: HTMLElement, hooks: AppHooks, services: ShellSe
       backTo = 'title';
       show(id);
     },
+    refresh: () => current !== 'none' && screens.get(current)?.refresh?.(),
     showPause: () => pause.show(),
     hidePause: () => pause.hide(),
     showGameOver: (s, extra) => {

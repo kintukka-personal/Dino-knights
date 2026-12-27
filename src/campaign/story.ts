@@ -1,7 +1,8 @@
 // The story: who is speaking, how the missions fall into chapters, what is said before and after each one, and the choices
 // that change a later mission. Everything a player reads follows docs/VOICE.md.
 import type { Realm } from '../data/defs';
-import type { Line, SpeakerId } from './types';
+import { RIVALS, type RivalId } from '../data/rivals';
+import type { Line, SpeakerId, StorySpeaker } from './types';
 
 export interface Speaker {
   name: string;
@@ -13,7 +14,7 @@ export interface Speaker {
   side: 'left' | 'right';
 }
 
-export const SPEAKERS: Record<SpeakerId, Speaker> = {
+const CAST: Record<StorySpeaker, Speaker> = {
   rook: { name: 'Marshal Rook', title: 'Marshal of the Crown', realm: 'crown', face: { kind: 'portrait', unit: 'champion' }, side: 'left' },
   ash: { name: 'Warchief Ash', title: 'Warchief of the Horde', realm: 'horde', face: { kind: 'portrait', unit: 'champion' }, side: 'left' },
   thorn: { name: 'Reeve Thorn', title: 'Reeve of the Marsh', realm: 'marsh', face: { kind: 'portrait', unit: 'champion' }, side: 'left' },
@@ -22,6 +23,11 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   fenna: { name: 'Ranger Fenna', title: 'Thorn\'s second', realm: 'marsh', face: { kind: 'sprite', unit: 'marsh_ranger' }, side: 'right' },
   vane: { name: 'Chancellor Vane', title: 'Chancellor of the Crown', realm: 'crown', face: { kind: 'base', tier: 4 }, side: 'right' },
   dross: { name: 'Captain Dross', title: 'Mercenary captain', realm: 'horde', face: { kind: 'sprite', unit: 'breacher' }, side: 'right' },
+};
+
+export const SPEAKERS: Record<SpeakerId, Speaker> = {
+  ...CAST,
+  ...(Object.fromEntries(Object.values(RIVALS).map((r) => [r.id, { name: r.name, title: r.title, realm: r.realm, face: r.face, side: 'right' }])) as Record<RivalId, Speaker>),
 };
 
 /** Who reports the result of a mission, by the realm it is played as. */

@@ -251,6 +251,8 @@ class Engine implements AudioEngine {
       case 'rankUp': this.sfx('ring', { ...base, dur: 1.1 }); return true;
       case 'championDown': this.sfx('alertLow', { ...base, dur: 1.6 }); return true;
       case 'championBack': this.sfx('ring', { ...base, dur: 1.1 }); return true;
+      case 'relicDrop': this.sfx('ring', { ...base, gain: it.gain * 0.7, dur: 1.1 }); return true;
+      case 'relicTaken':
       case 'decree': this.sfx('captured', { ...base, dur: 1.4 }); return true;
       case 'wave': this.sfx(ev.boss ? 'alertBase' : 'alertSoft', { ...base, dur: 1.6 }); return true;
       case 'waveCleared': this.sfx('fanfare', { ...base, dur: 1.2 }); return true;

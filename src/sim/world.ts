@@ -1,6 +1,8 @@
 import { MAX_POP, REALMS, START_RESOURCES, UNITS, type Realm } from '../data/defs';
 import { DECREE_IDS } from '../data/decrees';
 import { BOON_IDS } from '../data/boons';
+import { RELIC_IDS } from '../data/relics';
+import { stepRelics } from './relics';
 import { stepStand } from './boons';
 import type { PlayerStats } from '../app/config';
 import { Hasher, Rng, TICK_RATE } from './core';
@@ -31,7 +33,7 @@ export const emptyStats = (): PlayerStats => ({
   unitsTrained: 0, unitsLost: 0, unitsKilled: 0, structuresDestroyed: 0, basesCaptured: 0, feedGathered: 0, ironGathered: 0, peakPopulation: 0,
 });
 
-const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'decreeTier' | 'landless'> => ({ champion: null, decrees: [], offer: null, decreeTier: 1, landless: false });
+const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'relics' | 'rival' | 'decreeTier' | 'landless'> => ({ champion: null, relics: [], rival: null, decrees: [], offer: null, decreeTier: 1, landless: false });
 
 export interface WorldOptions {
   seed: number;
@@ -75,7 +77,7 @@ export function createWorld(opts: WorldOptions): World {
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, relics: [], siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -144,6 +146,7 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   stepPending(world);
   applySeparation(world, buildGrid(world));
   stepChampions(world);
+  stepRelics(world);
   if (world.siege) stepSiege(world);
   if (world.stand) stepStand(world);
   if (world.tick % TICK_RATE === 0) {
@@ -173,6 +176,7 @@ export function hashWorld(world: World): number {
     h.add(p.decreeTier);
     for (const d of [...p.decrees, ...(p.offer ?? [])]) h.add(DECREE_IDS.indexOf(d));
     h.add(p.offer?.length ?? 0);
+    for (const r of p.relics) h.add(100 + RELIC_IDS.indexOf(r));
     if (p.champion) {
       h.add(p.champion.id);
       h.add(p.champion.xp);
@@ -180,6 +184,7 @@ export function hashWorld(world: World): number {
       for (const c of p.champion.cooldowns) h.add(c);
     }
   }
+  for (const r of world.relics) for (const n of [RELIC_IDS.indexOf(r.relic), r.x, r.y, r.restUntil]) h.add(n);
   if (world.siege) {
     h.add(world.siege.wave);
     h.add(world.siege.cleared);

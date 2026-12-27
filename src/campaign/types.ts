@@ -1,4 +1,5 @@
 import type { GameConfig } from '../app/config';
+import type { RivalId } from '../data/rivals';
 import type { Realm } from '../data/defs';
 import type { World } from '../sim/types';
 import type { CampaignRun } from './run';
@@ -33,7 +34,8 @@ export interface Step {
   done(v: StepView): boolean;
 }
 
-export type SpeakerId = 'rook' | 'ash' | 'thorn' | 'pell' | 'brak' | 'fenna' | 'vane' | 'dross';
+export type StorySpeaker = 'rook' | 'ash' | 'thorn' | 'pell' | 'brak' | 'fenna' | 'vane' | 'dross';
+export type SpeakerId = StorySpeaker | RivalId;
 
 export interface Line {
   who: SpeakerId;

@@ -1,6 +1,7 @@
 // Tuning for the computer opponent. Realm sets the personality, difficulty sets competence.
 // All times are in game seconds; all values are unit cost (feed + iron).
 import type { Difficulty } from '../../app/config';
+import { RIVALS, type RivalId } from '../../data/rivals';
 import type { Realm } from '../../data/defs';
 
 export interface Profile {
@@ -59,8 +60,9 @@ const REALM: Record<Realm, Omit<Profile, 'realm' | 'difficulty' | 'strategicEver
   },
 };
 
-export function makeProfile(realm: Realm, difficulty: Difficulty): Profile {
-  const r = REALM[realm];
+/** A named rival changes the realm's usual plan before difficulty scales it. */
+export function makeProfile(realm: Realm, difficulty: Difficulty, rival: RivalId | null = null): Profile {
+  const r = { ...REALM[realm], ...(rival ? RIVALS[rival].plan : {}) };
   const base: Profile = {
     ...r, realm, difficulty, tierAt: [...r.tierAt], raidTypes: [...r.raidTypes], weights: { ...r.weights },
     strategicEvery: 20, tacticalEvery: 5, mistake: 0.02, slow: 0, queueMax: 2, maxCarriers: 2, multiProng: false, garrison: 2,
@@ -78,7 +80,8 @@ export function makeProfile(realm: Realm, difficulty: Difficulty): Profile {
     base.waveRatio *= 1.3;
     base.retreatBelow = 0;
     base.counter = 0.25;
-    base.shade = 0;
+    // Beginners never face agents, unless agents are what this rival is about.
+    base.shade = rival && RIVALS[rival].plan.shade ? 2 : 0;
     base.raidSize = base.raidSize > 0 ? 2 : 0;
     base.campAt *= 2;
     base.garrison = 0;

@@ -32,8 +32,8 @@ export const bossEvery = (world: World): number => (hasTwist(world, 'champions')
 export const isBossWave = (wave: number, every = BOSS_EVERY): boolean => wave > 0 && wave % every === 0;
 export const waveBudget = (wave: number, strength: number): number => Math.round((260 + 190 * wave + 14 * wave * wave) * strength);
 
-export function startSiege(world: World, player: number, total = 0, strength = 1, firstWave = FIRST_WAVE): void {
-  world.siege = { player, wave: 0, cleared: 0, timer: firstWave * TICK_RATE, total, strength };
+export function startSiege(world: World, player: number, total = 0, strength = 1, firstWave = FIRST_WAVE, favor?: string): void {
+  world.siege = { player, wave: 0, cleared: 0, timer: firstWave * TICK_RATE, total, strength, ...(favor ? { favor } : {}) };
 }
 
 const attackers = (world: World, s: SiegeState): Entity[] => [...world.entities.values()].filter((e) => e.owner === s.player);
@@ -83,7 +83,8 @@ function sendWave(world: World, s: SiegeState): void {
   const boss = isBossWave(s.wave, every);
   const list: string[] = boss ? ['champion'] : [];
   let left = waveBudget(s.wave, s.strength) * (boss ? 0.75 : 1) * (big ? TWIST.few : 1);
-  const pool = ROSTER.filter((r) => r.from <= s.wave);
+  // A rival's favorite turns up from the second wave on, and often.
+  const pool = ROSTER.map((r) => (r.id === s.favor ? { ...r, from: Math.min(2, r.from), weight: 9 } : r)).filter((r) => r.from <= s.wave);
   const worth = (id: string): number => (UNITS[id]?.cost.feed ?? 0) + (UNITS[id]?.cost.iron ?? 0);
   while (list.length < 40) {
     const can = pool.filter((r) => worth(r.id) <= left);

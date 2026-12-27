@@ -8,12 +8,16 @@ import { showScene } from './app/scene';
 import { MusicDirector } from './app/director';
 import { clearBattle, loadBattle, snapshot, storeBattle, type SavedBattle } from './app/savegame';
 import { audio } from './audio';
-import { isUnlocked, loadProgress, medalCount, medalsWon, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
+import { isUnlocked, loadProgress, medalCount, medalsWon, nextMission, quickDifficulty, recordGame, runOf, recordConquest, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
 import { daysLeft, shareText, weekOf, weeklyConfig, weeklyScore } from './app/weekly';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
 import { CHALLENGES, PERKS } from './campaign/run';
 import { AFTER, BEFORE, CHAPTERS, SECOND, chapterOf, type Scene, type Speaker } from './campaign/story';
 import { MISSIONS, missionById } from './campaign/missions';
+import { missionFor, survivors } from './conquest/battle';
+import { placeOf, postings } from './conquest/map';
+import { battleConfig, countDefeat, finishBattle, loadRun, MAX_DEFEATS, newRun, storeRun, takeReward, type ConquestRun } from './conquest/run';
+import { RIVALS } from './data/rivals';
 import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
 import assetIndexJson from './data/assetIndex.json';
@@ -66,6 +70,7 @@ let menuOpen = false;
 let shell: Shell;
 let progress = loadProgress();
 let saved = loadBattle();
+let conquest = loadRun();
 let lastFinished: { config: GameConfig; mission: Mission | undefined; log: LoggedCommand[] } | null = null;
 
 const gameRoot = (): HTMLElement => document.getElementById('game-root') as HTMLElement;
@@ -106,6 +111,7 @@ const services: ShellServices = {
   missions: [],
   progress: { next: null, bestWave: 0, stands: {}, medals: 0, won: 0, quickDifficulty: 'recruit' },
   campaign: { chapters: [], challenge: 'normal', challenges: CHALLENGES, stars: 0, starsLeft: 0, perks: [] },
+  conquest: { run: null, wins: {}, hardWins: 0, saved: null, restartCosts: false },
 };
 
 /** A mission's painting: one of the backdrops, or a champion's portrait. */
@@ -141,6 +147,15 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
   });
 }
 
+/** This battle belongs to the Conquest in progress, not to one that was thrown away. */
+const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && !run.won.includes(c.conquest.place) && postings(run.seed)[c.conquest.place].seed === c.seed;
+
+function setConquest(run: ConquestRun | null): void {
+  conquest = run;
+  storeRun(run);
+  refreshMissions();
+}
+
 function refreshMissions(): void {
   services.missions.length = 0;
   const today = new Date();
@@ -150,6 +165,11 @@ function refreshMissions(): void {
     next: nextMission(progress), bestWave: progress.bestWave, stands: progress.stands, medals: medalCount(progress),
     weekly: { week, realm: challenge.playerRealm, twists: challenge.stand?.twists ?? [], daysLeft: daysLeft(today), best: progress.weekly?.week === week ? progress.weekly : null },
     won: progress.won, quickDifficulty: quickDifficulty(progress), saved: saved ? { title: savedTitle(saved), minutes: Math.floor(saved.tick / 1200) } : null,
+  };
+  const here = saved?.config.conquest;
+  services.conquest = {
+    run: conquest, wins: progress.conquests, hardWins: progress.hardConquests,
+    saved: here && conquest && isMine(conquest, saved?.config) ? here.place : null, restartCosts: false,
   };
   services.campaign = {
     chapters: CHAPTERS, challenge: progress.challenge, challenges: CHALLENGES, stars: starTotal(progress), starsLeft: starsLeft(progress),
@@ -192,9 +212,11 @@ function dropSave(): void {
 
 function savedTitle(s: SavedBattle): string {
   const c = s.config;
+  if (c.conquest) return `Conquest: ${placeOf(c.conquest.place)?.name ?? 'battle'}`;
   if (c.mode === 'mission') return missionById(c.missionId ?? '')?.title ?? 'Mission';
   if (c.mode === 'survival') return `${c.stand?.week ? 'Weekly challenge' : 'Last Stand'} as ${REALMS[c.playerRealm].name.replace('The', 'the')}`;
   const foes = sideRealms(c).length - 1;
+  if (c.rival) return `${REALMS[c.playerRealm].name} against ${RIVALS[c.rival].name}`;
   return foes > 1 ? `${REALMS[c.playerRealm].name} against ${foes} enemies` : `${REALMS[c.playerRealm].name} against ${REALMS[c.enemyRealm].name.replace('The', 'the')}`;
 }
 
@@ -381,6 +403,7 @@ function pause(): void {
   s.game.paused = true;
   menuOpen = true;
   saveSession();
+  services.conquest.restartCosts = !s.isReplay && conquest?.lasting === true && isMine(conquest, s.config);
   shell.showPause();
   audio.ui('open');
 }
@@ -400,18 +423,28 @@ function onGameOver(game: Game, summary: GameSummary): void {
     saveProgress(progress);
     refreshMissions();
   }
+  const fought = !game.isReplay && conquest && isMine(conquest, game.config) ? conquest : null;
+  if (fought) {
+    const after = finishBattle(fought, summary);
+    if (after.status === 'won') {
+      progress = recordConquest(progress, after.realm, after.lasting);
+      saveProgress(progress);
+    }
+    setConquest(after);
+  }
   const i = mission ? MISSIONS.indexOf(mission) : -1;
   const next = won && i >= 0 ? MISSIONS[i + 1]?.id : undefined;
   const medals = !game.isReplay && game.config.mode === 'survival' && !game.config.stand?.week ? medalsWon(before, progress, game.config.playerRealm) : 0;
   const stand = game.config.stand?.week ? { weekly: { score: weeklyScore(summary), best: progress.weekly?.week === game.config.stand.week ? progress.weekly.score : weeklyScore(summary) } } : {};
-  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > before.bestWave && game.config.mode === 'survival' && !game.config.stand?.week, isReplay: game.isReplay, easier: !won && !!mission && !game.isReplay && game.config.campaign?.challenge !== 'easy',
+  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > before.bestWave && game.config.mode === 'survival' && !game.config.stand?.week, isReplay: game.isReplay, easier: !won && !!mission && !game.config.conquest && !game.isReplay && game.config.campaign?.challenge !== 'easy',
     medals: medals > 0 ? MEDALS.slice(medalsFor(before.stands[game.config.playerRealm] ?? 0)).slice(0, medals).map((x) => x.name) : [],
     unlocked: poolFor(medalCount(progress)).filter((b) => !poolFor(medalCount(before)).includes(b)),
     ...stand,
+    ...(fought && conquest ? { conquest: { status: conquest.status, reward: conquest.pending !== null, lasting: conquest.lasting, lost: fought.army.length - (summary.conquest?.army.length ?? 0), defeatsLeft: Math.max(0, MAX_DEFEATS - conquest.defeats) } } : {}),
   };
   window.setTimeout(() => {
     if (session !== s) return;
-    if (won && mission && !game.isReplay) {
+    if (won && mission && !game.config.conquest && !game.isReplay) {
       const after = AFTER[mission.id];
       const scene: Scene = { lines: [{ who: SECOND[mission.realm], text: mission.outro }, ...(after?.lines ?? [])], choice: after?.choice };
       playScene(mission, scene, false, () => shell.showGameOver(summary, extra));
@@ -439,7 +472,7 @@ async function shareResult(s: GameSummary): Promise<void> {
 
 const hooks: AppHooks = {
   resumeSaved: () => {
-    if (saved) void startGame({ fromConfig: saved.config, mission: saved.config.mode === 'mission' ? missionById(saved.config.missionId ?? '') : undefined, resume: saved });
+    if (saved) void startGame({ fromConfig: saved.config, mission: missionFor(saved.config), resume: saved });
   },
   // Quitting an accidental battle must not cost the player the one they had saved.
   saveNow: () => saveSession(saved === null),
@@ -480,6 +513,33 @@ const hooks: AppHooks = {
   },
   startWeekly: (week) => void startGame({ config: weeklyConfig(week) }),
   shareResult: (s) => void shareResult(s),
+  openConquest: () => {
+    if (session) stopGame();
+    refreshMissions();
+    shell.hidePause();
+    shell.hideGameOver();
+    shell.show('conquest');
+    audio.setMusic('menu', conquest?.realm ?? 'crown');
+  },
+  startConquest: (realm, lasting) => {
+    if (saved?.config.conquest) dropSave();
+    setConquest(newRun(realm, lasting, 1 + Math.floor(Math.random() * 999_999)));
+    shell.refresh();
+  },
+  endConquest: () => {
+    if (saved?.config.conquest) dropSave();
+    setConquest(null);
+    shell.refresh();
+  },
+  fightPlace: (id) => {
+    const config = conquest && battleConfig(conquest, id);
+    if (config) void startGame({ fromConfig: config, mission: missionFor(config) });
+  },
+  takeReward: (r) => {
+    if (!conquest) return;
+    setConquest(takeReward(conquest, r));
+    shell.refresh();
+  },
   resume: () => {
     const s = session;
     if (!s) return;
@@ -493,6 +553,14 @@ const hooks: AppHooks = {
     const last = s ? { config: s.config, mission: s.mission } : lastFinished;
     if (!last) return;
     if (s && !s.isReplay) dropSave();
+    const place = last.config.conquest?.place;
+    if (s && !s.isReplay && !s.game.world.over && place && conquest?.lasting && isMine(conquest, s.config)) {
+      // Starting over would undo the losses, so it counts as losing.
+      setConquest(countDefeat({ ...conquest, army: survivors(s.game.world) }));
+      if (conquest.status === 'active') hooks.fightPlace(place);
+      else hooks.openConquest();
+      return;
+    }
     // A fresh Last Stand gets a fresh map; everything else, the weekly challenge included, restarts exactly as it was.
     if (last.config.mode === 'survival' && !last.config.stand?.week) hooks.startLastStand(last.config.playerRealm);
     else void startGame({ fromConfig: last.config, mission: last.mission });
