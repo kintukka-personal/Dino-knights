@@ -103,8 +103,9 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
 | Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
 | Conquest, battle (a stop on its map; use its name if you can), road, army (the units you keep) | run, node, place, company, roguelike |
+| stage (one page of the Conquest map), boss (whoever waits at the end of it) | act, chapter, world, level |
 | hardcore mode | lasting losses, permadeath, ironman |
-| warlord, captain (the six), Overlord Mordane | rival, boss, commander |
+| warlord, captain (the six), Overlord Mordane | rival, commander. "Boss" only for the last battle of a stage |
 | relic (your champion carries it) | artifact, item, loot |
 | boon (chosen in Last Stand), twist (a weekly rule), medal | perk, buff, mutator, modifier, achievement |
 | beat a wave | clear, survive |

@@ -80,9 +80,10 @@ more damage. Beating 5, 10, 15 and 20 waves earns a medal for the realm you play
 **Weekly challenge.** A Last Stand with the same realm, map and twists for everyone, and every boon unlocked. It changes on
 Monday at midnight UTC. A wave is worth 100 points and a kill 5. **Share result** copies your score. It earns no medals.
 
-**Conquest.** Fight your way across a map to Blackspire. Each win gives you a relic, a decree or new troops, which you keep until the
-end, and then you choose which road to take. You can't go back, so every route is five or six battles long. In **hardcore mode**,
-units that die are gone for good, and three defeats end the Conquest.
+**Conquest.** Fight your way through three stages, each on its own map with a boss at the end. Two captains, picked at random, hold
+the first two, and Overlord Mordane is waiting at the end of the third. Each win gives you a relic, a decree or new troops, which you
+keep until the end, and then you choose which road to take. A boss gives you all three. You can't go back, so every route is 13 or 14
+battles long. In **hardcore mode**, units that die are gone for good and three defeats end the Conquest. Beating a boss takes away one defeat.
 
 **Warlords.** Six enemy captains each fight in one way: Bram shells you, Ysolde charges, Skarn rushes, Gall raids, Mirelle steals
 bases and Skye attacks from the air. Overlord Mordane is the last battle of a Conquest. You can also choose any of them in a custom battle.

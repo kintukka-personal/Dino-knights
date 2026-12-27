@@ -12,7 +12,7 @@ node tools/qa/orders.cjs         # queued orders, hold, every champion's powers,
 node tools/qa/views.cjs          # every realm, the large map, a small viewport, and the info screens
 node tools/qa/touch.cjs           # phone sizes, both ways up: tap, drag, pinch, hold, box, train, menus, first mission
 node tools/qa/stand.cjs          # Last Stand on three screen sizes: boons, medals, weekly challenge, score
-node tools/qa/conquest.cjs       # Conquest on three screen sizes: map, rewards, relics, defeats, one-way roads, hardcore mode, the last battle
+node tools/qa/conquest.cjs       # Conquest on three screen sizes: map, rewards, relics, defeats, stages, bosses, one-way roads, hardcore mode, the last battle
 node tools/qa/battle.cjs         # stages a fight and screenshots it
 ```
 

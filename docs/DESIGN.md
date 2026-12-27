@@ -86,17 +86,27 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   - **Weekly challenge.** The ISO week (UTC) picks the realm, the map seed and the twists. The boon pool is always the full one, so
     everyone plays the same battle. The score is 100 a wave and 5 a kill. There is no server: players share the text themselves.
   - Boons and twists sit in `GameConfig.stand` and `world.stand`, and choosing one is a command, so replays and saves repeat them.
-- **Conquest** (`src/conquest`). Ten places on a map joined by roads, each a short battle: assault, hold or hunt. Winning offers a
-  reward (relic, decree or troops) and opens the roads out of that place. Blackspire is the last battle, against Overlord Mordane.
-  - **One way.** The first choice is one of two starts. After that only the roads out of the last win are open, and they never lead back
-    toward the start. Places passed by are closed. Every route takes five or six battles, so the choice of road is a choice of rewards.
-  - The champion starts one level higher for every win, up to five. Relics, decrees and the army carry over.
+- **Conquest** (`src/conquest`). Three stages, each a map of battles joined by roads: assault, hold, hunt, and a boss at the end.
+  Winning offers a reward (relic, decree or troops) and opens the roads out of that place. A boss pays one of each, one after the other.
+  - **Stages.** The Borderlands and the Heartland take three battles and a boss, Mordane's Lands four or five and Blackspire. The seed picks
+    two captains as the first two bosses. Their soldiers hold the rest of their stage, and the other four captains turn up in the last one.
+  - **Bosses.** All three start in a Keep or a Fortress. The two captains also carry one more relic than usual, and send a group of extra units every two or three
+    minutes (`boss` in `src/data/rivals.ts`). The map tells the player what to expect.
+  - **One way.** The first choice in a stage is one of two starts. After that only the roads out of the last win are open, and they never
+    lead back toward the start. Places passed by are closed.
+  - **Strength** (`STRENGTH` in `battle.ts`). The enemy gets more units for every unit the player brings (`match`). Without that, an army
+    built over ten battles destroys the base in the first two minutes.
+  - The champion starts one level higher for every three wins, up to five just before Blackspire. Relics, decrees and the army carry over.
+    With three relics, taking another means choosing one to leave.
+  - **Older runs.** A Conquest from before there were stages has no `staged` flag. It keeps its single map, seeds and strengths, because its
+    saves and replays are rebuilt from them. Don't change `oldPostings` or `OLD_STRENGTH`.
   - **Hardcore mode** (`lasting` in the code). Off by default. Units in the army that die are gone for the rest of the Conquest, and three defeats end it.
+    Beating a boss takes away one defeat.
     Restarting a battle counts as a defeat. With it off, a place can be tried any number of times.
   - A hunt has three camps, ten minutes and one relic. Assaults and holds have no camps, so relics arrive one at a time.
   - The run is saved in the browser (`dino-knights.conquest.v1`).
 - **Warlords** (`src/data/rivals.ts`). Six captains and Mordane. Each has a realm, an army they favour, a way of fighting and lines to
-  say. They hold the places in a Conquest, and a custom battle can use any of them.
+  say. They are the bosses and captains in a Conquest, and a custom battle can use any of them.
 - **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
 - **Resume battle.** One saved battle, kept in the browser. See Saves below.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
@@ -160,6 +170,6 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 1. **Done: control and variety.** Save and resume, queued orders, hold position, champion powers by realm.
 2. **Done: Last Stand with builds.** 22 boons, medals, permanent unlocks and a weekly challenge.
-3. **Done: Conquest, warlords and champion relics.**
+3. **Done: Conquest, warlords and champion relics.** Now with three stages and a boss for each.
 
 Later, because they need a server: online battles and a worldwide leaderboard.
