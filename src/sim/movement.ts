@@ -46,6 +46,36 @@ function arrive(e: Entity, gaveUp: boolean): void {
   if (o.type === 'move' || passed) e.order = { type: 'none' };
 }
 
+/** Ticks of getting nowhere before a unit stops waiting its turn for the exact middle of the next tile. */
+const CROWDED = 2;
+
+/** Open ground all the way along a straight line. */
+function clearLine(world: World, e: Entity, to: Point): boolean {
+  const steps = Math.ceil(dist(e.x, e.y, to.x, to.y) / (MT / 4));
+  const layer = layerOf(world, e);
+  for (let i = 1; i <= steps; i++) {
+    if (!tilePassable(world.map, layer, Math.floor((e.x + ((to.x - e.x) * i) / steps) / MT), Math.floor((e.y + ((to.y - e.y) * i) / steps) / MT))) return false;
+  }
+  return true;
+}
+
+/** A crowd heading the same way all aims for the same spots and pushes itself off them. Head for a later one that is in plain view. */
+function cutAhead(world: World, e: Entity): void {
+  while (e.path.length > 1 && dist(e.x, e.y, (e.path[0] as Point).x, (e.path[0] as Point).y) < 2 * MT && clearLine(world, e, e.path[1] as Point)) e.path.shift();
+}
+
+/** Take one step. A unit pushed off its path slides along a cliff or base instead of cutting through the corner. */
+function walk(world: World, e: Entity, dx: number, dy: number): void {
+  const open = (x: number, y: number): boolean => tilePassable(world.map, layerOf(world, e), Math.floor(x / MT), Math.floor(y / MT));
+  if (world.roster !== 1 && !open(e.x + dx, e.y + dy) && open(e.x, e.y)) {
+    if (open(e.x + dx, e.y)) dy = 0;
+    else if (open(e.x, e.y + dy)) dx = 0;
+    else return;
+  }
+  e.x += dx;
+  e.y += dy;
+}
+
 /** Move along the current path. Call once per tick for every entity, in id order. */
 export function stepMovement(world: World, e: Entity): void {
   // What the last tick really gained, after everyone was pushed apart.
@@ -58,6 +88,7 @@ export function stepMovement(world: World, e: Entity): void {
   }
   const speed = speedOf(world, e);
   let budget = speed;
+  if (world.roster !== 1 && e.stuck > CROWDED && traveling(world, e)) cutAhead(world, e);
   const bx = e.x;
   const by = e.y;
   while (budget > 0 && e.path.length > 0) {
@@ -70,8 +101,7 @@ export function stepMovement(world: World, e: Entity): void {
       budget -= d;
       e.path.shift();
     } else {
-      e.x += Math.round(((wp.x - e.x) * budget) / d);
-      e.y += Math.round(((wp.y - e.y) * budget) / d);
+      walk(world, e, Math.round(((wp.x - e.x) * budget) / d), Math.round(((wp.y - e.y) * budget) / d));
       budget = 0;
     }
   }
@@ -128,6 +158,30 @@ function nudge(world: World, e: Entity, dx: number, dy: number): void {
   e.y = ny;
 }
 
+/** Ticks of getting nowhere before a unit starts to slip past its own side. */
+const SQUEEZE_AFTER = 6;
+/** How much of their normal room two units keep while they slip past each other. */
+const SQUEEZE_ROOM = 0.3;
+
+/** Standing in a gap one tile wide. */
+function inGap(world: World, e: Entity): boolean {
+  const x = Math.floor(e.x / MT);
+  const y = Math.floor(e.y / MT);
+  const layer = layerOf(world, e);
+  const open = (dx: number, dy: number): boolean => tilePassable(world.map, layer, x + dx, y + dy);
+  return (!open(-1, 0) && !open(1, 0)) || (!open(0, -1) && !open(0, 1));
+}
+
+/** On the way somewhere, and not in a fight. In a fight, bodies keep their full room so a line can hold. */
+const traveling = (world: World, e: Entity): boolean => e.target === 0 && world.tick - e.lastCombatTick > BREAK_RANKS;
+
+/** Two units of one side make room for each other where there is none, so a big army gets through a narrow gap. Older battles never had this. */
+function squeezing(world: World, a: Entity, b: Entity): boolean {
+  if (world.roster === 1 || a.owner !== b.owner || (a.state !== 'moving' && b.state !== 'moving') || immovable(a) || immovable(b)) return false;
+  if (!traveling(world, a) || !traveling(world, b)) return false;
+  return a.stuck > SQUEEZE_AFTER || b.stuck > SQUEEZE_AFTER || inGap(world, a) || inGap(world, b);
+}
+
 /** Push overlapping bodies apart. Flyers only collide with flyers; planted bases never move. */
 export function applySeparation(world: World, grid: Grid): void {
   const ids = [...world.entities.keys()].sort((a, b) => a - b);
@@ -139,11 +193,15 @@ export function applySeparation(world: World, grid: Grid): void {
     queryRadius(world, grid, a.x, a.y, Math.round((ra + 1.5) * MT), (b) => {
       if (b.id <= a.id) return;
       if (isAir(b) !== aAir) return;
-      const minD = Math.round((ra + collisionRadius(b)) * MT * 0.9);
+      let minD = Math.round((ra + collisionRadius(b)) * MT * 0.9);
       let dx = a.x - b.x;
       let dy = a.y - b.y;
       let d = Math.floor(Math.sqrt(dx * dx + dy * dy));
       if (d >= minD) return;
+      if (squeezing(world, a, b)) {
+        minD = Math.round(minD * SQUEEZE_ROOM);
+        if (d >= minD) return;
+      }
       if (d === 0) {
         // coincident: separate along a direction derived from ids so it is deterministic
         dx = ((a.id * 7919 + b.id * 104729) % 200) - 100 || 1;

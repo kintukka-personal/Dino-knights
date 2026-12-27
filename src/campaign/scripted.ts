@@ -158,14 +158,16 @@ export const aLoudNight: Mission = {
     squad(w, PLAYER, ['flanker', 'flanker', 'flanker', 'tyrant_rider', 'tyrant_rider'], start);
     const gate = farOf(w);
     clearGround(w, gate, 3);
+    // Patrols used to jam on their loop. Now they all arrive, so each patrol and pen has one unit fewer. Saves from before keep the old numbers.
+    const fewer = w.roster === 1 ? 0 : 1;
     pensOf(w).forEach((s, i) => {
       clearGround(w, s, 2);
       road(w, start, s);
-      garrison(w, ENEMY, muster((PEN_GUARDS[i] as string[]).length * force(run), PEN_GUARDS[i] as string[]), s);
+      garrison(w, ENEMY, muster(((PEN_GUARDS[i] as string[]).length - fewer) * force(run), PEN_GUARDS[i] as string[]), s);
     });
     road(w, pensOf(w)[1] as Spot, gate);
     garrison(w, ENEMY, muster(10 * force(run), ['royal_guard', 'marsh_ranger', 'royal_guard', 'tyrant_rider', 'flanker']), gate);
-    for (const s of beat(w).slice(1)) squad(w, ENEMY, muster(3 * force(run), ['flanker', 'flanker', 'royal_guard']), nearestPassable(w.map, 'land', s.x, s.y) ?? s);
+    for (const s of beat(w).slice(1)) squad(w, ENEMY, muster((3 - fewer) * force(run), ['flanker', 'flanker', 'royal_guard']), nearestPassable(w.map, 'land', s.x, s.y) ?? s);
   },
   // Patrols walk a loop. Each unit remembers its next stop by its id and the clock, so there is nothing to store.
   update: (w) => {
