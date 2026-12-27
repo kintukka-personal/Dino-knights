@@ -4,6 +4,7 @@ import { DEFAULT_CONFIG, type GameConfig } from '../src/app/config';
 import { parseSave, snapshot } from '../src/app/savegame';
 import { powersOf } from '../src/data/champions';
 import { DECREES, DECREE_IDS, FIRST_DECREES, type DecreeId } from '../src/data/decrees';
+import { UNITS } from '../src/data/defs';
 import { FIRST_RELICS, MAX_RELICS, RELIC_IDS, type RelicId } from '../src/data/relics';
 import { Game } from '../src/game';
 import { championOf } from '../src/sim/champion';
@@ -114,7 +115,7 @@ describe('new relics', () => {
     const shoots = (relic: RelicId | undefined, away: number): boolean => {
       const { w, h, t } = duel(relic, undefined, 'royal_guard');
       const r = near(w, h, 0, 'marsh_ranger', away);
-      t.x = t.px = r.x + Math.round(5.2 * MT);
+      t.x = t.px = r.x + Math.round((UNITS[r.defId]!.attack!.range + 1.7) * MT);
       t.y = t.py = r.y;
       r.order = { type: 'hold' };
       h.cooldown = 9999;

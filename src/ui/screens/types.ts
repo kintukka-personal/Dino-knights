@@ -1,6 +1,8 @@
 import type { BoonId, TwistId } from '../../data/boons';
 import type { ConquestRun } from '../../conquest/run';
 import type { PlaceId } from '../../conquest/types';
+import type { DecreeId } from '../../data/decrees';
+import type { RelicId } from '../../data/relics';
 import type { Realm } from '../../data/defs';
 import type { AppHooks, Difficulty, GameSummary } from '../../app/config';
 import type { Challenge } from '../../campaign/run';
@@ -47,6 +49,9 @@ export interface ProgressInfo {
   /** this week's challenge */
   weekly?: { week: string; realm: Realm; twists: TwistId[]; daysLeft: number; best: { score: number; waves: number } | null };
   won: number;
+  /** the collection: what the player has carried or chosen so far */
+  relics: readonly RelicId[];
+  decrees: readonly DecreeId[];
   quickDifficulty: Difficulty;
   /** the unfinished battle kept in this browser */
   saved?: { title: string; minutes: number } | null;
@@ -106,7 +111,8 @@ export interface ScreenContext {
 
 export interface ScreenInstance {
   el: HTMLElement;
-  onShow?(): void;
+  /** `from` is where Back will lead */
+  onShow?(from?: 'title' | 'pause'): void;
   onHide?(): void;
   /** draw again while on screen, after the application changed something */
   refresh?(): void;

@@ -62,6 +62,7 @@ export function createSkirmish(config: GameConfig): World {
     neutralRealm: config.neutrals ? warbandRealm(realms) : null,
     fog: config.fog,
     resources: config.startingResources,
+    roster: config.roster ?? 1,
   });
   world.pool = config.pool ?? 1;
   const { starts, width, height } = world.map;

@@ -1,4 +1,4 @@
-import { BASE_TIERS, REALMS, UNITS, type Layer, type UnitDef } from '../data/defs';
+import { BASE_TIERS, FIRST_ROSTER, REALMS, ROSTER, UNITS, counterpart, type Layer, type Realm, type UnitDef } from '../data/defs';
 import { MT, toMT } from './core';
 import { WATER, inBounds, tileIndex, terrainAt } from './map';
 import { DECREE, type DecreeId } from '../data/decrees';
@@ -52,14 +52,25 @@ export function baseMaxHp(world: World, e: Entity): number {
   return Math.round(def.hp * (tier?.hpMultiplier ?? 1) * realmOf(world, e.owner).baseHpMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1));
 }
 
-export function createEntity(world: World, owner: number, defId: string, x: number, y: number, tier = 1): Entity {
+/** What a side trains, in grid order. */
+export const rosterOf = (world: World, owner: number): readonly string[] => (world.roster === 1 ? FIRST_ROSTER : ROSTER[world.players[owner]?.realm ?? 'crown']);
+
+/** Text that names units by their first-roster id in braces, such as "{breacher}s", with this side's own names filled in. */
+export const nameUnits = (world: World, owner: number, text: string): string => text.replace(/\{(\w+)\}/g, (_, id: string) => UNITS[unitFor(world, owner, id)]?.name ?? id);
+
+/** This side's own unit for a job. Maps, missions and the computer name units from the first roster; each realm sends its own. */
+export const unitFor = (world: World, owner: number, defId: string): string => (world.roster === 1 ? defId : counterpart(defId, world.players[owner]?.realm ?? 'crown'));
+
+/** `from` is the realm the unit comes from when that isn't its owner's: allies keep their own units. */
+export function createEntity(world: World, owner: number, wanted: string, x: number, y: number, tier = 1, from?: Realm): Entity {
+  const defId = from && world.roster !== 1 ? counterpart(wanted, from) : unitFor(world, owner, wanted);
   const def = UNITS[defId];
   if (!def) throw new Error(`unknown unit def: ${defId}`);
   const e: Entity = {
     id: world.nextId++, owner, defId, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp,
     path: [], state: 'idle', order: { type: 'none' }, plan: [], target: 0, cooldown: 0, timer: 0, tier, upgrading: false,
     queue: [], rally: null, facing: 1, cloaked: false, hitFlash: 0, vet: { hp: 0, damage: 0 },
-    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, burnUntil: 0, burnBy: 0, burnOwner: 0, risen: false, pace: 0,
+    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, shieldedUntil: 0, hastedUntil: 0, miredUntil: 0, venomUntil: 0, hiddenUntil: 0, frozenUntil: 0, ralliedUntil: 0, burnUntil: 0, burnBy: 0, burnOwner: 0, risen: false, pace: 0,
   };
   e.maxHp = baseMaxHp(world, e);
   e.hp = e.maxHp;
@@ -75,8 +86,8 @@ export function rescaleHp(world: World, e: Entity): void {
 }
 
 /** Spawn at the centre of a tile. */
-export function spawn(world: World, owner: number, defId: string, tileX: number, tileY: number, tier = 1): Entity {
-  return createEntity(world, owner, defId, toMT(tileX + 0.5), toMT(tileY + 0.5), tier);
+export function spawn(world: World, owner: number, defId: string, tileX: number, tileY: number, tier = 1, from?: Realm): Entity {
+  return createEntity(world, owner, defId, toMT(tileX + 0.5), toMT(tileY + 0.5), tier, from);
 }
 
 /** Mark or clear the 3x3 tile footprint of a planted base. */

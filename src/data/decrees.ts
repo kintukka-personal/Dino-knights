@@ -27,7 +27,7 @@ export const DECREES: Record<DecreeId, DecreeDef> = {
   warcry: { id: 'warcry', name: 'War drums', kind: 'Champion', desc: 'Your champion\'s powers recharge 30% faster.' },
   spoils: { id: 'spoils', name: 'Spoils', kind: 'Economy', desc: 'Every kill earns feed worth 25% of the enemy\'s cost.' },
   windfall: { id: 'windfall', name: 'Open the vaults', kind: 'One-time', desc: 'Get 400 feed and 400 iron now.' },
-  levy: { id: 'levy', name: 'Levy', kind: 'One-time', desc: 'Get three free Flankers now.' },
+  levy: { id: 'levy', name: 'Levy', kind: 'One-time', desc: 'Get three free raiders now.' },
   drill: { id: 'drill', name: 'Weapon drills', kind: 'Army', desc: 'Your units attack 15% faster.' },
   pikes: { id: 'pikes', name: 'Long pikes', kind: 'Army', desc: 'Your units deal 25% more damage to enemies with heavy armor.' },
   fury: { id: 'fury', name: 'No surrender', kind: 'Army', desc: 'Your units deal 30% more damage while below half health.' },
@@ -39,7 +39,7 @@ export const DECREES: Record<DecreeId, DecreeDef> = {
   caravans: { id: 'caravans', name: 'Trade caravans', kind: 'Economy', desc: 'Each of your bases makes 2 more feed and 2 more iron every second.' },
   towers: { id: 'towers', name: 'Taller towers', kind: 'Defense', desc: 'Your bases shoot 2 tiles farther.' },
   oath: { id: 'oath', name: 'Champion\'s oath', kind: 'Champion', desc: 'Your champion has 25% more health and deals 25% more damage.' },
-  riders: { id: 'riders', name: 'Call the riders', kind: 'One-time', desc: 'Get two free Tyrant Riders now.' },
+  riders: { id: 'riders', name: 'Call the riders', kind: 'One-time', desc: 'Get two free heavy cavalry units now.' },
 };
 
 export const DECREE_IDS = Object.keys(DECREES) as DecreeId[];

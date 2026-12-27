@@ -20,7 +20,7 @@ export const ALERT_KINDS: Record<string, AlertKind> = {
   'unit-attacked': { text: 'Units under attack', icon: 'crosshair', tone: 'danger', sound: 'notify' },
   'base-captured': { text: 'You lost a base. The enemy captured it', icon: 'flag', tone: 'danger', sound: 'error', vignette: true },
   'enemy-spotted': { text: 'Enemy spotted', icon: 'eye', tone: 'info', sound: 'notify' },
-  'under-capture': { text: 'Shade Agents are capturing your base. Kill them', icon: 'skull', tone: 'danger', sound: 'error', vignette: true },
+  'under-capture': { text: 'Infiltrators are capturing your base. Kill them', icon: 'skull', tone: 'danger', sound: 'error', vignette: true },
   'low-pop': { text: 'Population is full. Upgrade a base or occupy more land', icon: 'people', tone: 'brass', sound: 'notify' },
   'cant-afford': { text: 'Not enough feed or iron', icon: 'coins', tone: 'brass', sound: 'error' },
 };

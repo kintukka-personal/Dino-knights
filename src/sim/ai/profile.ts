@@ -2,7 +2,7 @@
 // All times are in game seconds; all values are unit cost (feed + iron).
 import type { Difficulty } from '../../app/config';
 import { RIVALS, type RivalId } from '../../data/rivals';
-import type { Realm } from '../../data/defs';
+import { counterpart, type Realm } from '../../data/defs';
 
 export interface Profile {
   realm: Realm;
@@ -60,8 +60,27 @@ const REALM: Record<Realm, Omit<Profile, 'realm' | 'difficulty' | 'strategicEver
   },
 };
 
+/** How much each realm likes the units that play differently from their counterparts. A named rival's own favorites still come first. */
+const OWN: Record<Realm, Record<string, number>> = {
+  crown: { warden: 1.2, crossbow_rider: 1 },
+  horde: { berserker: 2 },
+  marsh: { mender: 0.8, shellguard: 2.4 },
+};
+
+/** Plans are written with the first ten units. Turn them into the ones this realm trains. */
+function ownUnits(p: Profile): void {
+  const w: Record<string, number> = {};
+  for (const [id, n] of Object.entries(p.weights)) {
+    const own = counterpart(id, p.realm);
+    w[own] = Math.max(w[own] ?? 0, n);
+  }
+  for (const [id, n] of Object.entries(OWN[p.realm])) w[id] = Math.max(w[id] ?? 0, n);
+  p.weights = w;
+  p.raidTypes = [...new Set(p.raidTypes.map((r) => counterpart(r, p.realm)))];
+}
+
 /** A named rival changes the realm's usual plan before difficulty scales it. */
-export function makeProfile(realm: Realm, difficulty: Difficulty, rival: RivalId | null = null): Profile {
+export function makeProfile(realm: Realm, difficulty: Difficulty, rival: RivalId | null = null, roster: 1 | 2 = 1): Profile {
   const r = { ...REALM[realm], ...(rival ? RIVALS[rival].plan : {}) };
   const base: Profile = {
     ...r, realm, difficulty, tierAt: [...r.tierAt], raidTypes: [...r.raidTypes], weights: { ...r.weights },
@@ -105,5 +124,6 @@ export function makeProfile(realm: Realm, difficulty: Difficulty, rival: RivalId
     base.multiProng = true;
     base.garrison = 3;
   }
+  if (roster === 2) ownUnits(base);
   return base;
 }

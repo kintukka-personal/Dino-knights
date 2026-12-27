@@ -1,5 +1,6 @@
 // Turns one place on the Conquest map into a battle, using the same mission machinery as the campaign.
 import type { GameConfig, GameSummary } from '../app/config';
+import { isInfiltrator } from '../data/defs';
 import { RIVALS, type RivalId } from '../data/rivals';
 import { rivalChatter } from '../campaign/taunts';
 import { campGarrison, clearSide, count, lostAllBases, marchTo, minutes, nearest, obj, road, squad } from '../campaign/shared';
@@ -130,12 +131,12 @@ function strikes(id: RivalId, stage: Stage): Trigger[] {
       const bases = carriersOf(w, 0);
       if (!from || !bases[0]) return;
       const at = { x: Math.floor(from.x / MT), y: Math.floor(from.y / MT) + 4 };
-      // Shade Agents split up, one group for every base. Everyone else goes for the nearest one together.
+      // Infiltrators split up, one group for every base. Everyone else goes for the nearest one together.
       const target = nearest(bases, from) ?? bases[0];
       for (const base of units[0] === 'shade_agent' ? bases : [target])
         for (const e of squad(w, 1, units, at)) {
           marchTo(w, e, base.x, base.y);
-          if (e.defId === 'shade_agent' && base.state === 'planted') e.order = { type: 'capture', target: base.id };
+          if (isInfiltrator(e.defId) && base.state === 'planted') e.order = { type: 'capture', target: base.id };
         }
       return { x: at.x, y: at.y };
     },

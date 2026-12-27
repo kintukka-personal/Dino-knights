@@ -1,7 +1,7 @@
 // Decrees: the first time a side reaches each base tier it is offered three, and keeps one.
 import { DECREES, DECREE_IDS, FIRST_DECREES, type DecreeId } from '../data/decrees';
 import { UNITS, type UnitDef } from '../data/defs';
-import { carriersOf, createEntity, rescaleHp } from './entities';
+import { carriersOf, createEntity, rescaleHp, unitFor } from './entities';
 import { spawnPoint } from './production';
 import type { CommandResult, World } from './types';
 
@@ -38,7 +38,7 @@ export function chooseDecree(world: World, owner: number, id: DecreeId): Command
   if (free) {
     const base = carriersOf(world, owner).find((b) => b.state === 'planted');
     for (let i = 0; base && i < free.n; i++) {
-      const at = spawnPoint(world, base, UNITS[free.unit] as UnitDef);
+      const at = spawnPoint(world, base, UNITS[unitFor(world, owner, free.unit)] as UnitDef);
       createEntity(world, owner, free.unit, at.x, at.y);
     }
   }

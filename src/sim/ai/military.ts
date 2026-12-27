@@ -1,5 +1,5 @@
 // Army control: scouting, defence, camps, attack waves, raids and Shade Agent captures.
-import { UNITS } from '../../data/defs';
+import { UNITS, isInfiltrator } from '../../data/defs';
 import { MT, TICK_RATE } from '../core';
 import { canTarget } from '../combat';
 import { nearestPassable } from '../pathfinding';
@@ -7,7 +7,7 @@ import type { Entity, World } from '../types';
 import { at, centroid, cmdMove, entValue, isMilitary, tdist, unitValue, type Issue, type March, type Mind, type Pt } from './mind';
 
 const seconds = (w: World): number => w.tick / TICK_RATE;
-const FOCUS = new Set(['breacher', 'powderback']);
+const FOCUS = { has: (id: string): boolean => UNITS[id]?.cls === 'breaker' || UNITS[id]?.cls === 'artillery' };
 const CELL = 8;
 
 const alive = (world: World, ids: Iterable<number>, owner: number): Entity[] => {
@@ -83,7 +83,7 @@ function pickScout(m: Mind, world: World): Entity | null {
   }
   if (curE) return curE;
   if (seconds(world) < 15 || !m.needScout(world.tick)) return null;
-  const pick = sky ?? m.snap.units.filter((u) => u.defId === 'flanker' && !m.roles.has(u.id) && !m.inMarch(u.id)).sort((a, b) => a.id - b.id)[0];
+  const pick = sky ?? m.snap.units.filter((u) => UNITS[u.defId]?.cls === 'raider' && !m.roles.has(u.id) && !m.inMarch(u.id)).sort((a, b) => a.id - b.id)[0];
   if (!pick) return null;
   m.roles.set(pick.id, { role: 'scout' });
   return pick;
@@ -151,10 +151,10 @@ function findThreat(m: Mind): Threat | null {
   let best: Threat | null = null;
   for (const c of m.snap.carriers) {
     const cp = at(c);
-    const near = m.snap.enemyUnits.filter((e) => tdist(at(e), cp) <= 14 && (isMilitary(e.defId) || e.defId === 'shade_agent'));
+    const near = m.snap.enemyUnits.filter((e) => tdist(at(e), cp) <= 14 && (isMilitary(e.defId) || isInfiltrator(e.defId)));
     if (near.length === 0) continue;
     const value = sumValue(near);
-    if (value < 250 && !near.some((e) => e.defId === 'shade_agent')) continue;
+    if (value < 250 && !near.some((e) => isInfiltrator(e.defId))) continue;
     if (!best || value > best.value) best = { pos: centroid(near), value, base: c };
   }
   return best;
@@ -162,7 +162,7 @@ function findThreat(m: Mind): Threat | null {
 
 function hunters(m: Mind, world: World, issue: Issue): boolean {
   // Cloaked units that we can see are within 2.5 tiles of something of ours: kill them first.
-  const agents = m.snap.enemyUnits.filter((e) => e.defId === 'shade_agent' && m.snap.carriers.some((c) => tdist(at(c), at(e)) <= 13));
+  const agents = m.snap.enemyUnits.filter((e) => isInfiltrator(e.defId) && m.snap.carriers.some((c) => tdist(at(c), at(e)) <= 13));
   const captured = m.snap.bases.some((b) => b.captureProgress > 0);
   if (agents.length === 0) return false;
   void captured;
@@ -171,7 +171,7 @@ function hunters(m: Mind, world: World, issue: Issue): boolean {
   agents.sort((a, b) => tdist(at(a), ref) - tdist(at(b), ref) || a.id - b.id);
   const target = agents[0] as Entity;
   const tp = at(target);
-  const pool = m.snap.units.filter((u) => isMilitary(u.defId) && u.defId !== 'shade_agent' && tdist(at(u), tp) <= 16 && u.target !== target.id && canTarget(u, target));
+  const pool = m.snap.units.filter((u) => isMilitary(u.defId) && !isInfiltrator(u.defId) && tdist(at(u), tp) <= 16 && u.target !== target.id && canTarget(u, target));
   if (pool.length > 0) {
     m.stats.commands++;
     issue({ type: 'attack', player: m.player, ids: pool.map((u) => u.id), target: target.id });
@@ -190,7 +190,7 @@ function defend(m: Mind, world: World, issue: Issue, th: Threat): boolean {
   }
   const ids: number[] = [];
   for (const u of m.snap.units) {
-    if (!isMilitary(u.defId) || u.defId === 'shade_agent') continue;
+    if (!isMilitary(u.defId) || isInfiltrator(u.defId)) continue;
     const r = m.roles.get(u.id);
     if (r && (r.role === 'scout' || r.role === 'agent')) continue;
     ids.push(u.id);
@@ -253,7 +253,7 @@ function retreatHurt(m: Mind, issue: Issue): void {
   if (resting.length >= WOUNDED_LIMIT) for (const id of resting) m.roles.delete(id);
   const hurt: number[] = [];
   for (const u of m.snap.units) {
-    if (!isMilitary(u.defId) || u.defId === 'shade_agent') continue;
+    if (!isMilitary(u.defId) || isInfiltrator(u.defId)) continue;
     const r = m.roles.get(u.id);
     if (r && r.role !== 'hurt' && r.role !== 'raid') continue;
     if (u.hp < u.maxHp * 0.28 && !m.snap.bases.some((b) => tdist(at(b), at(u)) < 8) && !m.inMarch(u.id)) {
@@ -538,10 +538,10 @@ function raidStep(m: Mind, world: World, issue: Issue): void {
 // ---- Shade Agents ---------------------------------------------------------------------------------------
 
 function agentStep(m: Mind, world: World, issue: Issue): void {
-  const agents = m.snap.units.filter((u) => u.defId === 'shade_agent');
+  const agents = m.snap.units.filter((u) => isInfiltrator(u.defId));
   for (const a of agents) if (!m.roles.has(a.id)) m.roles.set(a.id, { role: 'agent' });
   if (agents.length === 0 || m.profile.shade === 0) return;
-  const mil = m.snap.units.filter((u) => isMilitary(u.defId) && u.defId !== 'shade_agent');
+  const mil = m.snap.units.filter((u) => isMilitary(u.defId) && !isInfiltrator(u.defId));
   const need = Math.min(2, m.profile.shade);
   if (agents.length >= need) {
     let pick: { b: Entity; score: number } | null = null;
@@ -602,7 +602,7 @@ export function thinkMilitary(m: Mind, world: World, issue: Issue): void {
   raidStep(m, world, issue);
   if (m.march) marchStep(m, world, issue);
   if (!m.march && !cloakedNear) {
-    const army = m.freeArmy().filter((u) => u.defId !== 'shade_agent');
+    const army = m.freeArmy().filter((u) => !isInfiltrator(u.defId));
     const raiders = [...m.roles.entries()].filter(([, r]) => r.role === 'raid').map(([id]) => world.entities.get(id)).filter((e): e is Entity => !!e);
     const pool = [...army, ...raiders];
     const value = sumValue(pool);

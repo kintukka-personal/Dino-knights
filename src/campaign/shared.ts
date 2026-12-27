@@ -1,7 +1,7 @@
 // Pieces every mission script uses: reads of the world, and the few safe ways to change it.
-import { BASE_TIERS } from '../data/defs';
+import { BASE_TIERS, type Realm } from '../data/defs';
 import { MT, TICK_RATE, toMT } from '../sim/core';
-import { carriersOf, layerOf } from '../sim/entities';
+import { carriersOf, layerOf, unitFor } from '../sim/entities';
 import { spawn } from '../sim/world';
 import { GRASS, inBounds, tileIndex } from '../sim/map';
 import { findPath, findTilePath, nearestPassable } from '../sim/pathfinding';
@@ -14,7 +14,11 @@ export const minutes = (m: number): number => m * 60 * TICK_RATE;
 
 // ---- shared reads ----------------------------------------------------------------------------------------
 
-export const mine = (w: World, player: number, defId: string): Entity[] => [...w.entities.values()].filter((e) => e.owner === player && e.defId === defId);
+/** A side's units of one kind, named from the first roster: its own unit of that class counts. */
+export const mine = (w: World, player: number, defId: string): Entity[] => {
+  const id = unitFor(w, player, defId);
+  return [...w.entities.values()].filter((e) => e.owner === player && e.defId === id);
+};
 export const plantedBases = (w: World, player: number): Entity[] => carriersOf(w, player).filter((c) => c.state === 'planted');
 export const topTier = (w: World, player: number): number => plantedBases(w, player).reduce((t, c) => Math.max(t, c.tier), 0);
 
@@ -91,12 +95,12 @@ export function marchTo(w: World, e: Entity, x: number, y: number): void {
   e.state = e.path.length > 0 ? 'moving' : 'idle';
 }
 
-/** Put a group on the map in a loose block around a spot. */
-export function squad(w: World, owner: number, ids: readonly string[], at: Spot): Entity[] {
+/** Put a group on the map in a loose block around a spot. Allies from another realm bring that realm's own units. */
+export function squad(w: World, owner: number, ids: readonly string[], at: Spot, from?: Realm): Entity[] {
   const wide = Math.max(2, Math.ceil(Math.sqrt(ids.length)));
   return ids.map((id, i) => {
     const t = nearestPassable(w.map, id === 'skyback' ? 'air' : 'land', at.x + (i % wide) * 2 - wide + 1, at.y + Math.floor(i / wide) * 2 - wide + 1) ?? at;
-    return spawn(w, owner, id, t.x, t.y);
+    return spawn(w, owner, id, t.x, t.y, 1, from);
   });
 }
 

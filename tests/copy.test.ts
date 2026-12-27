@@ -26,7 +26,7 @@ const offenders = (bad: RegExp, list = prose) => list.filter(({ text }) => bad.t
 describe('interface copy (docs/VOICE.md)', () => {
   it('finds the strings it is meant to check', () => {
     expect(prose.length).toBeGreaterThan(500);
-    expect(prose.some((p) => p.text.startsWith('Only Shade Agents can capture'))).toBe(true);
+    expect(prose.some((p) => p.text.startsWith('Only infiltrators can capture'))).toBe(true);
   });
 
   it('uses American spelling', () => {

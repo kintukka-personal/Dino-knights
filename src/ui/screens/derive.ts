@@ -1,62 +1,43 @@
-import { DAMAGE_MATRIX, UNITS, UNIT_ORDER, type ArmorType, type DamageType, type UnitDef } from '../../data/defs';
+import { DAMAGE_MATRIX, REALMS, ROSTER, UNITS, UNIT_ORDER, type ArmorType, type DamageType, type Realm, type UnitDef } from '../../data/defs';
+import { beatenBy, beats } from '../hud/logic';
 
-export const ARMOR_TYPES: ArmorType[] = ['light', 'medium', 'heavy', 'structure'];
-export const DAMAGE_TYPES: DamageType[] = ['slash', 'pierce', 'crush', 'blast'];
+export const unitsOf = (realm: Realm): UnitDef[] => ROSTER[realm].map((id) => UNITS[id] as UnitDef);
+export const ALL_UNITS: readonly UnitDef[] = UNIT_ORDER.map((id) => UNITS[id] as UnitDef);
+const byName = new Map(ALL_UNITS.map((u) => [u.name, u]));
+const named = (names: string[]): UnitDef[] => names.flatMap((n) => byName.get(n) ?? []);
 
-export const STRONG_AT = 1.1;
-export const WEAK_AT = 0.7;
-
-export interface MatchupLine {
-  /** short heading such as "Heavy armor" */
-  label: string;
-  /** damage multiplier */
-  mult: number;
-  /** plain explanation */
-  text: string;
-  /** units this applies to */
-  units: UnitDef[];
-}
+/** What this realm's players pay and wait for a unit. */
+export const costIn = (u: UnitDef, realm: Realm): { feed: number; iron: number } => ({ feed: Math.round(u.cost.feed * REALMS[realm].costMult), iron: Math.round(u.cost.iron * REALMS[realm].costMult) });
+export const trainSeconds = (u: UnitDef, realm: Realm): number => Math.round(u.buildTime * REALMS[realm].trainTimeMult * 10) / 10;
 
 export interface Matchups {
-  strong: MatchupLine[];
-  weak: MatchupLine[];
+  good: UnitDef[];
+  bad: UnitDef[];
+  /** built to destroy bases */
+  bases: boolean;
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const all = UNIT_ORDER.map((id) => UNITS[id]).filter((u): u is UnitDef => !!u);
-
-/**
- * Derived entirely from DAMAGE_MATRIX and the unit's own types:
- * strong = armor classes its damage type beats, and damage types its armor shrugs off;
- * weak = armor classes its damage type struggles against, and damage types that beat its armor.
- */
-export function matchups(unit: UnitDef): Matchups {
-  const strong: MatchupLine[] = [];
-  const weak: MatchupLine[] = [];
-  if (unit.attack) {
-    const dt = unit.attack.damageType;
-    for (const armor of ARMOR_TYPES) {
-      const mult = DAMAGE_MATRIX[dt][armor];
-      const targets = all.filter((u) => u.armor === armor && u.id !== unit.id);
-      const line = { label: `${cap(armor)} armor`, mult, units: targets };
-      if (mult >= STRONG_AT) strong.push({ ...line, text: `${cap(dt)} deals ×${mult} to ${armor} armor.` });
-      else if (mult <= WEAK_AT) weak.push({ ...line, text: `${cap(dt)} deals ×${mult} to ${armor} armor.` });
-    }
-  }
-  for (const dt of DAMAGE_TYPES) {
-    const mult = DAMAGE_MATRIX[dt][unit.armor];
-    const dealers = all.filter((u) => u.attack?.damageType === dt && u.id !== unit.id);
-    const line = { label: `${cap(dt)} damage`, mult, units: dealers };
-    if (mult >= STRONG_AT) weak.push({ ...line, text: `Takes ×${mult} from ${dt}.` });
-    else if (mult <= WEAK_AT) strong.push({ ...line, text: `Takes ×${mult} from ${dt}.` });
-  }
-  const extreme = (l: MatchupLine) => Math.abs(Math.log(l.mult));
-  strong.sort((a, b) => extreme(b) - extreme(a));
-  weak.sort((a, b) => extreme(b) - extreme(a));
-  return { strong, weak };
+/** The enemies this unit beats and loses to for the same money, out of every unit in the other realms. */
+export function matchups(unit: UnitDef, realm: Realm): Matchups {
+  const foes = [...new Set((['crown', 'horde', 'marsh'] as const).filter((r) => r !== realm).flatMap((r) => ROSTER[r]))];
+  // Being "good against" a unit it can barely hurt back is no use to a healer or an agent, who are not there to fight.
+  const fights = unit.cls !== 'infiltrator' && !unit.traits.some((t) => t.id === 'mend');
+  return { good: fights ? named(beats(unit, foes, 4)) : [], bad: named(beatenBy(unit, foes, 4)), bases: unit.cls === 'breaker' || unit.cls === 'artillery' };
 }
 
 export const dps = (u: UnitDef): number => (u.attack ? u.attack.damage / u.attack.cooldown : 0);
+export const dealsBy = (type: DamageType): UnitDef[] => ALL_UNITS.filter((u) => u.attack?.damageType === type);
+export const wears = (armor: ArmorType): UnitDef[] => ALL_UNITS.filter((u) => u.armor === armor);
+
+/** A worked example for one cell of the damage table: the numbers before and after armor. */
+export function example(type: DamageType, armor: ArmorType): string | null {
+  const by = dealsBy(type)[0];
+  const on = wears(armor).find((u) => u.id !== by?.id && (u.layer !== 'air' || by?.attack?.canHitAir));
+  if (!by?.attack || !on) return null;
+  const dealt = Math.round(by.attack.damage * DAMAGE_MATRIX[type][armor]);
+  const extra = armor === 'structure' && by.traits.some((t) => t.id === 'ram');
+  return extra ? null : `A ${by.name} deals ${by.attack.damage} damage per hit, and ${dealt} against ${on.isCarrier ? 'a base' : on.name.endsWith('s') ? on.name : `a ${on.name}`}.`;
+}
 
 export interface StatRange {
   hp: number;
@@ -65,24 +46,11 @@ export interface StatRange {
   damage: number;
   dps: number;
   range: number;
-  pop: number;
-  cost: number;
-  buildTime: number;
 }
 
-/** Maximum of each stat across all units; used to normalise StatBars. */
+/** The highest value of each stat among units that fight, so a bar shows how a unit compares. The Siege Corps would dwarf the rest. */
 export function statMax(): StatRange {
-  const m: StatRange = { hp: 0, speed: 0, sight: 0, damage: 0, dps: 0, range: 0, pop: 0, cost: 0, buildTime: 0 };
-  for (const u of all) {
-    m.hp = Math.max(m.hp, u.hp);
-    m.speed = Math.max(m.speed, u.speed);
-    m.sight = Math.max(m.sight, u.sight);
-    m.damage = Math.max(m.damage, u.attack?.damage ?? 0);
-    m.dps = Math.max(m.dps, dps(u));
-    m.range = Math.max(m.range, u.attack?.range ?? 0);
-    m.pop = Math.max(m.pop, u.pop);
-    m.cost = Math.max(m.cost, u.cost.feed + u.cost.iron);
-    m.buildTime = Math.max(m.buildTime, u.buildTime);
-  }
-  return m;
+  const list = ALL_UNITS.filter((u) => !u.isCarrier);
+  const top = (f: (u: UnitDef) => number): number => Math.max(...list.map(f));
+  return { hp: top((u) => u.hp), speed: top((u) => u.speed), sight: top((u) => u.sight), damage: top((u) => u.attack?.damage ?? 0), dps: top(dps), range: top((u) => u.attack?.range ?? 0) };
 }

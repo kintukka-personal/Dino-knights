@@ -1,11 +1,11 @@
 // Conquest: start a run, choose where to fight next, and choose a reward after each win.
 import { CHAMPIONS } from '../../data/champions';
 import { DECREES } from '../../data/decrees';
-import { REALMS, UNITS, type Realm } from '../../data/defs';
+import { REALMS, UNITS, counterpart, type Realm } from '../../data/defs';
 import { RELICS } from '../../data/relics';
 import { RIVALS } from '../../data/rivals';
 import { LAST, ROADS, STAGES, canReach, currentStage, difficultyAt, isOpen, openPlaces, placeOf, placesIn, postings, stageOf, type Place, type RewardKind } from '../../conquest/map';
-import { MAX_DEFEATS, PACKS, handsFull, packUnits, paysFor, slots, startLevel, winsToLevel, type ConquestRun, type Reward } from '../../conquest/run';
+import { MAX_DEFEATS, PACKS, handsFull, packText, packUnits, paysFor, slots, startLevel, winsToLevel, type ConquestRun, type Reward } from '../../conquest/run';
 import type { BattleKind, PlaceId, Stage } from '../../conquest/types';
 import { DECREE_ICON } from '../hud/decree';
 import { hudIcon } from '../hud/icons';
@@ -195,7 +195,7 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
         h('div', null, h('b', null, led ? who.name : `${who.name}'s army`), h('span', null, led ? `${who.title} · ${REALMS[who.realm].name}` : REALMS[who.realm].name))) : null,
       won ? null : h('ul', { class: 'dk-cq__facts' },
         h('li', null, iconEl(goal.icon), h('div', null, h('b', null, p.id === LAST ? 'Final battle' : goal.name), goal.text)),
-        who ? h('li', null, iconEl('eye'), h('div', null, h('b', null, 'How they fight'), led ? who.style : `They use a lot of ${UNITS[who.favor]?.name ?? 'unit'}s.`)) : null,
+        who ? h('li', null, iconEl('eye'), h('div', null, h('b', null, 'How they fight'), led ? who.style : `They use a lot of ${UNITS[counterpart(who.favor, who.realm)]?.name ?? 'unit'}s.`)) : null,
         trick ? h('li', { class: 'is-trick' }, iconEl('warn'), h('div', null, h('b', null, 'Watch out'), trick)) : null,
         who && led ? h('li', null, iconEl('target'), h('div', null, h('b', null, 'How to beat them'), who.advice)) : null,
         p.id === LAST ? null : h('li', null, iconEl(pays.length > 1 ? 'trophy' : PAYS[post.reward].icon), h('div', null, h('b', null, pays.length > 1 ? 'Three rewards' : 'Reward'), pays.length > 1 ? 'Choose a relic, then a decree, then new troops, supplies or another bonus.' : `${PAYS[post.reward].text}.`))),
@@ -231,7 +231,7 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
   function rewardCard(r: ConquestRun, o: Reward): HTMLElement {
     const pack = o.kind === 'troops' ? PACKS.find((p) => p.id === o.id) : undefined;
     const joins = pack ? packUnits(r, pack) : [];
-    const [name, desc] = o.kind === 'relic' ? [RELICS[o.id].name, RELICS[o.id].desc] : o.kind === 'decree' ? [DECREES[o.id].name, DECREES[o.id].desc] : [pack?.name ?? '', pack?.copies ? `You get two more of the unit you have most: ${UNITS[joins[0] ?? '']?.name ?? 'Flanker'}.` : pack?.desc ?? ''];
+    const [name, desc] = o.kind === 'relic' ? [RELICS[o.id].name, RELICS[o.id].desc] : o.kind === 'decree' ? [DECREES[o.id].name, DECREES[o.id].desc] : pack ? [packText(r, pack).name, packText(r, pack).desc] : ['', ''];
     const pic = o.kind === 'relic' ? relicBadge(o.id, 'is-big') : o.kind === 'decree' ? h('span', { class: 'dk-boon is-big', html: hudIcon(DECREE_ICON[o.id]) }) : joins[0] ? h('span', { class: 'dk-cq__troops' }, sprite(joins[0], r.realm)) : h('span', { class: 'dk-boon is-big', html: hudIcon(PACK_ICON[pack?.id ?? ''] ?? 'coins') });
     return h(
       'button', { type: 'button', class: 'dk-cq__reward dk-panel', 'data-reward': o.id, onClick: () => {

@@ -10,7 +10,7 @@ import type { Component, HudCtx } from './component';
 import { bar, img, kbd, setText, toggle } from './dom';
 import { hudIcon, type HudIconName } from './icons';
 import {
-  GRID_KEYS, QUEUE_SLOTS, activeSubgroup, beatenBy, beats, buildSubgroups, cardLayout, fmtSecs, queueProgress, secs, tierName, trainStats, upgradeInfo,
+  GRID_KEYS, QUEUE_SLOTS, activeSubgroup, beatenBy, beats, buildSubgroups, cardLayout, fmtSecs, queueProgress, rivalUnits, secs, tierName, trainStats, upgradeInfo,
   type ActionId, type CardSlot, type Subgroup,
 } from './logic';
 import { trainCost } from '../../sim/world';
@@ -20,7 +20,7 @@ const ACTION_META: Record<Exclude<ActionId, 'train'>, { icon: HudIconName; label
   attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click the map to send units there. They\'ll fight anything they meet on the way.' },
   stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Cancel the current order and stand still.' },
   hold: { icon: 'hold', label: 'Hold', title: 'Hold position', body: 'Stay in this spot. Your units attack enemies in reach but never chase them.' },
-  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy base. Your Shade Agents will walk over and capture it.' },
+  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy base. Your infiltrators will walk over and capture it.' },
   plant: { icon: 'plant', label: 'Occupy', title: 'Occupy this spot', body: 'Takes 3 seconds. Your Siege Corps becomes a base that gathers feed and iron, trains units and shoots at enemies.' },
   unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until it occupies land again.' },
   upgrade: { icon: 'upgrade', label: 'Upgrade', title: 'Upgrade base', body: 'Upgrade your base to the next tier. It gets more health, gathers more and supports a bigger army.' },
@@ -61,8 +61,9 @@ export function createCommandCard(ctx: HudCtx): Component {
       ];
       if (def.attack) stats.push({ label: 'Damage', value: `${def.attack.damage} ${def.attack.damageType}` });
       stats.push({ label: 'Armor', value: def.armor });
-      const good = beats(def);
-      const bad = beatenBy(def);
+      const foes = rivalUnits(game.world, game.localPlayer);
+      const good = beats(def, foes);
+      const bad = beatenBy(def, foes);
       if (good.length) stats.push({ label: 'Beats', value: good.join(', '), tone: 'ok' });
       if (bad.length) stats.push({ label: 'Loses to', value: bad.join(', '), tone: 'danger' });
       return {
@@ -118,7 +119,7 @@ export function createCommandCard(ctx: HudCtx): Component {
     if (s.dim) btn.classList.add('is-dim');
     if (s.toggled) btn.classList.add('is-toggled');
     btn.setAttribute('aria-disabled', String(!s.enabled));
-    btn.dataset.coach = s.kind === 'train' ? `train-${s.defId}` : (s.action ?? '');
+    btn.dataset.coach = s.kind === 'train' ? `train-${UNITS[s.defId ?? '']?.cls}` : (s.action ?? '');
     if (s.kind === 'train' && s.defId) {
       const def = UNITS[s.defId] as (typeof UNITS)[string];
       const p = game.world.players[game.localPlayer];

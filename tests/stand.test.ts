@@ -254,7 +254,7 @@ describe('twists', () => {
     expect(w.siege!.cleared).toBe(0);
     run(w, 4.5);
     const back = [...w.entities.values()].find((e) => e.risen) as Entity;
-    expect(back.defId).toBe('royal_guard');
+    expect(back.defId).toBe('skullcracker');
     expect(back.maxHp / 2).toBeCloseTo(back.hp, -1);
     killEntity(w, back, 0);
     expect(w.stand!.rising).toEqual([]);
@@ -417,8 +417,8 @@ describe('end screen tips', () => {
   it('shows a realm its own tips only', () => {
     for (const [realm, mine] of [['crown', 'As the Crown,'], ['horde', 'As the Horde,'], ['marsh', 'As the Marsh Lords,']] as const) {
       const own = tipsFor(realm, false).filter((t) => t.startsWith('As the '));
-      expect(own).toHaveLength(1);
-      expect(own[0]).toContain(mine);
+      expect(own.length).toBeGreaterThan(0);
+      for (const t of own) expect(t).toContain(mine);
     }
     expect(tipsFor('crown', true).some((t) => /hover|right-click/i.test(t))).toBe(false);
   });

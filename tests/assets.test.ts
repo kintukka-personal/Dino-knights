@@ -2,16 +2,17 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import index from '../src/data/assetIndex.json';
-import { UNITS, type Realm } from '../src/data/defs';
+import { ROSTER, UNITS, type Realm } from '../src/data/defs';
 
 const REALM_IDS: Realm[] = ['crown', 'horde', 'marsh'];
 const spritesDir = join(__dirname, '../assets/sprites/final');
 
 describe('asset index', () => {
-  it('has a sprite for every unit in every realm, and files exist on disk', () => {
+  it('has a sprite for every unit in every realm that trains it, and files exist on disk', () => {
     const units = index.units as Record<string, Record<string, string>>;
-    for (const id of Object.keys(UNITS)) {
-      for (const realm of REALM_IDS) {
+    expect(Object.keys(units).filter((id) => !UNITS[id])).toEqual([]);
+    for (const realm of REALM_IDS) {
+      for (const id of [...ROSTER[realm], 'champion']) {
         const file = units[id]?.[realm];
         expect(file, `${id}/${realm}`).toBeTruthy();
         expect(existsSync(join(spritesDir, file!)), file).toBe(true);

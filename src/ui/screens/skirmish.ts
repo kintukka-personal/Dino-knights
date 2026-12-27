@@ -1,4 +1,4 @@
-import { REALMS, UNITS, UNIT_ORDER, START_RESOURCES, type Realm } from '../../data/defs';
+import { REALMS, ROSTER, UNITS, START_RESOURCES, type Realm } from '../../data/defs';
 import { RIVALS, isRival, type RivalId } from '../../data/rivals';
 import { DEFAULT_CONFIG, MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type Difficulty, type GameConfig, type MapSize } from '../../app/config';
 import { h } from '../kit/h';
@@ -66,7 +66,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const paintDetail = () => {
     const def = REALMS[cfg.playerRealm];
     const portrait = services.portraitFor('tyrant_rider', cfg.playerRealm);
-    const strip = UNIT_ORDER.map((id) => {
+    const strip = ROSTER[cfg.playerRealm].map((id) => {
       const src = services.spriteFor(id, cfg.playerRealm);
       const u = UNITS[id];
       if (!u || !src) return null;

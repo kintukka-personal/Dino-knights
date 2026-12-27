@@ -138,6 +138,9 @@ export type VoiceFamily = 'trex' | 'raptor' | 'velo' | 'trike' | 'allo' | 'ptero
 export const VOICE_FAMILY: Record<string, VoiceFamily> = {
   flanker: 'raptor', royal_guard: 'allo', tyrant_rider: 'trex', shade_agent: 'velo', marsh_ranger: 'plesio',
   powderback: 'anky', siege_corps: 'brachio', breacher: 'trike', river_reaper: 'spino', skyback: 'ptero', champion: 'trex',
+  crossbow_rider: 'plesio', warden: 'anky',
+  ravager: 'allo', skullcracker: 'trike', venom_spitter: 'raptor', gorehorn: 'trike', berserker: 'spino',
+  reed_runner: 'raptor', shellguard: 'anky', mist_walker: 'velo', gatecrusher: 'spino', mender: 'plesio',
 };
 export function familyFor(defId: string): VoiceFamily | null { return VOICE_FAMILY[defId] ?? null; }
 

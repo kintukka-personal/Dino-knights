@@ -3,6 +3,8 @@ import { MISSIONS } from '../campaign/missions';
 import { affordable, CHALLENGES, perkCost, type CampaignRun, type Challenge } from '../campaign/run';
 import { medalsFor, medalTotal } from '../data/boons';
 import type { Realm } from '../data/defs';
+import { DECREE_IDS, type DecreeId } from '../data/decrees';
+import { RELIC_IDS, type RelicId } from '../data/relics';
 import { CHOICES } from '../campaign/story';
 import type { Difficulty, GameSummary } from './config';
 import { weeklyScore } from './weekly';
@@ -36,9 +38,12 @@ export interface Progress {
   challenge: Challenge;
   perks: string[];
   choices: Record<string, string>;
+  /** the collection: every relic carried and decree chosen, in any battle */
+  relics: RelicId[];
+  decrees: DecreeId[];
 }
 
-export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, stands: {}, weekly: null, won: 0, lost: 0, streak: 0, conquests: {}, hardConquests: 0, challenge: 'normal', perks: [], choices: {} });
+export const emptyProgress = (): Progress => ({ completed: [], stars: {}, bestWave: 0, stands: {}, weekly: null, won: 0, lost: 0, streak: 0, conquests: {}, hardConquests: 0, challenge: 'normal', perks: [], choices: {}, relics: [], decrees: [] });
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
@@ -74,7 +79,9 @@ export function sanitizeProgress(raw: unknown): Progress {
     if (o) choices[c.id] = o.id;
   }
   const names = Array.isArray(r.perks) ? r.perks.filter((x): x is string => typeof x === 'string') : [];
+  const known = <T extends string>(v: unknown, all: readonly T[]): T[] => (Array.isArray(v) ? all.filter((id) => v.includes(id)) : []);
   return {
+    relics: known(r.relics, RELIC_IDS), decrees: known(r.decrees, DECREE_IDS),
     challenge: CHALLENGES.find((c) => c.id === r.challenge)?.id ?? 'normal',
     choices, perks: affordable(names, sumStars(stars)),
     completed: Array.isArray(r.completed) ? r.completed.filter((x): x is string => typeof x === 'string') : [],
@@ -97,6 +104,13 @@ export function saveProgress(p: Progress): void {
   } catch {
     /* storage may be unavailable in a sandboxed frame; progress then lasts for the session */
   }
+}
+
+/** Add to the collection. Gives back the same object when there is nothing new, so callers know not to save. */
+export function collect(p: Progress, found: { relics?: readonly RelicId[]; decrees?: readonly DecreeId[] }): Progress {
+  const relics = (found.relics ?? []).filter((id) => !p.relics.includes(id));
+  const decrees = (found.decrees ?? []).filter((id) => !p.decrees.includes(id));
+  return relics.length + decrees.length === 0 ? p : { ...p, relics: [...p.relics, ...relics], decrees: [...p.decrees, ...decrees] };
 }
 
 /** Progress after a finished game. Never lowers a record. */

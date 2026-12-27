@@ -1,6 +1,7 @@
 import { Application, Assets, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import index from '../data/assetIndex.json';
-import { BASE_TIERS, PLANT_TICKS, REALMS, UNITS, type Realm } from '../data/defs';
+import { BASE_TIERS, PLANT_TICKS, REALMS, UNITS, isInfiltrator, type Realm } from '../data/defs';
+import { spriteFile } from '../data/sprites';
 import type { SimEvent } from '../sim/events';
 import { siteBlocked } from '../sim/commands';
 import { toTiles } from '../sim/core';
@@ -151,6 +152,8 @@ export class GameRenderer {
     this.fx.addListener((e) => this.onSimEvent(e));
   }
 
+  private fetching = new Set<string>();
+
   /** Load the sprites needed for the realms in play, plus any painted terrain/decor art. */
   async loadAssets(realms: Realm[], opts: { art?: boolean } = {}): Promise<void> {
     const files = new Set<string>();
@@ -210,10 +213,21 @@ export class GameRenderer {
   private textureFor(e: REntity, realm: Realm): { key: string; tex: Texture } | null {
     const def = UNITS[e.defId];
     if (!def) return null;
-    const file = def.isCarrier ? assets.tiers[realm]?.[String(e.tier)] : assets.units[e.defId]?.[realm];
+    const file = def.isCarrier ? assets.tiers[realm]?.[String(e.tier)] : spriteFile(e.defId, realm);
     if (!file) return null;
     const tex = this.textures.get(file);
+    if (!tex) this.fetchSprite(file);
     return tex ? { key: file, tex } : null;
+  }
+
+  /** Allies from another realm bring units nobody expected when the battle loaded. Their sprites load as they arrive. */
+  private fetchSprite(file: string): void {
+    if (this.fetching.has(file)) return;
+    this.fetching.add(file);
+    void Assets.load<Texture>(spriteUrl(file)).then((tex) => {
+      tex.source.autoGenerateMipmaps = true;
+      this.textures.set(file, tex);
+    }).catch(() => undefined);
   }
 
   private makeView(e: REntity): View {
@@ -420,7 +434,7 @@ export class GameRenderer {
       // cloaked: ghostly for the owner, with a shimmer
       let alpha = 1;
       // A whole army under Mist has to stay easy to follow; a lone agent may be faint.
-      if (e.cloaked) alpha = (e.defId === 'shade_agent' ? 0.3 : 0.55) + 0.1 * Math.sin(t * 7 + e.id) + 0.05 * Math.sin(t * 19 + e.id * 2);
+      if (e.cloaked) alpha = (isInfiltrator(e.defId) ? 0.3 : 0.55) + 0.1 * Math.sin(t * 7 + e.id) + 0.05 * Math.sin(t * 19 + e.id * 2);
       mesh.alpha = alpha;
       v.puppet.flash.visible = v.flash > 0.01;
       v.puppet.flash.alpha = v.flash * (v.structure ? 0.3 : 0.7) * alpha;

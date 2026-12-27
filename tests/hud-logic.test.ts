@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_TIERS, UNITS, UNIT_ORDER } from '../src/data/defs';
+import { BASE_TIERS, ROSTER, UNITS, UNIT_ORDER } from '../src/data/defs';
 import { Game } from '../src/game';
 import { setFootprint } from '../src/sim/entities';
 import {
@@ -81,7 +81,7 @@ describe('command card layout', () => {
     const { game } = setup();
     plant(game, 4);
     const slots = cardLayout(game, activeSubgroup(game));
-    expect(slots.filter((s) => s.kind === 'train').map((s) => s.defId)).toEqual(UNIT_ORDER);
+    expect(slots.filter((s) => s.kind === 'train').map((s) => s.defId)).toEqual(ROSTER.crown);
     expect(slots.slice(0, 10).map((s) => s.hotkey).join('')).toBe(GRID_KEYS.slice(0, 10).join(''));
     expect(slots.slice(0, 10).every((s) => s.enabled && !s.locked)).toBe(true);
   });
@@ -198,8 +198,8 @@ describe('what beats what', () => {
   it('agrees both ways and never lists a unit against itself', () => {
     const all = UNIT_ORDER.map((id) => UNITS[id]!);
     for (const a of all) {
-      expect(beats(a)).not.toContain(a.name);
-      for (const name of beats(a)) expect(beats(all.find((u) => u.name === name)!, 99), `${a.name} beats ${name}`).not.toContain(a.name);
+      expect(beats(a, UNIT_ORDER)).not.toContain(a.name);
+      for (const name of beats(a, UNIT_ORDER)) expect(beats(all.find((u) => u.name === name)!, UNIT_ORDER, 99), `${a.name} beats ${name}`).not.toContain(a.name);
     }
   });
 });

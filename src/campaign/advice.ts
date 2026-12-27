@@ -24,8 +24,8 @@ export const baseStep: Step = {
 };
 
 const trainStep: Step = {
-  id: 'train', focus: 'train-royal_guard',
-  text: 'Train an army. Press Q for a Flanker or W for a Royal Guard.',
+  id: 'train', focus: 'train-defender',
+  text: 'Train an army. Press Q for a {flanker} or W for a {royal_guard}.',
   done: (v) => planted(v).some((b) => b.queue.length > 0 || b.tier > 1) || (v.world.players[v.player]?.stats.unitsTrained ?? 0) > 0,
 };
 
@@ -58,7 +58,7 @@ export const SKIRMISH_STEPS: Step[] = [
   upgradeStep,
   {
     id: 'win', focus: 'army',
-    text: 'To win, destroy or capture every enemy base. Bring a big army, with Breachers or Tyrant Riders to break the walls.',
+    text: 'To win, destroy or capture every enemy base. Bring a big army, with {breacher}s to break the walls.',
     done: (v) => (v.world.players[v.player]?.stats.structuresDestroyed ?? 0) > 0 || (army(v).length >= 14 && seconds(v) > 240) || seconds(v) > 540,
   },
 ];

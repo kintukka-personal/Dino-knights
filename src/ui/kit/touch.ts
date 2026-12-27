@@ -26,7 +26,7 @@ const SWAPS: readonly [RegExp, string][] = [
   [/Press B to resume/g, 'Tap play to resume'],
   [/[Pp]ress 0 to select (everyone|your whole army)/g, 'Tap Army'],
   [/, or press H to jump to it/g, ', or tap Base'],
-  [/Press Q for a Flanker or W for a Royal Guard/g, 'Tap Flanker or Guard'],
+  [/Press Q for a (.+?) or W for a (.+?)\./g, 'Tap $1 or $2.'],
   [/press Q three times or click the button/g, 'tap the Flanker button three times'],
   [/Press Q while no base is selected to use their first power/g, 'Tap the first power beside their portrait'],
   [/Press Q: Stomp/g, 'Tap Stomp: it'],

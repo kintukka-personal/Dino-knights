@@ -1,6 +1,6 @@
 // The scripted missions: an escort, a prison break, a race for water, a robbery, a siege, a hunt for one captain and the last war.
 // Scripts may only change the world from setup, update and triggers, and only from what the world and the run hold.
-import { UNITS } from '../data/defs';
+import { UNITS, type Realm } from '../data/defs';
 import { MT, TICK_RATE, toMT } from '../sim/core';
 import { championOf, setChampionLevel } from '../sim/champion';
 import { carriersOf, rescaleHp, setFootprint } from '../sim/entities';
@@ -69,7 +69,7 @@ export const theLongRoad: Mission = {
     garrison(w, ENEMY, muster(4 * k, ['royal_guard', 'flanker', 'flanker', 'flanker']), a);
     garrison(w, ENEMY, muster(6 * k, ['royal_guard', 'tyrant_rider', 'flanker', 'royal_guard', 'flanker', 'powderback']), b);
     stock(w, PLAYER, 700, 550);
-    if (run.choices.riders === 'keep') squad(w, PLAYER, ['flanker', 'flanker', 'flanker'], { x: homeOf(w).x + 4, y: homeOf(w).y - 6 });
+    if (run.choices.riders === 'keep') squad(w, PLAYER, ['flanker', 'flanker', 'flanker'], { x: homeOf(w).x + 4, y: homeOf(w).y - 6 }, 'horde');
     set(w, 'next', seconds(80));
   },
   update: (w, run) => {
@@ -158,14 +158,16 @@ export const aLoudNight: Mission = {
     squad(w, PLAYER, ['flanker', 'flanker', 'flanker', 'tyrant_rider', 'tyrant_rider'], start);
     const gate = farOf(w);
     clearGround(w, gate, 3);
+    // Patrols used to jam on their loop. Now they all arrive, so each patrol and pen has one unit fewer. Saves from before keep the old numbers.
+    const fewer = w.roster === 1 ? 0 : 1;
     pensOf(w).forEach((s, i) => {
       clearGround(w, s, 2);
       road(w, start, s);
-      garrison(w, ENEMY, muster((PEN_GUARDS[i] as string[]).length * force(run), PEN_GUARDS[i] as string[]), s);
+      garrison(w, ENEMY, muster(((PEN_GUARDS[i] as string[]).length - fewer) * force(run), PEN_GUARDS[i] as string[]), s);
     });
     road(w, pensOf(w)[1] as Spot, gate);
     garrison(w, ENEMY, muster(10 * force(run), ['royal_guard', 'marsh_ranger', 'royal_guard', 'tyrant_rider', 'flanker']), gate);
-    for (const s of beat(w).slice(1)) squad(w, ENEMY, muster(3 * force(run), ['flanker', 'flanker', 'royal_guard']), nearestPassable(w.map, 'land', s.x, s.y) ?? s);
+    for (const s of beat(w).slice(1)) squad(w, ENEMY, muster((3 - fewer) * force(run), ['flanker', 'flanker', 'royal_guard']), nearestPassable(w.map, 'land', s.x, s.y) ?? s);
   },
   // Patrols walk a loop. Each unit remembers its next stop by its id and the clock, so there is nothing to store.
   update: (w) => {
@@ -319,7 +321,7 @@ export const theTollRoad: Mission = {
   hints: [
     { atTick: 0, text: 'Occupy a spot for your base and train an army. The road runs right past you, so you can choose where to attack.' },
     { when: (w) => get(w, 'sent') >= 1, text: 'The first wagon is on the road. Follow its ring on the minimap. Wagons can\'t fight back, so kill the guards first.' },
-    { when: (w) => get(w, 'taken') >= 1, text: 'Tyrant Riders and River Reapers destroy wagons the fastest.' },
+    { when: (w) => get(w, 'taken') >= 1, text: 'Gatecrushers destroy wagons the fastest. You need a Fortress to train them.' },
     { when: (w) => get(w, 'through') >= 1, text: 'A wagon got through. Attack the next one earlier on the road.' },
   ],
   objectives: [
@@ -400,10 +402,10 @@ const nearHome = (w: World): Spot => {
   const b = carriersOf(w, PLAYER)[0];
   return b ? { x: Math.floor(b.x / MT), y: Math.floor(b.y / MT) } : homeOf(w);
 };
-const arrive = (w: World, ids: string[]): { x: number; y: number } => {
+const arrive = (w: World, ids: string[], from?: Realm): { x: number; y: number } => {
   const b = nearHome(w);
   const s = nearestPassable(w.map, 'land', b.x + 5, b.y - 4) ?? b;
-  squad(w, PLAYER, ids, s);
+  squad(w, PLAYER, ids, s, from);
   return centre(s);
 };
 
@@ -443,8 +445,8 @@ export const nightOfHorns: Mission = {
     if (w.players[PLAYER]?.champion?.id === 0) set(w, 'fell', 1);
   },
   triggers: [
-    { id: 'rook', notice: 'The Crown has arrived with Royal Guards and a Powderback.', when: (w) => cleared(w) >= 3, run: (w) => arrive(w, ['royal_guard', 'royal_guard', 'royal_guard', 'powderback']) },
-    { id: 'thorn', notice: 'The Marsh has arrived with Rangers and River Reapers.', when: (w) => cleared(w) >= 5, run: (w) => arrive(w, ['marsh_ranger', 'marsh_ranger', 'river_reaper', 'river_reaper']) },
+    { id: 'rook', notice: 'The Crown has arrived with Royal Guards and a Powderback.', when: (w) => cleared(w) >= 3, run: (w) => arrive(w, ['royal_guard', 'royal_guard', 'royal_guard', 'powderback'], 'crown') },
+    { id: 'thorn', notice: 'The Marsh has arrived with Marsh Rangers and River Reapers.', when: (w) => cleared(w) >= 5, run: (w) => arrive(w, ['marsh_ranger', 'marsh_ranger', 'river_reaper', 'river_reaper'], 'marsh') },
   ],
   chatter: [
     { when: (w) => w.tick > seconds(12), lines: [{ who: 'ash', text: 'I hate waiting.' }, { who: 'brak', text: 'Here they come, Warchief!' }] },
@@ -575,7 +577,11 @@ function plantAt(w: World, owner: number, s: Spot, tier: number): Entity {
 const helpAt = (i: 0 | 1 | 2, minute: number) => ({
   id: `help${i}`,
   when: (w: World) => w.tick >= minutes(minute),
-  run: (w: World) => arrive(w, friends(w).filter((_, n) => i === 2 || n === i).flatMap((r) => HELP[r])),
+  run: (w: World) => {
+    let where = centre(nearHome(w));
+    for (const r of friends(w).filter((_, n) => i === 2 || n === i)) where = arrive(w, HELP[r], r);
+    return where;
+  },
 });
 
 export const chancellorsTable: Mission = {
@@ -597,8 +603,8 @@ export const chancellorsTable: Mission = {
   hints: [
     { atTick: 0, text: 'You have enough resources for a Keep, so upgrade right away. You\'ll need stronger units to break into the Fortress.' },
     { when: (w) => get(w, 'fired.help0') > 0, text: 'Your allies have arrived at your base. You control them now.' },
-    { when: (w) => topTier(w, PLAYER) >= 3, text: 'Train Breachers to destroy the Fortress, and put Royal Guards in front to protect them.' },
-    { atTick: minutes(9), text: 'If you can\'t break through, lure the defenders away and send Shade Agents in to capture the base.' },
+    { when: (w) => topTier(w, PLAYER) >= 3, text: 'Train {breacher}s to destroy the Fortress, and put {royal_guard}s in front to protect them.' },
+    { atTick: minutes(9), text: 'If you can\'t break through, lure the defenders away and send {shade_agent} in to capture the base.' },
   ],
   objectives: [
     obj('win', 'Destroy or capture every enemy base', (w) => w.players[ENEMY]?.eliminated === true, { progress: (w) => `${crownBases(w)} left` }),

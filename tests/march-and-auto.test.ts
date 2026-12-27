@@ -92,7 +92,7 @@ describe('automatic powers', () => {
 
   it('spares Stomp on one weak enemy, and uses only the powers that are switched on and unlocked', () => {
     const one = scene(1).g.world;
-    for (const e of one.entities.values()) if (e.defId === 'flanker' && e.owner === 1) e.hp = 40;
+    for (const e of one.entities.values()) if (UNITS[e.defId]?.cls === 'raider' && e.owner === 1) e.hp = 40;
     expect(autoPower(one, 0, new Set<PowerSlot>([0]))).toBeNull();
     expect(autoPower(scene(3, 1, 'horde').g.world, 0, new Set<PowerSlot>([2]))).toBeNull();
     expect(autoPower(scene(3, 3, 'horde').g.world, 0, new Set<PowerSlot>([2]))).toBe('roar');

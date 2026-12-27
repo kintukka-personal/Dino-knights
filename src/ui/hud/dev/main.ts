@@ -1,5 +1,6 @@
 // Dev harness: a real Game with a fake camera and the HUD mounted over a dark backdrop.
 import index from '../../../data/assetIndex.json';
+import { spriteFile } from '../../../data/sprites';
 import type { Realm } from '../../../data/defs';
 import { Game, type CameraApi } from '../../../game';
 import { toMT } from '../../../sim/core';
@@ -35,7 +36,7 @@ if (base0) camera.centerOnTile(base0.x / 1000, base0.y / 1000);
 
 const services = {
   audio: { ui: (n: string) => ((window as unknown as { __sfx: string[] }).__sfx ??= []).push(n) },
-  spriteFor: (u: string, r: Realm) => (idx.units[u]?.[r] ? `/sprites/${idx.units[u]?.[r]}` : null),
+  spriteFor: (u: string, r: Realm) => (spriteFile(u, r) ? `/sprites/${spriteFile(u, r)}` : null),
   portraitFor: (u: string, r: Realm) => (idx.portraits[u]?.[r] ? `/portraits/${idx.portraits[u]?.[r]}` : null),
   tierSpriteFor: (r: Realm, t: number) => (idx.tiers[r]?.[String(t)] ? `/sprites/${idx.tiers[r]?.[String(t)]}` : null),
   onMenu: () => game.toast?.('Menu would open here.', 'info'),

@@ -1,10 +1,11 @@
-import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
+import { BASE_TIERS, DAMAGE_MATRIX, MELEE, REALMS, TRAIT, hasTrait, isRanged, type DamageType } from '../data/defs';
 import { BANNER, HASTE, SHIELD } from '../data/champions';
 import { BOON, TWIST } from '../data/boons';
 import { DECREE } from '../data/decrees';
 import { RELIC } from '../data/relics';
 import { campFell } from './relics';
 import { hasRelic, inAura } from './relicstate';
+import { helped } from './traits';
 import { boonFactor, ignite, onDeath, onHit, onStruck } from './boons';
 import { hasBoon, hasTwist } from './standstate';
 import { creditKill, championFell } from './champion';
@@ -52,11 +53,8 @@ export function edgeGap(a: Entity, b: Entity): number {
   return distMT(a, b) - Math.round((collisionRadius(a) + collisionRadius(b)) * MT);
 }
 
-/** Anything that reaches farther than this shoots. */
-const MELEE = 2.2;
-
-/** How much faster a unit attacks, from decrees and relics. */
-const attackRate = (world: World, e: Entity): number => (hasDecree(world, e.owner, 'drill') ? 1 + DECREE.drill : 1) * (inAura(world, e, 'flag') ? 1 + RELIC.flag : 1);
+/** How much faster a unit attacks, from decrees, relics and Frenzy. */
+const attackRate = (world: World, e: Entity): number => (hasDecree(world, e.owner, 'drill') ? 1 + DECREE.drill : 1) * (inAura(world, e, 'flag') ? 1 + RELIC.flag : 1) * (e.hp * 2 < e.maxHp && hasTrait(unitDef(e), 'frenzy') ? TRAIT.frenzy : 1);
 
 function attackProfile(world: World, e: Entity): { damage: number; damageType: DamageType; range: number; cooldown: number; minRange: number; splash: number; canHitAir: boolean } | null {
   const def = unitDef(e);
@@ -93,15 +91,20 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
   if (!adef.isCarrier && inAura(world, attacker, 'horn')) dmg *= 1 + RELIC.horn;
   if (!tdef.isCarrier && inAura(world, target, 'shield')) dmg *= 1 - RELIC.shield;
   // Flank: busy targets are exposed.
-  if (adef.id === 'flanker' && target.target !== 0 && target.target !== attacker.id) dmg *= 1.5;
+  if (hasTrait(adef, 'flank') && target.target !== 0 && target.target !== attacker.id) dmg *= TRAIT.flank;
   // Charge: a long run-up before the first hit.
-  if (adef.id === 'tyrant_rider' && attacker.runUp >= 3 * MT) dmg *= 1.8;
-  // Ram: planted bases take heavy damage from Breachers.
-  if (adef.id === 'breacher' && isStructure(target)) dmg *= 2.5;
+  if (hasTrait(adef, 'charge') && attacker.runUp >= 3 * MT) dmg *= TRAIT.charge;
+  // Ram: planted bases take heavy damage from wall breakers.
+  if (hasTrait(adef, 'ram') && isStructure(target)) dmg *= TRAIT.ram;
   // River assault: stronger in water.
-  if (adef.id === 'river_reaper' && inWater(world, attacker)) dmg *= 1.25;
-  // Brace: Royal Guard standing still takes less.
-  if (tdef.id === 'royal_guard' && target.stillTicks >= 10) dmg *= 0.7;
+  if (hasTrait(adef, 'river-assault') && inWater(world, attacker)) dmg *= TRAIT.assault;
+  // Brace: a Royal Guard standing still takes less.
+  if (hasTrait(tdef, 'brace') && target.stillTicks >= 10) dmg *= TRAIT.brace;
+  if (hasTrait(adef, 'finish') && !isStructure(target) && target.hp * 2 < target.maxHp) dmg *= TRAIT.finish;
+  if (hasTrait(adef, 'skyshot') && isAir(target)) dmg *= TRAIT.skyshot;
+  if (hasTrait(tdef, 'shell') && (adef.isCarrier || isRanged(adef))) dmg *= TRAIT.shell;
+  if (target.venomUntil > world.tick) dmg *= TRAIT.venom;
+  if (!tdef.isCarrier && helped(world, target, 'bulwark')) dmg *= TRAIT.bulwark;
   return Math.max(1, Math.round(dmg * boonFactor(world, attacker, target)));
 }
 
@@ -202,7 +205,7 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
   const ranged = prof.range > MELEE || prof.splash > 0;
   e.cooldown = Math.max(1, Math.round((prof.cooldown * TICK_RATE) / (e.hastedUntil > world.tick ? 1 + HASTE.attack : 1)));
   e.lastCombatTick = world.tick;
-  if (unitDef(e).id === 'tyrant_rider') e.runUp = 0;
+  if (hasTrait(unitDef(e), 'charge')) e.runUp = 0;
   e.facing = t.x >= e.x ? 1 : -1;
   world.events.push({
     type: 'attack', attacker: e.id, target: t.id, defId: e.defId, owner: e.owner,
@@ -213,6 +216,7 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
   if (hero && hasRelic(world, e.owner, 'torch')) ignite(world, t, e.id, e.owner);
   if (!ranged) {
     onHit(world, e.id, e.owner, t, false);
+    if (hasTrait(unitDef(e), 'daze') && !isStructure(t)) t.miredUntil = Math.max(t.miredUntil, world.tick + TRAIT.daze * TICK_RATE);
     damageEntity(world, t, damage, e.id, e.owner);
     if (hero && hasRelic(world, e.owner, 'ruby')) e.hp = Math.min(e.maxHp, e.hp + Math.round(damage * RELIC.ruby));
     onStruck(world, e, t, damage);
@@ -223,6 +227,7 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
   world.pending.push({
     tick: world.tick + flight, attacker: e.id, owner: e.owner, target: t.id, x: t.x, y: t.y,
     damage, damageType: prof.damageType, fromBase: unitDef(e).isCarrier === true, splash: Math.round(prof.splash * MT), canHitAir: prof.canHitAir,
+    ...(hasTrait(unitDef(e), 'venom') ? { venom: true } : {}),
   });
 }
 
@@ -254,6 +259,7 @@ export function stepPending(world: World): void {
       }
     } else if (centre) {
       onHit(world, p.attacker, p.owner, centre, p.fromBase);
+      if (p.venom && !isStructure(centre)) centre.venomUntil = world.tick + TRAIT.venomSeconds * TICK_RATE;
       damageEntity(world, centre, p.damage, p.attacker, p.owner);
     }
   }
@@ -266,8 +272,8 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
   if (e.hitFlash > 0) e.hitFlash--;
   const prof = attackProfile(world, e);
 
-  // Shade Agents are cloaked while out of combat.
-  e.cloaked = e.hiddenUntil > world.tick || def.id === 'shade_agent' && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
+  // Infiltrators are cloaked while out of combat.
+  e.cloaked = e.hiddenUntil > world.tick || hasTrait(def, 'cloak') && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
 
   if (!prof || e.frozenUntil > world.tick) {
     e.target = 0;

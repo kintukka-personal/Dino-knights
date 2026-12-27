@@ -1,9 +1,10 @@
 // Pure HUD logic: subgroups, command card layout, reasons, queue maths. No DOM in here so it can be tested in node.
-import { BASE_TIERS, DAMAGE_MATRIX, REALMS, UNITS, UNIT_ORDER, type Cost, type DamageType, type Realm, type UnitDef } from '../../data/defs';
+import { BASE_TIERS, DAMAGE_MATRIX, REALMS, TRAIT, UNITS, UNIT_ORDER, hasTrait, isInfiltrator, isRanged, type Cost, type DamageType, type Realm, type UnitDef } from '../../data/defs';
 import type { Game } from '../../game';
 import { SPEEDS } from '../../game';
 import { TICK_RATE } from '../../sim/core';
 import { canAfford, canTrain, popUsed, trainCost, trainTicks, upgradeCost, upgradeTicks } from '../../sim/world';
+import { rosterOf } from '../../sim/entities';
 import type { Entity, QueueItem, World } from '../../sim/types';
 
 export const QUEUE_SLOTS = 5;
@@ -192,14 +193,17 @@ export function damageNote(type: DamageType): string {
 
 /**
  * How well `a` does against `b` for the same money: damage race times staying power, over cost squared.
- * 1 is an even trade. Traits that always apply in that match-up (Ram, Brace) are counted.
+ * 1 is an even trade. Traits that count in this match-up are included, at half strength when they only apply for part of a fight.
  */
 export function tradeScore(a: UnitDef, b: UnitDef): number {
   const hit = (x: UnitDef, y: UnitDef): number => {
     if (!x.attack || (y.layer === 'air' && !x.attack.canHitAir)) return 0;
     let d = (x.attack.damage / x.attack.cooldown) * DAMAGE_MATRIX[x.attack.damageType][y.armor];
-    if (x.id === 'breacher' && y.isCarrier) d *= 2.5;
-    if (y.id === 'royal_guard') d *= 0.85;
+    if (hasTrait(x, 'ram') && y.isCarrier) d *= TRAIT.ram;
+    if (hasTrait(x, 'skyshot') && y.layer === 'air') d *= TRAIT.skyshot;
+    for (const t of ['finish', 'frenzy'] as const) if (hasTrait(x, t)) d *= (1 + TRAIT[t]) / 2;
+    if (hasTrait(y, 'brace')) d *= (1 + TRAIT.brace) / 2;
+    if (hasTrait(y, 'shell') && isRanged(x)) d *= TRAIT.shell;
     return d * (1 + (x.attack.splash ?? 0) * 0.5) * (1 + Math.max(0, x.attack.range - 2) * 0.05);
   };
   const cost = (u: UnitDef): number => u.cost.feed + u.cost.iron;
@@ -208,16 +212,22 @@ export function tradeScore(a: UnitDef, b: UnitDef): number {
   return mine / theirs;
 }
 
-const fighters = (): UnitDef[] => UNIT_ORDER.map((id) => UNITS[id] as UnitDef).filter((u) => u.attack !== null && u.id !== 'shade_agent');
+const fighters = (ids: readonly string[]): UnitDef[] => ids.map((id) => UNITS[id] as UnitDef).filter((u) => u.attack !== null && !isInfiltrator(u.id) && !hasTrait(u, 'mend'));
 
-/** Up to `n` unit names that beat this one for the same money, best first. */
-export function beatenBy(def: UnitDef, n = 3): string[] {
-  return fighters().filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(u, def) })).filter((x) => x.s > 0 && (def.isCarrier || def.isChampion || x.s > 1.05)).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
+/** Every unit this side's enemies can train. */
+export function rivalUnits(world: World, player: number): readonly string[] {
+  const foes = world.players.filter((p) => p.id !== player && !p.isNeutral);
+  return foes.length > 0 ? [...new Set(foes.flatMap((p) => rosterOf(world, p.id)))] : UNIT_ORDER;
 }
 
-export function beats(def: UnitDef, n = 3): string[] {
+/** Up to `n` unit names out of `ids` that beat this one for the same money, best first. */
+export function beatenBy(def: UnitDef, ids: readonly string[], n = 3): string[] {
+  return fighters(ids).filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(u, def) })).filter((x) => x.s > 0 && (def.isCarrier || def.isChampion || x.s > 1.05)).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
+}
+
+export function beats(def: UnitDef, ids: readonly string[], n = 3): string[] {
   if (!def.attack) return [];
-  return fighters().filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(def, u) })).filter((x) => x.s > 1.05).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
+  return fighters(ids).filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(def, u) })).filter((x) => x.s > 1.05).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
 }
 
 // ---- upgrade / plant info ------------------------------------------------------------------
@@ -240,7 +250,7 @@ export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
   if (!next || !cost) {
     return { nextTier: null, name: 'Citadel', cost: null, seconds: 0, unlocks: [], popCap: 0, blurb: '', enabled: false, reason: 'This base is fully upgraded.' };
   }
-  const unlocks = Object.values(UNITS).filter((u) => u.minTier === next.tier && !u.isChampion).map((u) => u.name);
+  const unlocks = rosterOf(world, base.owner).map((id) => UNITS[id] as UnitDef).filter((u) => u.minTier === next.tier).map((u) => u.name);
   const info: UpgradeInfo = {
     nextTier: next.tier, name: next.name, cost, seconds: upgradeTicks(world, base.owner, base.tier) / TICK_RATE, unlocks,
     popCap: next.popCap, blurb: next.blurb, enabled: true,
@@ -320,7 +330,7 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   const w = game.world;
   if (sub.kind === 'base') {
     const bases = sub.entities;
-    UNIT_ORDER.forEach((defId, i) => {
+    rosterOf(w, game.localPlayer).forEach((defId, i) => {
       slots[i] = trainSlot(w, bases, defId, i);
     });
     return slots;
@@ -335,7 +345,7 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'Nothing selected can attack. Select units that can fight.' }, game.commandMode === 'attackMove');
   slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
   slots[2] = actionSlot(2, 'hold', 'D', { enabled: canAttack, reason: 'Nothing selected can hold position. Select units that can fight.' });
-  if (sub.defId === 'shade_agent') slots[3] = actionSlot(3, 'capture', '', { enabled: true });
+  if (isInfiltrator(sub.defId)) slots[3] = actionSlot(3, 'capture', '', { enabled: true });
   return slots;
 }
 

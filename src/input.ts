@@ -1,5 +1,5 @@
 import { groupPace, isRetreat, queued } from './orders';
-import { UNITS } from './data/defs';
+import { UNITS, isInfiltrator } from './data/defs';
 import type { Game } from './game';
 import { GameRenderer } from './render/renderer';
 import { MT, toMT, toTiles } from './sim/core';
@@ -82,7 +82,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     const run = again || (!queue.queue && isRetreat(game, units, x, y));
     const player = game.localPlayer;
     // Agents break cloak when they fight, so they never pick one on the way.
-    const quiet = run ? units : units.filter((e) => e.defId === 'shade_agent' || UNITS[e.defId]?.isCarrier);
+    const quiet = run ? units : units.filter((e) => isInfiltrator(e.defId) || UNITS[e.defId]?.isCarrier);
     const bold = units.filter((e) => !quiet.includes(e));
     // Asking twice means hurry, so the fast ones stop waiting for the slow.
     const pace = { ...(again ? {} : groupPace(game, units)), ...queue };
@@ -108,7 +108,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     const planted = sel.filter((e) => UNITS[e.defId]?.isCarrier && e.state === 'planted');
     const movers = sel.filter((e) => !(UNITS[e.defId]?.isCarrier && e.state !== 'idle' && e.state !== 'moving'));
     if (hit && hit.owner !== p) {
-      const shades = sel.filter((e) => e.defId === 'shade_agent').map((e) => e.id);
+      const shades = sel.filter((e) => isInfiltrator(e.defId)).map((e) => e.id);
       if (UNITS[hit.defId]?.isCarrier && hit.state === 'planted' && shades.length > 0 && !game.world.players[hit.owner]?.isNeutral) {
         game.issue({ type: 'capture', player: p, ids: shades, target: hit.id, ...queue });
         const rest = ids.filter((id) => !shades.includes(id));

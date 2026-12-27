@@ -54,17 +54,29 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 ## The game
 
 **Realms.** The Crown has tougher bases but trains slowly. The Horde trains fast and cheap, earns feed from kills and
-has weaker bases. The Marsh Lords' land units wade through water, and their bases gather 30% more. All three use the same
-ten units.
+has weaker bases. The Marsh Lords' land units wade through water, and their bases gather 30% more. Each realm
+trains ten units: the same nine jobs, plus one unit nobody else has.
 
 **Bases.** The Siege Corps is a base that can walk. It takes 3 seconds to occupy a spot. A base gathers the feed and iron
 in reach, trains units and shoots at enemies. Four tiers (Outpost, Keep, Fortress, Citadel) unlock units, raise the
 population limit and strengthen the base. Units from a Fortress or Citadel start tougher. If you lose your last Siege
 Corps, you lose the battle. You can have up to three.
 
-**Units.** Flanker, Royal Guard, Tyrant Rider, Shade Agents, Marsh Ranger, Powderback, Breacher, River Reaper,
-Skyback, Siege Corps. Each has an armor type and a damage type (slash, pierce, crush, blast) that decide what it is good
-against, and at least one trait: Flank, Brace, Charge, Cloak and Capture, Swimmer, Siege fire, Ram, River assault, Far sight.
+**Units.** Units with the same job share a key in every realm. Each has an armor type and a damage type (slash, pierce, crush,
+blast) that decide what it is good against, and at least one trait.
+
+| Job | The Crown | The Horde | The Marsh Lords |
+|---|---|---|---|
+| Fast raider | Flanker | Ravager | Reed Runner |
+| Defender | Royal Guard | Skullcracker | Shellguard |
+| Heavy cavalry | Tyrant Rider | Tyrant Rider | River Reaper |
+| Infiltrator | Shade Agents | Shade Agents | Mist Walkers |
+| Ranger | Crossbow Rider | Venom Spitter | Marsh Ranger |
+| Artillery | Powderback | Powderback | Powderback |
+| Wall breaker | Breacher | Gorehorn | Gatecrusher |
+| Unique | Warden (protector) | Berserker (frenzied fighter) | Mender (healer) |
+| Flying scout | Skyback | Skyback | Skyback |
+| Base carrier | Siege Corps | Siege Corps | Siege Corps |
 
 **Champions.** Each side has one: Marshal Rook, Warchief Ash or Reeve Thorn. They gain levels from kills nearby, learn
 three powers, and return to base after falling. Rook has Stomp, Banner and Shield wall. Ash has Rampage, Battle cry and Roar.
@@ -90,10 +102,12 @@ bases and Skye attacks from the air. Overlord Mordane is the last battle of a Co
 
 **Relics.** A cleared mercenary camp drops one of 24. Walk any unit over it and your champion carries it, up to three at once.
 
+**Collection.** The Codex lists all 24 relics and 24 decrees and marks the ones you have carried or chosen.
+
 **Veterans and healing.** Units rank up after two, five and nine kills. They heal near a base when they are out of combat.
 
 **The map.** Seeded lakes, cliffs, resource clusters and mercenary camps that guard some of the feed and iron and
-give you feed and iron for every mercenary you defeat. Fog of war with explored memory. Marsh units and River Reapers use the water; Skybacks ignore it.
+give you feed and iron for every mercenary you defeat. Fog of war with explored memory. Every Marsh Lords land unit can wade, and most of their own units swim. Skybacks fly over it.
 
 **The opponent.** A computer player with three difficulties and a personality per realm. It plays by the same rules
 and sees only what its units see.

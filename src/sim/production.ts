@@ -6,7 +6,7 @@ import { BASE_TIERS, MAX_POP, REALMS, UNITS, type UnitDef } from '../data/defs';
 import { MT, TICK_RATE, toMT } from './core';
 import { BOON, TWIST } from '../data/boons';
 import { hasBoon, hasTwist } from './standstate';
-import { baseMaxHp, carriersOf, createEntity, distMT, hasDecree, layerOf, player, unitDef } from './entities';
+import { baseMaxHp, carriersOf, createEntity, distMT, hasDecree, layerOf, player, rosterOf, unitDef } from './entities';
 import { findPath, tilePassable } from './pathfinding';
 import type { CommandResult, Entity, World } from './types';
 
@@ -83,6 +83,7 @@ export function canTrain(world: World, baseId: number, defId: string): CommandRe
   const base = world.entities.get(baseId);
   const def: UnitDef | undefined = UNITS[defId];
   if (!base || !def || def.isChampion || !unitDef(base).isCarrier) return { ok: false, reason: 'Only a base can train units.' };
+  if (!rosterOf(world, base.owner).includes(defId)) return { ok: false, reason: `${REALMS[player(world, base.owner).realm].name} can't train ${def.name}.` };
   if (base.state !== 'planted') return { ok: false, reason: 'Occupy land first.' };
   if (def.minTier > base.tier) return { ok: false, reason: `${def.name} needs a ${tierName(def.minTier)}.` };
   if (base.queue.length >= QUEUE_LIMIT) return { ok: false, reason: `The queue is full (${QUEUE_LIMIT}). Wait for a unit to finish, or cancel one.` };

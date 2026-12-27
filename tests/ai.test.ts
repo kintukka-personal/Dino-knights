@@ -128,9 +128,9 @@ describe('difficulty and personality', () => {
       }
       return part / Math.max(1, all);
     };
-    const heavy = ['royal_guard', 'powderback', 'breacher'];
-    const fast = ['flanker', 'tyrant_rider'];
-    const wet = ['marsh_ranger', 'river_reaper', 'skyback'];
+    const heavy = ['royal_guard', 'skullcracker', 'shellguard', 'powderback', 'breacher', 'gorehorn', 'gatecrusher', 'warden'];
+    const fast = ['flanker', 'ravager', 'reed_runner', 'tyrant_rider', 'berserker'];
+    const wet = Object.values(UNITS).filter((u) => u.layer !== 'land').map((u) => u.id);
     const crown = { heavy: share('crown', heavy), fast: share('crown', fast), wet: share('crown', wet) };
     const horde = { heavy: share('horde', heavy), fast: share('horde', fast), wet: share('horde', wet) };
     const marsh = { heavy: share('marsh', heavy), fast: share('marsh', fast), wet: share('marsh', wet) };
@@ -184,8 +184,8 @@ describe('counters and tactics', () => {
     };
     seed('skyback', 6);
     const vsAir = unitWeights(mind, w, 3);
-    expect(vsAir.get('marsh_ranger')!).toBeGreaterThan(vsAir.get('royal_guard') ?? 0);
-    expect(vsAir.get('marsh_ranger')!).toBeGreaterThan(baseline.get('marsh_ranger')!);
+    expect(vsAir.get('crossbow_rider')!).toBeGreaterThan(vsAir.get('royal_guard') ?? 0);
+    expect(vsAir.get('crossbow_rider')!).toBeGreaterThan(baseline.get('crossbow_rider')!);
     seed('royal_guard', 6);
     const vsHeavy = unitWeights(mind, w, 3);
     const ratio = (m: Map<string, number>, a: string, b: string): number => (m.get(a) ?? 0) / Math.max(0.001, m.get(b) ?? 0);

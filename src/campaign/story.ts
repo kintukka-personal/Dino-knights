@@ -19,10 +19,10 @@ const CAST: Record<StorySpeaker, Speaker> = {
   ash: { name: 'Warchief Ash', title: 'Warchief of the Horde', realm: 'horde', face: { kind: 'portrait', unit: 'champion' }, side: 'left' },
   thorn: { name: 'Reeve Thorn', title: 'Reeve of the Marsh', realm: 'marsh', face: { kind: 'portrait', unit: 'champion' }, side: 'left' },
   pell: { name: 'Quartermaster Pell', title: 'Rook\'s second', realm: 'crown', face: { kind: 'base', tier: 1 }, side: 'right' },
-  brak: { name: 'Scout Brak', title: 'Leads Ash\'s scouts', realm: 'horde', face: { kind: 'sprite', unit: 'flanker' }, side: 'right' },
+  brak: { name: 'Scout Brak', title: 'Leads Ash\'s scouts', realm: 'horde', face: { kind: 'sprite', unit: 'ravager' }, side: 'right' },
   fenna: { name: 'Ranger Fenna', title: 'Thorn\'s second', realm: 'marsh', face: { kind: 'sprite', unit: 'marsh_ranger' }, side: 'right' },
   vane: { name: 'Chancellor Vane', title: 'Chancellor of the Crown', realm: 'crown', face: { kind: 'base', tier: 4 }, side: 'right' },
-  dross: { name: 'Captain Dross', title: 'Mercenary captain', realm: 'horde', face: { kind: 'sprite', unit: 'breacher' }, side: 'right' },
+  dross: { name: 'Captain Dross', title: 'Mercenary captain', realm: 'horde', face: { kind: 'sprite', unit: 'gorehorn' }, side: 'right' },
 };
 
 export const SPEAKERS: Record<SpeakerId, Speaker> = {
@@ -216,7 +216,7 @@ export const AFTER: Record<string, Scene> = {
       question: 'What should happen to the captured riders?',
       options: [
         { id: 'free', label: 'Send them home', effect: 'Three Tyrant Riders come back to help you in Night of Horns.', reply: say('pell', 'They\'re gone, Marshal. One of them even said thank you.') },
-        { id: 'keep', label: 'Keep their mounts', effect: 'Three extra Flankers join you in the next mission, The Long Road.', reply: say('pell', 'That\'s three more raptors for us. One\'s already bitten the cook.') },
+        { id: 'keep', label: 'Keep their mounts', effect: 'Three Ravagers join you in the next mission, The Long Road.', reply: say('pell', 'That\'s three carnotaurs for us. One\'s already bitten the cook.') },
       ],
     },
   },

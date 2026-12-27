@@ -17,7 +17,7 @@ import { VIS_VISIBLE } from './sim/vision';
 import { step } from './sim/world';
 import type { Command, Entity, World } from './sim/types';
 import { sidePowers } from './sim/champion';
-import { carriersOf } from './sim/entities';
+import { carriersOf, nameUnits } from './sim/entities';
 
 export interface LoggedCommand {
   tick: number;
@@ -266,7 +266,7 @@ export class Game {
     const v = { world: this.world, player: this.localPlayer, selected: this.selected };
     while (this.stepIdx < this.steps.length && (this.steps[this.stepIdx] as Step).done(v)) this.stepIdx++;
     const s = this.world.over ? undefined : this.steps[this.stepIdx];
-    this.guide = s ? { id: s.id, text: s.text, focus: s.focus ?? null, point: s.point?.(v) ?? null } : null;
+    this.guide = s ? { id: s.id, text: nameUnits(this.world, this.localPlayer, s.text), focus: s.focus ?? null, point: s.point?.(v) ?? null } : null;
   }
 
   /** How many guide steps are behind the player. Saved with a battle, so advice does not start over. */
@@ -374,7 +374,7 @@ export class Game {
       const due = (h.atTick !== undefined && w.tick >= h.atTick) || (h.when?.(w) ?? false);
       if (due) {
         this.shownHints.add(i);
-        this.hint = h.text;
+        this.hint = nameUnits(this.world, this.localPlayer, h.text);
       }
     });
     const fail = m.failure?.(w, this.localPlayer) ?? null;

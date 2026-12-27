@@ -2,6 +2,7 @@
 import { CHAMPIONS } from '../../data/champions';
 import { RIVALS } from '../../data/rivals';
 import { UNITS } from '../../data/defs';
+import { rosterOf, unitFor } from '../../sim/entities';
 import { h } from '../kit/h';
 import type { Component, HudCtx } from './component';
 import { bar, img, setText } from './dom';
@@ -33,8 +34,8 @@ export function createTarget({ game, services }: HudCtx): Component {
         shown = sig;
         const who = p?.isNeutral ? 'Mercenary ' : '';
         setText(name, def.isChampion ? `${p?.rival ? RIVALS[p.rival].name : CHAMPIONS[realm].name}, level ${e.rank + 1}` : isBase(e) ? `Enemy ${tierName(e.tier)}` : `${who}${def.name}`);
-        const best = beatenBy(def);
-        setText(tip, isBase(e) ? `Bring ${best.slice(0, 2).join(' or ')}, or capture it with Shade Agents.` : best.length ? `Beat it with ${best.join(', ')}.` : 'No unit is strong against it. Attack with a bigger army.');
+        const best = beatenBy(def, rosterOf(game.world, game.localPlayer));
+        setText(tip, isBase(e) ? `Bring ${best.slice(0, 2).join(' or ')}, or capture it with ${UNITS[unitFor(game.world, game.localPlayer, 'shade_agent')]?.name}.` : best.length ? `Beat it with ${best.join(', ')}.` : 'No unit is strong against it. Attack with a bigger army.');
         pic.replaceChildren(img((isBase(e) ? services.tierSpriteFor?.(realm, e.tier) : null) ?? services.spriteFor(e.defId, realm), 'hud-img'));
       }
       setHp(hp.fill, e.hp / e.maxHp);

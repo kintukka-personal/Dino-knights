@@ -34,6 +34,11 @@ const out = process.env.QA_OUT || '/tmp/dino-qa'; require('fs').mkdirSync(out, {
       await p.waitForSelector('.dk-shell'); await p.waitForTimeout(900);
       await p.getByRole('button', { name: btn }).first().click(); await p.waitForTimeout(900);
       await p.screenshot({ path: `${out}/4-${label}.png` });
+      const tabs = p.getByRole('tab');
+      for (let i = 1; i < (await tabs.count()); i++) {
+        await tabs.nth(i).click(); await p.waitForTimeout(400);
+        await p.screenshot({ path: `${out}/4-${label}-${i + 1}.png` });
+      }
     });
   }
   console.log('\nproblems:', problems.length ? '\n' + problems.join('\n') : 'none');
