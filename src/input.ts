@@ -53,6 +53,18 @@ export interface InputHandle {
 }
 
 const DOUBLE_CLICK_MS = 350;
+
+/** Tells a double click from someone clicking over and over to steer: only two clicks on one spot count, and a third takes it back. */
+export function doubleClicks(): (now: number, x: number, y: number) => boolean {
+  let last = { t: -Infinity, x: 0, y: 0 };
+  let run = 0;
+  return (now, x, y) => {
+    run = now - last.t < DOUBLE_CLICK_MS ? run + 1 : 1;
+    const near = Math.hypot(x - last.x, y - last.y) < 1.5 * MT;
+    last = { t: now, x, y };
+    return run === 2 && near;
+  };
+}
 const PAN_SPEED = 1000; // px per second at zoom 1
 const EDGE = 14;
 /** A fingertip covers about this many px around the point it reports. */
@@ -68,17 +80,15 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
 
   const playerOrder = (): Entity[] => game.selectedEntities();
 
-  let lastWalk = { t: 0, x: 0, y: 0 };
+  const twice = doubleClicks();
   /**
-   * Send units to a point. They fight whatever they meet, because that is what people expect of an army; a second
-   * click on the same spot, or a click that leads away from a fight, makes them run instead. A queued order does neither:
+   * Send units to a point. They fight whatever they meet, because that is what people expect of an army; a double
+   * click, or a click that leads away from a fight, makes them run instead. A queued order does neither:
    * nobody knows yet what the unit will meet when its turn comes.
    */
   const walk = (units: Entity[], x: number, y: number, queue: { queue?: true }): void => {
     if (units.length === 0) return;
-    const now = performance.now();
-    const again = !queue.queue && now - lastWalk.t < DOUBLE_CLICK_MS && Math.hypot(x - lastWalk.x, y - lastWalk.y) < 1.5 * MT;
-    lastWalk = { t: now, x, y };
+    const again = twice(performance.now(), x, y) && !queue.queue;
     const run = again || (!queue.queue && isRetreat(game, units, x, y));
     const player = game.localPlayer;
     // Agents break cloak when they fight, so they never pick one on the way.
@@ -88,7 +98,6 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     const pace = { ...(again ? {} : groupPace(game, units)), ...queue };
     if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y, ...pace });
     if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y, ...pace });
-    if (again) game.toast?.('Your units are running and won\'t stop to fight.', 'info');
   };
 
   /** Where an order goes. A click in the forest around the map means the closest ground on it. */

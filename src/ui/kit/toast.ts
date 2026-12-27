@@ -14,7 +14,21 @@ export interface Toaster {
 /** Stack of short messages that dismiss themselves. Mount `el` anywhere inside the scaled shell. */
 export function createToaster(): Toaster {
   const el = h('div', { class: 'dk-toasts', role: 'status', 'aria-live': 'polite' });
+  /** What is on screen now, so that a repeated message stays up longer instead of stacking. */
+  const shown = new Map<string, { t: HTMLElement; timer: number }>();
   const push = (message: string, kind: ToastKind = 'info') => {
+    const key = `${kind} ${message}`;
+    const leave = (t: HTMLElement): number => window.setTimeout(() => {
+      if (shown.get(key)?.t === t) shown.delete(key);
+      t.classList.remove('is-in');
+      window.setTimeout(() => t.remove(), 300);
+    }, 3600);
+    const same = shown.get(key);
+    if (same?.t.isConnected) {
+      window.clearTimeout(same.timer);
+      same.timer = leave(same.t);
+      return;
+    }
     const t = h(
       'div',
       { class: `dk-toast dk-toast--${kind}` },
@@ -25,10 +39,7 @@ export function createToaster(): Toaster {
     while (el.children.length > 4) el.firstElementChild?.remove();
     sfx(kind === 'error' ? 'error' : 'notify');
     requestAnimationFrame(() => t.classList.add('is-in'));
-    window.setTimeout(() => {
-      t.classList.remove('is-in');
-      window.setTimeout(() => t.remove(), 300);
-    }, 3600);
+    shown.set(key, { t, timer: leave(t) });
   };
   return { el, push };
 }
