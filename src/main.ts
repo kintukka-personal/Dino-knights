@@ -8,7 +8,7 @@ import { showScene } from './app/scene';
 import { MusicDirector } from './app/director';
 import { clearBattle, loadBattle, snapshot, storeBattle, type SavedBattle } from './app/savegame';
 import { audio } from './audio';
-import { isUnlocked, loadProgress, medalCount, medalsWon, nextMission, quickDifficulty, recordGame, runOf, recordConquest, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
+import { collect, isUnlocked, loadProgress, medalCount, medalsWon, nextMission, quickDifficulty, recordGame, runOf, recordConquest, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
 import { daysLeft, shareText, weekOf, weeklyConfig, weeklyScore } from './app/weekly';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
 import { CHALLENGES, PERKS } from './campaign/run';
@@ -110,7 +110,7 @@ const services: ShellServices = {
     return null;
   },
   missions: [],
-  progress: { next: null, bestWave: 0, stands: {}, medals: 0, won: 0, quickDifficulty: 'recruit' },
+  progress: { relics: [], decrees: [], next: null, bestWave: 0, stands: {}, medals: 0, won: 0, quickDifficulty: 'recruit' },
   campaign: { chapters: [], challenge: 'normal', challenges: CHALLENGES, stars: 0, starsLeft: 0, perks: [] },
   conquest: { run: null, wins: {}, hardWins: 0, saved: null, restartCosts: false },
 };
@@ -151,9 +151,19 @@ function playScene(mission: Mission, scene: Scene | undefined, card: boolean, th
 /** This battle belongs to the Conquest in progress, not to one that was thrown away. */
 const isMine = (run: ConquestRun, c: GameConfig | undefined): boolean => !!c?.conquest && run.status === 'active' && isOpen(c.conquest.place, run) && postings(run)[c.conquest.place].seed === c.seed;
 
+/** Mark relics and decrees as found in the collection. */
+function remember(found: Parameters<typeof collect>[1]): void {
+  const next = collect(progress, found);
+  if (next === progress) return;
+  progress = next;
+  saveProgress(progress);
+  Object.assign(services.progress, { relics: progress.relics, decrees: progress.decrees });
+}
+
 function setConquest(run: ConquestRun | null): void {
   conquest = run;
   storeRun(run);
+  if (run) remember({ relics: run.relics, decrees: run.decrees });
   refreshMissions();
 }
 
@@ -163,6 +173,7 @@ function refreshMissions(): void {
   const week = weekOf(today);
   const challenge = weeklyConfig(week);
   services.progress = {
+    relics: progress.relics, decrees: progress.decrees,
     next: nextMission(progress), bestWave: progress.bestWave, stands: progress.stands, medals: medalCount(progress),
     weekly: { week, realm: challenge.playerRealm, twists: challenge.stand?.twists ?? [], daysLeft: daysLeft(today), best: progress.weekly?.week === week ? progress.weekly : null },
     won: progress.won, quickDifficulty: quickDifficulty(progress), saved: saved ? { title: savedTitle(saved), minutes: Math.floor(saved.tick / 1200) } : null,
@@ -363,6 +374,11 @@ async function startGame(opts: StartOptions): Promise<void> {
       view.handleEvents(events);
       audio.handleEvents(events, viewInfo(game, view));
       director.onEvents(events);
+      if (game.isReplay) return;
+      for (const e of events) {
+        if (e.type === 'relicTaken' && e.owner === game.localPlayer) remember({ relics: [e.relic] });
+        else if (e.type === 'decree' && e.owner === game.localPlayer) remember({ decrees: [e.decree] });
+      }
     }),
   );
   unsubs.push(game.onGameOver((summary) => onGameOver(game, summary)));
@@ -608,6 +624,7 @@ function parseQuick(): Partial<GameConfig> | null {
 }
 
 async function main(): Promise<void> {
+  if (conquest) remember({ relics: conquest.relics, decrees: conquest.decrees });
   refreshMissions();
   const root = document.getElementById('ui-root') as HTMLElement;
   shell = mountShell(root, hooks, services);

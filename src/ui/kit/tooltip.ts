@@ -16,6 +16,10 @@ export interface TooltipContent {
   hotkey?: string;
   /** extra line in warning colour, e.g. why something is unavailable */
   note?: string;
+  /** a worked example, set apart from the rule it explains */
+  example?: string;
+  /** open under the anchor, so what is above it stays readable */
+  below?: boolean;
 }
 
 type Getter = TooltipContent | (() => TooltipContent | null | undefined);
@@ -42,12 +46,13 @@ function render(c: TooltipContent): void {
   if (c.stats && c.stats.length) {
     nodes.push(h('dl', { class: 'dk-tip__stats' }, ...c.stats.flatMap((s) => [h('dt', null, s.label), h('dd', { class: `num ${s.tone ? `is-${s.tone}` : ''}` }, s.value)])));
   }
+  if (c.example) nodes.push(h('p', { class: 'dk-tip__example' }, c.example));
   const note = c.note && inputCopy(c.note);
   if (note) nodes.push(h('p', { class: 'dk-tip__note' }, note));
   t.replaceChildren(...nodes);
 }
 
-function place(anchor: HTMLElement): void {
+function place(anchor: HTMLElement, below = false): void {
   const t = ensure();
   const scale = settings.get().uiScale;
   t.style.transform = `translate(0px, 0px) scale(${scale})`;
@@ -57,7 +62,7 @@ function place(anchor: HTMLElement): void {
   const gap = 8;
   let x = r.left + r.width / 2 - w / 2;
   let y = r.top - hgt - gap;
-  if (y < gap) y = r.bottom + gap;
+  if (y < gap || (below && r.bottom + gap + hgt < innerHeight - gap)) y = r.bottom + gap;
   if (y + hgt > innerHeight - gap) y = Math.max(gap, innerHeight - hgt - gap);
   x = Math.min(Math.max(gap, x), Math.max(gap, innerWidth - w - gap));
   t.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${scale})`;
@@ -68,7 +73,7 @@ export function showTooltip(anchor: HTMLElement, content: TooltipContent): void 
   owner = anchor;
   render(content);
   const t = ensure();
-  place(anchor);
+  place(anchor, content.below);
   t.classList.add('is-on');
 }
 

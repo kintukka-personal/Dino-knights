@@ -114,7 +114,7 @@ export function mountShell(root: HTMLElement, hooks: AppHooks, services: ShellSe
     if (id === 'title') setRealm('crown');
     next.el.classList.remove('dk-screen--hidden');
     requestAnimationFrame(() => requestAnimationFrame(() => next.el.classList.add('is-active')));
-    next.onShow?.();
+    next.onShow?.(backTo);
   }
 
   const openFromPause = (id: 'settings' | 'help') => {

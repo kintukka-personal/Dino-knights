@@ -167,6 +167,21 @@
 .dk-badge--realm { --frame: var(--realm-hi); color: var(--realm-hi); }
 .dk-badge--realm::before { background: color-mix(in srgb, var(--realm-dim) 55%, var(--panel)); }
 
+/* One color for each damage type, layer and reach (kit/kinds.ts) */
+.is-slash { --kind: #ff8f7d; }
+.is-pierce { --kind: #f2d15c; }
+.is-crush { --kind: #d3a5ff; }
+.is-blast { --kind: #ffa24d; }
+.is-land { --kind: #bccf6b; }
+.is-amphibious { --kind: #55d3c0; }
+.is-air { --kind: #9fcbff; }
+.is-ranged { --kind: #f7a8cf; }
+.is-melee { --kind: #d8c6a4; }
+.is-armor { --kind: #b9c0c9; }
+.is-realm { --kind: var(--realm-hi); }
+.dk-badge--kind { --frame: color-mix(in srgb, var(--kind) 60%, transparent); height: 28px; font: 600 15px/1 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--kind); pointer-events: auto; }
+.dk-badge--kind::before { background: color-mix(in srgb, var(--kind) 13%, var(--panel)); }
+
 /* ---------- Panel ---------- */
 .dk-panel { --cut: 8px; display: flex; flex-direction: column; min-width: 0; }
 .dk-panel__head {
@@ -412,6 +427,7 @@
 .dk-tip__stats .is-ok { color: var(--ok); }
 .dk-tip__stats .is-danger { color: #e98a77; }
 .dk-tip__stats .is-dim { color: var(--ink-faint); }
+.dk-tip__example { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); color: var(--ink-dim); }
 .dk-tip__note { margin-top: 8px; color: #e98a77; font-style: italic; }
 
 /* ---------- Toasts ---------- */

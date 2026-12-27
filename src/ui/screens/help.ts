@@ -1,133 +1,162 @@
+import { RANK_KILLS } from '../../data/champions';
+import { MAX_POP, PLANT_TICKS } from '../../data/defs';
 import { MAX_RELICS } from '../../data/relics';
-import { BASE_TIERS, MAX_POP, PLANT_TICKS, REALMS, UNITS } from '../../data/defs';
-import { h } from '../kit/h';
-import { Kbd, Panel, SectionHead, Card } from '../kit/components';
+import { MAX_DEFEATS } from '../../conquest/run';
+import { TICK_RATE } from '../../sim/core';
+import { Card, Kbd, Panel, Tabs } from '../kit/components';
+import { clear, h, type Child } from '../kit/h';
 import { iconEl, type IconName } from '../kit/icons';
 import { focusFirst, screenFrame } from './common';
 import type { ScreenContext, ScreenInstance } from './types';
 
-type Row = [keys: string[], action: string];
+/** Keys are written "Shift + Click" when held together, and "Q, W, E" when each does its own thing. */
+type Row = [keys: string, action: string];
+interface Group { title: string; icon: IconName; rows: Row[] }
 
-const GROUPS: { title: string; icon: IconName; rows: Row[] }[] = [
-  {
-    title: 'Select',
-    icon: 'crosshair',
-    rows: [
-      [['Left click'], 'Select a unit or base'],
-      [['Drag'], 'Draw a selection box'],
-      [['Double click'], 'Select every unit of that type on screen'],
-      [['Shift', 'Click'], 'Add or remove one unit from the selection'],
-      [['Tab'], 'Switch between the unit types you\'ve selected'],
-      [['0'], 'Select your whole army'],
-      [['C'], 'Select your champion (press twice to center)'],
-      [['Ctrl', '1-9'], 'Set a control group'],
-      [['1-9'], 'Select a control group (press twice to center)'],
-    ],
-  },
-  {
-    title: 'Orders',
-    icon: 'flag',
-    rows: [
-      [['Right click'], 'Go there and fight anything on the way, or attack an enemy'],
-      [['Double right click'], 'Run there without stopping to fight'],
-      [['Shift', 'Right click'], 'Add an order after the ones a unit already has. Works with P and D too'],
-      [['S'], 'Stop, and clear queued orders'],
-      [['D'], 'Hold position: attack enemies in reach but never chase them'],
-      [['P'], 'Occupy land with a Siege Corps'],
-      [['Q', 'W', 'E'], 'Champion powers'],
-      [['U'], 'Upgrade the selected base'],
-      [['K'], 'Pack up a base'],
-      [['Y', 'Left click'], 'Set where the base sends new units'],
-      [['Q W E R T'], 'With a base selected: train from the top row of the card'],
-      [['A S D F G'], 'With a base selected: train from the bottom row'],
-    ],
-  },
-  {
-    title: 'Camera',
-    icon: 'map',
-    rows: [
-      [['Arrow keys'], 'Pan the camera'],
-      [['Middle drag'], 'Pan the camera'],
-      [['Screen edge'], 'Pan the camera (you can turn this off in Settings)'],
-      [['Wheel'], 'Zoom'],
-      [['H'], 'Jump to your home base'],
-      [['Space'], 'Jump to the last alert'],
-      [['Minimap click'], 'Move the camera there'],
-      [['Minimap right click'], 'Send your units there'],
-    ],
-  },
-  {
-    title: 'Game',
-    icon: 'gear',
-    rows: [
-      [['B'], 'Pause. You can still look around and give orders'],
-      [['1', '2', '3'], 'Choose a decree or a boon when one is offered'],
-      [['Esc'], 'Cancel a command, then open the menu'],
-      [['+', '-'], 'Faster and slower game speed'],
-    ],
-  },
-];
-
-const TOUCH: (typeof GROUPS)[number] = {
-  title: 'Touch',
-  icon: 'crosshair',
+const SELECT: Group = {
+  title: 'Select', icon: 'crosshair',
   rows: [
-    [['Tap'], 'Select a unit or base. With units selected: go there and fight anything on the way, or attack an enemy'],
-    [['Double tap'], 'Select every unit of that type on screen'],
-    [['Drag'], 'Pan the camera'],
-    [['Pinch'], 'Zoom'],
-    [['Hold', 'Release'], 'Add or remove one unit from the selection'],
-    [['Hold', 'Drag'], 'Draw a selection box. The Box button does the same'],
-    [['Army'], 'Select all your units'],
-    [['Base'], 'Jump to your next base'],
-    [['Queue'], 'Turn on to give several orders in a row. Tap Clear or Queue again to turn it off'],
-    [['Hold a button'], 'Read what it does'],
+    ['Left click', 'Select a unit or base'],
+    ['Drag', 'Draw a box around units to select them'],
+    ['Double click', 'Select every unit of that type on screen'],
+    ['Shift + Left click', 'Add a unit to the selection, or remove it'],
+    ['Tab', 'Switch between the unit types you\'ve selected'],
+    ['0', 'Select your whole army'],
+    ['C', 'Select your champion. Press twice to center the camera'],
+    ['Ctrl + 1\u20139', 'Save the selection as a control group'],
+    ['1\u20139', 'Select a control group. Press twice to center the camera'],
+  ],
+};
+const ORDERS: Group = {
+  title: 'Units', icon: 'flag',
+  rows: [
+    ['Right click', 'Move there and fight anything on the way. Click an enemy to attack it'],
+    ['Double right click', 'Run there without stopping to fight'],
+    ['Shift + Right click', 'Queue an order after the current one'],
+    ['S', 'Stop, and clear queued orders'],
+    ['D', 'Hold position. Units attack enemies in reach but never chase them'],
+    ['G', 'March together, at the speed of the slowest unit'],
+    ['P', 'Occupy land with a Siege Corps'],
+    ['Q, W, E', 'Use your champion\'s powers'],
+    ['Shift + Q, W, E', 'Use that power automatically. Press again to turn it off'],
+  ],
+};
+const BASE: Group = {
+  title: 'Bases', icon: 'house',
+  rows: [
+    ['Q, W, E, R, T', 'Train a unit from the top row'],
+    ['A, S, D, F, G', 'Train a unit from the bottom row'],
+    ['Shift + train key', 'Train five at once'],
+    ['U', 'Upgrade the base'],
+    ['K', 'Pack up the base'],
+    ['Y', 'Choose where new units go, then left click the spot'],
+  ],
+};
+const CAMERA: Group = {
+  title: 'Camera and map', icon: 'map',
+  rows: [
+    ['Arrow keys', 'Move the camera. You can also push the mouse against the edge of the screen'],
+    ['Middle drag', 'Move the camera'],
+    ['Wheel', 'Zoom'],
+    ['H', 'Jump to your next base'],
+    ['Space', 'Jump to the last alert'],
+    ['M', 'Show or hide the map'],
+    ['Left click', 'On the map: move the camera there'],
+    ['Right click', 'On the map: send your units there'],
+  ],
+};
+const GAME: Group = {
+  title: 'Game', icon: 'gear',
+  rows: [
+    ['B', 'Pause. You can still look around and give orders'],
+    ['1, 2, 3', 'Choose a decree or boon when you\'re offered one'],
+    ['+, -', 'Speed the game up or slow it down'],
+    ['Esc', 'Cancel a command, clear the selection, then open the menu'],
+  ],
+};
+const TOUCH: Group = {
+  title: 'Touch', icon: 'crosshair',
+  rows: [
+    ['Tap', 'Select a unit or base. With units selected, move there and fight anything on the way, or attack the enemy you tap'],
+    ['Double tap', 'Select every unit of that type on screen'],
+    ['Drag', 'Move the camera'],
+    ['Pinch', 'Zoom'],
+    ['Hold', 'On a unit: add it to the selection, or remove it. On a button: read what it does'],
+    ['Hold, then drag', 'Draw a box around units to select them. The Box button does the same'],
+    ['Army', 'Select your whole army'],
+    ['Base', 'Jump to your next base'],
+    ['Queue', 'Turn on to give several orders in a row. Tap it again to turn it off'],
   ],
 };
 
-const ticks = 20;
-
-function group(g: (typeof GROUPS)[number] | undefined): HTMLElement | null {
-  if (!g) return null;
-  return Panel(
-    { title: g.title, icon: g.icon, tight: true },
-    h(
-      'table',
-      { class: 'dk-keys' },
-      h('tbody', null, ...g.rows.map(([keys, action]) => h('tr', null, h('th', { scope: 'row' }, h('span', { class: 'dk-keys__combo' }, ...keys.flatMap((k, i) => (i ? [h('span', { class: 'dk-keys__plus' }, '+'), Kbd(k)] : [Kbd(k)])))), h('td', null, action)))),
-    ),
-  );
+function combo(keys: string): Child {
+  const parts = keys === '+, -' ? [['+'], ['-']] : keys === 'Hold, then drag' ? [[keys]] : keys.split(', ').map((k) => k.split(' + '));
+  return h('span', { class: 'dk-keys__combo' }, ...parts.flatMap((p) => p.flatMap((k, i) => (i ? [h('span', { class: 'dk-keys__plus' }, '+'), Kbd(k)] : [Kbd(k)]))));
 }
 
-export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
-  const tiers = BASE_TIERS.map((t) => t.name).join(', ');
-  const concepts: { icon: IconName; title: string; text: string }[] = [
-    { icon: 'bricks', title: 'Occupying land', text: `Your Siege Corps is a base that can walk. Occupy a spot near feed and iron, and after ${PLANT_TICKS / ticks} seconds it starts gathering, training and shooting. You can pack it up and move at any time. If you lose your last one, you lose the battle.` },
-    { icon: 'arrowup', title: 'Tiers', text: `You can upgrade a base: ${tiers}. Each tier gathers more, has more health and unlocks stronger units.` },
-    { icon: 'people', title: 'Population', text: `Every unit takes up population. Each base raises your limit: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, up to ${MAX_POP} in total.` },
-    { icon: 'dragon', title: 'Champion', text: 'You have one champion. They level up from kills nearby, up to level 5, and learn three powers. Each realm\'s champion has different ones. If they fall, they come back at your base after a short wait.' },
-    { icon: 'award', title: 'Decrees', text: 'The first time you reach each new tier, choose one of three bonuses. Most last the whole battle. One-time bonuses give you resources or units straight away. The game pauses while you choose.' },
-    { icon: 'heart', title: 'Healing and veterans', text: 'Units heal near your base when they\'re out of combat. They also rank up after two, five and nine kills, gaining health and damage each time.' },
-    { icon: 'eye', title: 'Fog', text: 'You can only see what your units and bases can see. Enemies are hidden in the darker areas you\'ve already explored. Skybacks see the farthest.' },
-    { icon: 'lock', title: 'Capture', text: `${UNITS['shade_agent']?.name ?? 'Shade Agents'} can capture an enemy base by standing next to it for a few seconds. Enemies only see them up close.` },
-    { icon: 'shield', title: 'Last Stand', text: 'Survive as many waves as you can. They keep getting bigger, and every fifth wave has a champion. After every second wave you choose a boon that lasts the whole battle, and many boons make each other stronger. Medals unlock new ones.' },
-    { icon: 'gem', title: 'Relics', text: `Clear a mercenary camp and it drops a relic. Walk any unit over it, and your champion carries it. They can hold ${MAX_RELICS} at once, even after they fall. Press a relic twice to drop it.` },
-    { icon: 'map', title: 'Conquest', text: 'Fight your way through three stages, each with a boss at the end. Each win gives you a relic, a decree or new troops, and then you choose which road to take. You can\'t go back. In hardcore mode, units that die are gone for good, and three defeats end the Conquest.' },
-    { icon: 'crown', title: 'Realms', text: `${REALMS.crown.name} has strong bases, ${REALMS.horde.name} trains fast and cheap, and ${REALMS.marsh.name} can cross water. All three use the same ten units.` },
-  ];
+const group = (g: Group): HTMLElement =>
+  Panel({ title: g.title, icon: g.icon, tight: true }, h('table', { class: 'dk-keys' }, h('tbody', null, ...g.rows.map(([keys, action]) => h('tr', null, h('th', { scope: 'row' }, combo(keys)), h('td', null, action))))));
 
-  const { el } = screenFrame(
-    { title: 'How to play', subtitle: 'The basics, then the controls.', ctx, class: 'dk-help' },
-    SectionHead('Rules', undefined, 'book'),
-    h(
-      'div',
-      { class: 'dk-concepts' },
-      ...concepts.map((c) => Card({ class: 'dk-concept' }, h('div', { class: 'dk-concept__icon' }, iconEl(c.icon)), h('h3', { class: 'dk-concept__title' }, c.title), h('p', { class: 'dk-concept__text' }, c.text))),
-    ),
-    h('div', { style: 'height:24px' }),
-    SectionHead('Controls', undefined, 'keyboard'),
+export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
+  const { services } = ctx;
+  const topic = (icon: IconName, title: string, text: string) => h('div', { class: 'dk-topic' }, iconEl(icon), h('h3', null, title), h('p', null, text));
+
+  function basics(): HTMLElement {
+    const steps: [src: string | null, title: string, text: string][] = [
+      [services.spriteFor('siege_corps', 'crown'), 'Occupy land', `Your Siege Corps carries your fortress. Send it near feed and iron and occupy the land. It becomes a base in ${PLANT_TICKS / TICK_RATE} seconds.`],
+      [services.spriteFor('royal_guard', 'crown'), 'Train an army', 'Your base gathers feed and iron in reach. Spend them on units.'],
+      [services.tierSpriteFor?.(3, 'crown') ?? null, 'Upgrade your base', 'Each upgrade gathers more, raises your population limit and unlocks new units.'],
+      [services.spriteFor('breacher', 'crown'), 'Take every enemy base', 'Destroy or capture them all to win. You lose if you lose your last Siege Corps or base.'],
+    ];
+    return h('div', null,
+      h('div', { class: 'dk-steps' }, ...steps.map(([src, title, text], i) => Card({ class: 'dk-step' }, h('div', { class: 'dk-step__art' }, src && h('img', { src, alt: '', draggable: 'false' })), h('h3', null, h('b', null, String(i + 1)), title), h('p', null, text)))),
+      h('h2', { class: 'dk-help__head' }, 'Your army'),
+      h('div', { class: 'dk-topics' },
+        topic('dragon', 'Champion', 'Your champion levels up from kills nearby and learns three powers. If they fall, they come back at your base after a short wait.'),
+        topic('award', 'Ranks', `Units rank up after ${RANK_KILLS[0]}, ${RANK_KILLS[1]} and ${RANK_KILLS[2]} kills. Each rank adds health and damage.`),
+        topic('heart', 'Healing', 'Units heal near your bases when they\'re out of combat.'),
+        topic('people', 'Population', `Every unit uses some of your population limit. Each base raises it, up to ${MAX_POP}.`),
+        topic('crosshair', 'Damage and armor', 'Some attacks work better against some armor. The damage table in the Codex shows which.'),
+        topic('lock', 'Capturing bases', 'Infiltrators can capture an enemy base by standing next to it for a few seconds. Enemies only see them up close.')),
+      h('h2', { class: 'dk-help__head' }, 'Your land'),
+      h('div', { class: 'dk-topics dk-topics--4' },
+        topic('house', 'Moving a base', 'You can pack up a base and walk it somewhere better.'),
+        topic('arrowup', 'Decrees', 'Choose one of three decrees the first time you reach each new base tier. Most last the whole battle.'),
+        topic('gem', 'Relics', `Mercenary camps drop a relic when you clear them. Your champion can carry ${MAX_RELICS === 3 ? 'three' : MAX_RELICS}.`),
+        topic('eye', 'Fog', 'You only see what your units and bases can see. Flying scouts see the farthest.')));
+  }
+
+  function modes(): HTMLElement {
+    const mode = (icon: IconName, title: string, text: string, ...rules: string[]) => Panel({ title, icon }, h('p', null, text), h('ul', null, ...rules.map((r) => h('li', null, r))));
+    return h('div', { class: 'dk-modes' },
+      mode('flag', 'Campaign', 'Play the story of all three realms, one mission at a time.', 'Earn up to three stars in every mission.', 'Spend stars on upgrades in the war chest.'),
+      mode('sword', 'Quick and custom battles', 'Fight one battle on a new map.', 'Quick battle picks the realms and the map for you.', 'In a custom battle, you choose the map, the difficulty and up to three enemies.'),
+      mode('shield', 'Last Stand', 'Survive as many waves as you can. They get bigger, and every fifth one has a champion.', 'Choose a boon after every second wave. Many boons make each other stronger.', 'Earn medals to unlock more boons.', 'Play the weekly challenge for different rules every week.'),
+      mode('map', 'Conquest', 'Fight through three stages with one army. Each stage ends with a boss.', 'Win a battle to choose a relic, a decree or new troops.', 'Choose your road carefully. You can\'t go back.', `In hardcore mode, units that die are gone for good, and ${MAX_DEFEATS === 3 ? 'three' : MAX_DEFEATS} defeats end the Conquest.`));
+  }
+
+  const controls = (): HTMLElement => h('div', null,
     h('div', { class: 'dk-controls dk-controls--touch' }, group(TOUCH)),
-    h('div', { class: 'dk-controls dk-controls--keys' }, h('div', { class: 'dk-controls__col' }, ...[0, 2].map((i) => group(GROUPS[i]))), h('div', { class: 'dk-controls__col' }, ...[1, 3].map((i) => group(GROUPS[i])))),
-  );
-  return { el, onShow: () => focusFirst(el, '.dk-btn') };
+    h('div', { class: 'dk-controls dk-controls--keys' }, h('div', { class: 'dk-controls__col' }, group(SELECT), group(CAMERA)), h('div', { class: 'dk-controls__col' }, group(ORDERS), group(BASE), group(GAME))));
+
+  const body = h('div', { class: 'dk-help__body' });
+  const views: Record<string, () => HTMLElement> = { basics, modes, controls };
+  const open = (id: string): void => {
+    clear(body);
+    body.append((views[id] ?? basics)());
+  };
+  const tabs = Tabs([{ id: 'basics', label: 'Basics', icon: 'book' }, { id: 'modes', label: 'Game modes', icon: 'map' }, { id: 'controls', label: 'Controls', icon: 'keyboard' }], 'basics', open);
+  open('basics');
+
+  const { el } = screenFrame({ title: 'How to play', subtitle: 'The rules, the game modes and the controls.', ctx, class: 'dk-help' }, tabs.el, body);
+  return {
+    el,
+    // The pause menu's button says "Controls", so that is what it opens.
+    onShow: (from) => {
+      const id = from === 'pause' ? 'controls' : 'basics';
+      tabs.select(id, true);
+      open(id);
+      focusFirst(el, '.dk-tab[aria-selected="true"]');
+    },
+  };
 }

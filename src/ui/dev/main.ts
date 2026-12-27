@@ -81,7 +81,7 @@ const services: ShellServices = {
     stars: 4, starsLeft: 2, perks: [{ id: 'a', name: 'Full granaries', desc: 'More feed at the start.', cost: 2, track: 'Supplies', owned: true }, { id: 'b', name: 'Battle-hardened', desc: 'Champion starts at level 2.', cost: 4, track: 'Champion', owned: false }],
   },
   conquest: { run: null, wins: { crown: 1 }, hardWins: 0, saved: null, restartCosts: false },
-  progress: { next: 'm2', bestWave: 7, stands: { crown: 7 }, medals: 1, weekly: { week: '2026-W52', realm: 'horde', twists: ['risen', 'twofronts'], daysLeft: 3, best: { score: 1240, waves: 11 } }, won: 1, quickDifficulty: 'warlord' },
+  progress: { relics: ['scale', 'horn', 'plow', 'ruby'], decrees: ['sharp', 'harvest', 'oath'], next: 'm2', bestWave: 7, stands: { crown: 7 }, medals: 1, weekly: { week: '2026-W52', realm: 'horde', twists: ['risen', 'twofronts'], daysLeft: 3, best: { score: 1240, waves: 11 } }, won: 1, quickDifficulty: 'warlord' },
 };
 
 const shell = mountShell(document.getElementById('ui-root') as HTMLElement, hooks, services);
