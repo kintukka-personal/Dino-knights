@@ -1,3 +1,5 @@
+import { DECREE } from '../data/decrees';
+import { RANK_BONUS } from '../data/champions';
 import { RELIC } from '../data/relics';
 import { hasRelic } from './relicstate';
 import { BASE_TIERS, MAX_POP, REALMS, UNITS, type UnitDef } from '../data/defs';
@@ -22,6 +24,22 @@ export function trainCost(world: World, owner: number, defId: string): { feed: n
   const k = realm.costMult * (hasDecree(world, owner, 'thrift') ? 0.85 : 1);
   return { feed: Math.round(def.cost.feed * k), iron: Math.round(def.cost.iron * k) };
 }
+
+/** What it costs to upgrade a base of this tier, or null at the top. */
+export function upgradeCost(world: World, owner: number, tier: number): { feed: number; iron: number } | null {
+  const c = BASE_TIERS[tier]?.upgradeCost;
+  const k = hasRelic(world, owner, 'tools') ? 1 - RELIC.tools : 1;
+  return c ? { feed: Math.round(c.feed * k), iron: Math.round(c.iron * k) } : null;
+}
+
+export const upgradeTicks = (world: World, owner: number, tier: number): number =>
+  Math.round((BASE_TIERS[tier]?.upgradeTime ?? 0) * TICK_RATE * (hasDecree(world, owner, 'builders') ? DECREE.builders : 1));
+
+/** What a base makes each second, whatever is in reach. */
+const forage = (world: World, owner: number): { feed: number; iron: number } => {
+  const more = hasDecree(world, owner, 'caravans') ? DECREE.caravans : 0;
+  return { feed: FORAGE.feed + more, iron: FORAGE.iron + more };
+};
 
 export function trainTicks(world: World, baseId: number, defId: string): number {
   const base = world.entities.get(baseId);
@@ -48,7 +66,7 @@ export function popCapOf(world: World, owner: number): number {
   for (const c of carriersOf(world, owner)) {
     if (c.state === 'planted' || c.state === 'unplanting') cap += BASE_TIERS[c.tier - 1]?.popCap ?? 0;
   }
-  return Math.min(MAX_POP, cap + (cap > 0 && hasBoon(world, owner, 'tents') ? BOON.tents : 0));
+  return Math.min(MAX_POP, cap + (cap > 0 && hasBoon(world, owner, 'tents') ? BOON.tents : 0) + (cap > 0 && hasDecree(world, owner, 'camps') ? DECREE.camps : 0));
 }
 
 export function refreshPopulation(world: World): void {
@@ -137,6 +155,10 @@ export function stepProduction(world: World, base: Entity): void {
   const unit = createEntity(world, base.owner, def.id, at.x, at.y, def.isCarrier ? 1 : 1);
   if (tier && !def.isCarrier) {
     unit.vet = { hp: tier.veteran.hp, damage: tier.veteran.damage };
+    if (hasDecree(world, base.owner, 'veterans')) {
+      unit.rank = 1;
+      unit.vet = { hp: unit.vet.hp + RANK_BONUS.hp, damage: unit.vet.damage + RANK_BONUS.damage };
+    }
     unit.maxHp = baseMaxHp(world, unit);
     unit.hp = unit.maxHp;
   }
@@ -170,8 +192,9 @@ export function incomeOf(world: World, owner: number): { feed: number; iron: num
   const out = { feed: 0, iron: 0 };
   for (const b of carriersOf(world, owner)) {
     if (b.state !== 'planted') continue;
-    out.feed += FORAGE.feed;
-    out.iron += FORAGE.iron;
+    const base = forage(world, owner);
+    out.feed += base.feed;
+    out.iron += base.iron;
     const rate = harvestRate(world, b);
     for (const n of world.map.nodes) if (harvests(b, n)) out[n.kind] += rate;
   }
@@ -199,8 +222,9 @@ export function stepEconomy(world: World): void {
       if (node.amount <= 0) world.events.push({ type: 'nodeDepleted', x: node.x + 0.5, y: node.y + 0.5, kind: node.kind });
     }
     // Foraging: a planted base always scrapes together a little, so a game never freezes when the nodes run dry.
-    feed += FORAGE.feed;
-    iron += FORAGE.iron;
+    const base = forage(world, e.owner);
+    feed += base.feed;
+    iron += base.iron;
     if (feed > 0) {
       p.feed += feed;
       p.stats.feedGathered += feed;

@@ -244,7 +244,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
       sub.hidden = capturing || !prog.hidden;
       if (c.upgrading && next) {
         setText(progL, `Upgrading to ${next.name}`);
-        progBar.set(upgradeProgress(c));
+        progBar.set(upgradeProgress(game.world, c));
         setText(progT, fmtSecs(secs(c.timer)));
       }
       acts?.refresh();

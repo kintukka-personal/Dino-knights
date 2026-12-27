@@ -160,9 +160,9 @@ describe('progress maths', () => {
     const base = plant(game, 1);
     base.upgrading = true;
     base.timer = 150;
-    expect(upgradeProgress(base)).toBeCloseTo(0.5);
+    expect(upgradeProgress(game.world, base)).toBeCloseTo(0.5);
     base.upgrading = false;
-    expect(upgradeProgress(base)).toBe(0);
+    expect(upgradeProgress(game.world, base)).toBe(0);
   });
   it('capture fraction scales with tier', () => {
     const { game } = setup();

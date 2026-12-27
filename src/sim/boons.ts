@@ -1,5 +1,7 @@
 // The rules behind boons and twists. Everything here belongs to Last Stand; other battles have no `world.stand`.
 import { BOON, BOON_EVERY, BOONS, BOON_IDS, BURN, CHILL, TWIST, type BoonId, type StandSetup, type TwistId } from '../data/boons';
+import { RELIC } from '../data/relics';
+import { hasRelic } from './relicstate';
 import { UNITS, type UnitDef } from '../data/defs';
 import { damageEntity } from './combat';
 import { MT, TICK_RATE } from './core';
@@ -77,8 +79,9 @@ export function onHit(world: World, attacker: number, owner: number, target: Ent
 
 /** After a close-up hit: spikes bite back. */
 export function onStruck(world: World, attacker: Entity, target: Entity, damage: number): void {
-  if (isStructure(target) || !hasBoon(world, target.owner, 'thorns') || !world.entities.has(attacker.id)) return;
-  damageEntity(world, attacker, Math.max(1, Math.round(damage * BOON.thorns)), target.id, target.owner);
+  if (isStructure(target) || !world.entities.has(attacker.id)) return;
+  const share = (hasBoon(world, target.owner, 'thorns') ? BOON.thorns : 0) + (unitDef(target).isChampion && hasRelic(world, target.owner, 'collar') ? RELIC.collar : 0);
+  if (share > 0) damageEntity(world, attacker, Math.max(1, Math.round(damage * share)), target.id, target.owner);
 }
 
 /** Damage multiplier from boons on either side. */
@@ -118,17 +121,21 @@ export function onDeath(world: World, victim: Entity, killerOwner: number, kille
     s.rising.push({ tick: world.tick + TWIST.risenAfter * TICK_RATE, defId: victim.defId, x: victim.x, y: victim.y, vet: { ...victim.vet } });
 }
 
+/** Fire burns in every kind of battle. */
+export function stepBurn(world: World): void {
+  if (world.over || world.tick % BURN_STEP !== 0) return;
+  for (const e of [...world.entities.values()].filter((x) => x.burnUntil > world.tick).sort((a, b) => a.id - b.id)) {
+    if (!world.entities.has(e.id)) continue;
+    const double = e.miredUntil > world.tick && hasBoon(world, e.burnOwner, 'frostfire') ? 2 : 1;
+    damageEntity(world, e, (BURN.perSecond / 2) * double, e.burnBy, e.burnOwner);
+  }
+}
+
 /** Every tick of a Last Stand: fire, the dead, repairs and the next offer. */
 export function stepStand(world: World): void {
   const s = world.stand;
   if (!s || world.over) return;
-  if (world.tick % BURN_STEP === 0) {
-    for (const e of [...world.entities.values()].sort((a, b) => a.id - b.id)) {
-      if (e.burnUntil <= world.tick || !world.entities.has(e.id)) continue;
-      const double = e.miredUntil > world.tick && hasBoon(world, e.burnOwner, 'frostfire') ? 2 : 1;
-      damageEntity(world, e, (BURN.perSecond / 2) * double, e.burnBy, e.burnOwner);
-    }
-  }
+  stepBurn(world);
   if (s.rising.length > 0 && world.siege) {
     const due = s.rising.filter((r) => r.tick <= world.tick);
     s.rising = s.rising.filter((r) => r.tick > world.tick);

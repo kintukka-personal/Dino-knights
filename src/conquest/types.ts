@@ -29,6 +29,8 @@ export interface ConquestBattle {
   decrees: DecreeId[];
   relics: RelicId[];
   level: number;
+  /** how many relics the champion can carry, when it's more than usual */
+  relicSlots?: number;
   /** feed and iron on top of the usual start */
   purse: { feed: number; iron: number };
   /** units of the company that die stay dead */

@@ -10,7 +10,10 @@ import { isEntityVisibleTo } from '../vision';
 import type { Issue } from './mind';
 
 /** What the computer prefers when several decrees are on offer, best first. */
-const TASTE: DecreeId[] = ['sharp', 'hides', 'muster', 'thrift', 'harvest', 'spoils', 'swift', 'levy', 'windfall', 'warcry', 'mending', 'walls'];
+const TASTE: DecreeId[] = [
+  'sharp', 'hides', 'drill', 'muster', 'thrift', 'harvest', 'caravans', 'riders', 'veterans', 'spoils', 'pikes', 'feast', 'swift', 'levy', 'windfall', 'engineers', 'camps',
+  'fury', 'oath', 'warcry', 'builders', 'mending', 'walls', 'towers',
+];
 
 export function thinkHero(world: World, player: number, difficulty: Difficulty, issue: Issue): void {
   const offer = world.players[player]?.offer;

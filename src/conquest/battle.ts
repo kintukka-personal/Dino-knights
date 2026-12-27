@@ -89,6 +89,7 @@ function deploy(w: World, b: ConquestBattle): void {
   // Units trained later get higher ids, so a range is enough to tell the company apart.
   w.script['company.from'] = company[0]?.id ?? 0;
   w.script['company.to'] = company[company.length - 1]?.id ?? -1;
+  if (b.relicSlots) p.relicSlots = b.relicSlots;
   for (const r of b.relics) giveRelic(w, 0, r);
   setChampionLevel(w, 0, b.level);
   for (const e of w.entities.values()) if (e.owner === 0) rescaleHp(w, e);

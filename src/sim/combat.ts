@@ -1,10 +1,11 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
 import { BANNER, HASTE, SHIELD } from '../data/champions';
 import { BOON, TWIST } from '../data/boons';
+import { DECREE } from '../data/decrees';
 import { RELIC } from '../data/relics';
 import { campFell } from './relics';
 import { hasRelic, inAura } from './relicstate';
-import { boonFactor, onDeath, onHit, onStruck } from './boons';
+import { boonFactor, ignite, onDeath, onHit, onStruck } from './boons';
 import { hasBoon, hasTwist } from './standstate';
 import { creditKill, championFell } from './champion';
 import { MT, TICK_RATE } from './core';
@@ -51,6 +52,12 @@ export function edgeGap(a: Entity, b: Entity): number {
   return distMT(a, b) - Math.round((collisionRadius(a) + collisionRadius(b)) * MT);
 }
 
+/** Anything that reaches farther than this shoots. */
+const MELEE = 2.2;
+
+/** How much faster a unit attacks, from decrees and relics. */
+const attackRate = (world: World, e: Entity): number => (hasDecree(world, e.owner, 'drill') ? 1 + DECREE.drill : 1) * (inAura(world, e, 'flag') ? 1 + RELIC.flag : 1);
+
 function attackProfile(world: World, e: Entity): { damage: number; damageType: DamageType; range: number; cooldown: number; minRange: number; splash: number; canHitAir: boolean } | null {
   const def = unitDef(e);
   if (def.isCarrier) {
@@ -59,13 +66,13 @@ function attackProfile(world: World, e: Entity): { damage: number; damageType: D
     if (!tier) return null;
     const d = tier.defense;
     return {
-      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1)), damageType: d.damageType, range: d.range + (hasBoon(world, e.owner, 'ramparts') ? BOON.ramparts : 0),
+      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1)), damageType: d.damageType, range: d.range + (hasBoon(world, e.owner, 'ramparts') ? BOON.ramparts : 0) + (hasDecree(world, e.owner, 'towers') ? DECREE.towers : 0),
       cooldown: d.cooldown / (hasBoon(world, e.owner, 'twinshot') ? 2 : 1), minRange: 0, splash: d.splash ?? 0, canHitAir: true,
     };
   }
   if (!def.attack) return null;
   const a = def.attack;
-  return { damage: a.damage, damageType: a.damageType, range: a.range, cooldown: a.cooldown, minRange: a.minRange ?? 0, splash: a.splash ?? 0, canHitAir: a.canHitAir };
+  return { damage: a.damage, damageType: a.damageType, range: a.range + (a.range > MELEE && inAura(world, e, 'spyglass') ? RELIC.spyglass : 0), cooldown: a.cooldown / attackRate(world, e), minRange: a.minRange ?? 0, splash: a.splash ?? 0, canHitAir: a.canHitAir };
 }
 
 /** Final damage of one hit, applying armor matrix, veteran bonus and traits. */
@@ -76,6 +83,13 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
   if (!adef.isCarrier && hasDecree(world, attacker.owner, 'sharp')) dmg *= 1.15;
   if (attacker.ralliedUntil > world.tick) dmg *= 1 + BANNER.damage;
   if (adef.isChampion && hasRelic(world, attacker.owner, 'sword')) dmg *= 1 + RELIC.sword;
+  if (adef.isChampion && hasDecree(world, attacker.owner, 'oath')) dmg *= 1 + DECREE.oath;
+  if (adef.isChampion && isStructure(target) && hasRelic(world, attacker.owner, 'ram')) dmg *= RELIC.ram;
+  if (!adef.isCarrier) {
+    if (tdef.armor === 'heavy' && hasDecree(world, attacker.owner, 'pikes')) dmg *= 1 + DECREE.pikes;
+    if (isStructure(target) && hasDecree(world, attacker.owner, 'engineers')) dmg *= 1 + DECREE.engineers;
+    if (attacker.hp * 2 < attacker.maxHp && hasDecree(world, attacker.owner, 'fury')) dmg *= 1 + DECREE.fury;
+  }
   if (!adef.isCarrier && inAura(world, attacker, 'horn')) dmg *= 1 + RELIC.horn;
   if (!tdef.isCarrier && inAura(world, target, 'shield')) dmg *= 1 - RELIC.shield;
   // Flank: busy targets are exposed.
@@ -97,6 +111,11 @@ export function damageEntity(world: World, target: Entity, amount: number, attac
   target.hp -= amount;
   target.hitFlash = 3;
   target.lastCombatTick = world.tick;
+  if (target.hp <= 0 && unitDef(target).isChampion && hasRelic(world, target.owner, 'mask') && !world.script[`mask.${target.owner}`]) {
+    world.script[`mask.${target.owner}`] = 1;
+    target.hp = Math.round(target.maxHp * RELIC.mask);
+    world.events.push({ type: 'championSaved', id: target.id, owner: target.owner, x: target.x / MT, y: target.y / MT });
+  }
   const killed = target.hp <= 0;
   const structure = isStructure(target);
   world.events.push({ type: 'hit', target: target.id, owner: target.owner, x: target.x / MT, y: target.y / MT, amount, killed, structure });
@@ -124,6 +143,9 @@ export function killEntity(world: World, victim: Entity, killerOwner: number, ki
   if (structure) kp.stats.structuresDestroyed++;
   else kp.stats.unitsKilled++;
   creditKill(world, victim, killerOwner, killerId, structure);
+  const killer = world.entities.get(killerId);
+  if (killer && killer.owner === killerOwner && !unitDef(killer).isCarrier && hasDecree(world, killerOwner, 'feast')) killer.hp = Math.min(killer.maxHp, killer.hp + Math.round(killer.maxHp * DECREE.feast));
+  if (kp.champion && hasRelic(world, killerOwner, 'whistle')) kp.champion.cooldowns = kp.champion.cooldowns.map((t) => Math.max(0, t - RELIC.whistle * TICK_RATE)) as [number, number, number];
   const worth = def.cost.feed + def.cost.iron;
   let feed = 0;
   let iron = 0;
@@ -142,6 +164,7 @@ export function killEntity(world: World, victim: Entity, killerOwner: number, ki
       }
     }
   }
+  if (hasRelic(world, kp.id, 'coin')) iron += RELIC.coin;
   if (feed > 0 || iron > 0) {
     kp.feed += feed;
     kp.iron += iron;
@@ -176,7 +199,7 @@ function setPathTo(world: World, e: Entity, x: number, y: number): void {
 
 function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<typeof attackProfile>>): void {
   const damage = computeDamage(world, e, t, prof.damage, prof.damageType);
-  const ranged = prof.range > 2.2 || prof.splash > 0;
+  const ranged = prof.range > MELEE || prof.splash > 0;
   e.cooldown = Math.max(1, Math.round((prof.cooldown * TICK_RATE) / (e.hastedUntil > world.tick ? 1 + HASTE.attack : 1)));
   e.lastCombatTick = world.tick;
   if (unitDef(e).id === 'tyrant_rider') e.runUp = 0;
@@ -186,9 +209,12 @@ function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<t
     x: e.x / MT, y: e.y / MT, tx: t.x / MT, ty: t.y / MT, ranged, splash: prof.splash > 0,
   });
   if (unitDef(e).isChampion && !isStructure(t) && hasRelic(world, e.owner, 'fang')) t.miredUntil = Math.max(t.miredUntil, world.tick + RELIC.fang * TICK_RATE);
+  const hero = unitDef(e).isChampion === true;
+  if (hero && hasRelic(world, e.owner, 'torch')) ignite(world, t, e.id, e.owner);
   if (!ranged) {
     onHit(world, e.id, e.owner, t, false);
     damageEntity(world, t, damage, e.id, e.owner);
+    if (hero && hasRelic(world, e.owner, 'ruby')) e.hp = Math.min(e.maxHp, e.hp + Math.round(damage * RELIC.ruby));
     onStruck(world, e, t, damage);
     return;
   }
@@ -269,7 +295,7 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
   } else if (!isBase || e.state === 'planted') {
     const acquireR = isBase
       ? prof.range * MT
-      : Math.max(def.attack ? (def.attack.range + ACQUIRE_BONUS) * MT : 0, ACQUIRE_MIN * MT);
+      : Math.max(def.attack ? (prof.range + ACQUIRE_BONUS) * MT : 0, ACQUIRE_MIN * MT);
     const leash = e.home ? 9 * MT : Infinity;
     const origin = e.home ?? { x: e.x, y: e.y };
     if (target && distMT(e, target) > acquireR * 1.4) target = undefined;

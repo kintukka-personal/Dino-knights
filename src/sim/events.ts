@@ -33,6 +33,8 @@ export type SimEvent =
   | { type: 'rankUp'; id: number; owner: number; rank: number; x: number; y: number }
   | { type: 'championDown'; owner: number; seconds: number; x: number; y: number }
   | { type: 'championBack'; id: number; owner: number; x: number; y: number }
+  /** a relic kept the champion standing through a hit that would have killed them */
+  | { type: 'championSaved'; id: number; owner: number; x: number; y: number }
   | { type: 'decreeOffer'; owner: number }
   | { type: 'decree'; owner: number; decree: DecreeId }
   | { type: 'boonOffer'; owner: number }

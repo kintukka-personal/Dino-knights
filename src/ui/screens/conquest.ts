@@ -2,10 +2,10 @@
 import { CHAMPIONS } from '../../data/champions';
 import { DECREES } from '../../data/decrees';
 import { REALMS, UNITS, type Realm } from '../../data/defs';
-import { MAX_RELICS, RELICS } from '../../data/relics';
+import { RELICS } from '../../data/relics';
 import { RIVALS } from '../../data/rivals';
 import { LAST, ROADS, STAGES, canReach, currentStage, difficultyAt, isOpen, openPlaces, placeOf, placesIn, postings, stageOf, type Place, type RewardKind } from '../../conquest/map';
-import { MAX_DEFEATS, PACKS, handsFull, paysFor, startLevel, winsToLevel, type ConquestRun, type Reward } from '../../conquest/run';
+import { MAX_DEFEATS, PACKS, handsFull, packUnits, paysFor, slots, startLevel, winsToLevel, type ConquestRun, type Reward } from '../../conquest/run';
 import type { BattleKind, PlaceId, Stage } from '../../conquest/types';
 import { DECREE_ICON } from '../hud/decree';
 import { hudIcon } from '../hud/icons';
@@ -31,8 +31,10 @@ const GOAL: Record<BattleKind, { icon: IconName; name: string; text: string }> =
 const PAYS: Record<RewardKind, { icon: IconName; text: string }> = {
   relic: { icon: 'gem', text: 'Choose one of three relics' },
   decree: { icon: 'award', text: 'Choose one of three decrees' },
-  troops: { icon: 'people', text: 'Choose new troops or extra supplies' },
+  troops: { icon: 'people', text: 'Choose new troops, supplies or another bonus' },
 };
+
+const PACK_ICON: Record<string, Parameters<typeof hudIcon>[0]> = { grain: 'feed', ore: 'iron', training: 'arrowup', pouch: 'pack', pardon: 'heart' };
 
 const decreeBadge = (id: keyof typeof DECREES): HTMLElement => h('span', { class: 'dk-boon', html: hudIcon(DECREE_ICON[id]) });
 
@@ -196,7 +198,7 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
         who ? h('li', null, iconEl('eye'), h('div', null, h('b', null, 'How they fight'), led ? who.style : `They use a lot of ${UNITS[who.favor]?.name ?? 'unit'}s.`)) : null,
         trick ? h('li', { class: 'is-trick' }, iconEl('warn'), h('div', null, h('b', null, 'Watch out'), trick)) : null,
         who && led ? h('li', null, iconEl('target'), h('div', null, h('b', null, 'How to beat them'), who.advice)) : null,
-        p.id === LAST ? null : h('li', null, iconEl(pays.length > 1 ? 'trophy' : PAYS[post.reward].icon), h('div', null, h('b', null, pays.length > 1 ? 'Three rewards' : 'Reward'), pays.length > 1 ? 'Choose a relic, a decree, and new troops or extra supplies.' : `${PAYS[post.reward].text}.`))),
+        p.id === LAST ? null : h('li', null, iconEl(pays.length > 1 ? 'trophy' : PAYS[post.reward].icon), h('div', null, h('b', null, pays.length > 1 ? 'Three rewards' : 'Reward'), pays.length > 1 ? 'Choose a relic, then a decree, then new troops, supplies or another bonus.' : `${PAYS[post.reward].text}.`))),
       won ? null : h('p', { class: 'dk-cq__diff' }, `Difficulty: ${cap(difficultyAt(p, r.staged))}`),
       action,
     );
@@ -216,10 +218,10 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'section', { class: 'dk-cq__company dk-panel', 'aria-label': 'Your army' },
       group('Army', ...[...units].map(([id, n]) => h('span', { class: 'dk-cq__unit' }, tip(h('span', { class: 'dk-cq__sprite' }, sprite(id, r.realm)), UNITS[id]?.name ?? id, `You start every battle with ${n} of these.`), h('b', { class: 'num' }, String(n)))), r.army.length === 0 ? none('No units left') : null),
-      group(`Relics, ${r.relics.length} of ${MAX_RELICS}`, ...r.relics.map((id) => tip(relicBadge(id), RELICS[id].name, RELICS[id].desc)), r.relics.length === 0 ? none('None yet') : null),
+      group(`Relics, ${r.relics.length} of ${slots(r)}`, ...r.relics.map((id) => tip(relicBadge(id), RELICS[id].name, RELICS[id].desc)), r.relics.length === 0 ? none('None yet') : null),
       group('Decrees', ...r.decrees.map((id) => tip(decreeBadge(id), DECREES[id].name, DECREES[id].desc)), r.decrees.length === 0 ? none('None yet') : null),
       group('Champion', h('span', { class: 'dk-cq__lvl' }, `Level ${startLevel(r)}`), startLevel(r) < 5 ? none(r.staged ? `Next level in ${winsToLevel(r) === 1 ? '1 win' : `${winsToLevel(r)} wins`}` : 'Gains a level with every win') : null),
-      r.purse.feed > 0 ? group('Supplies', none(`${r.purse.feed} extra feed and ${r.purse.iron} extra iron every battle`)) : null,
+      r.purse.feed > 0 || r.purse.iron > 0 ? group('Supplies', none(`${[r.purse.feed > 0 ? `${r.purse.feed} extra feed` : '', r.purse.iron > 0 ? `${r.purse.iron} extra iron` : ''].filter(Boolean).join(' and ')} every battle`)) : null,
       group('Record', none(`${battles(r.won.length)} won${r.lasting ? `, ${r.defeats} of ${MAX_DEFEATS} defeats` : ''}`)),
     );
   }
@@ -228,8 +230,9 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
 
   function rewardCard(r: ConquestRun, o: Reward): HTMLElement {
     const pack = o.kind === 'troops' ? PACKS.find((p) => p.id === o.id) : undefined;
-    const [name, desc] = o.kind === 'relic' ? [RELICS[o.id].name, RELICS[o.id].desc] : o.kind === 'decree' ? [DECREES[o.id].name, DECREES[o.id].desc] : [pack?.name ?? '', pack?.desc ?? ''];
-    const pic = o.kind === 'relic' ? relicBadge(o.id, 'is-big') : o.kind === 'decree' ? h('span', { class: 'dk-boon is-big', html: hudIcon(DECREE_ICON[o.id]) }) : pack?.units ? h('span', { class: 'dk-cq__troops' }, sprite(pack.units[0] as string, r.realm)) : h('span', { class: 'dk-boon is-big', html: icon('coins') });
+    const joins = pack ? packUnits(r, pack) : [];
+    const [name, desc] = o.kind === 'relic' ? [RELICS[o.id].name, RELICS[o.id].desc] : o.kind === 'decree' ? [DECREES[o.id].name, DECREES[o.id].desc] : [pack?.name ?? '', pack?.copies ? `You get two more of the unit you have most: ${UNITS[joins[0] ?? '']?.name ?? 'Flanker'}.` : pack?.desc ?? ''];
+    const pic = o.kind === 'relic' ? relicBadge(o.id, 'is-big') : o.kind === 'decree' ? h('span', { class: 'dk-boon is-big', html: hudIcon(DECREE_ICON[o.id]) }) : joins[0] ? h('span', { class: 'dk-cq__troops' }, sprite(joins[0], r.realm)) : h('span', { class: 'dk-boon is-big', html: hudIcon(PACK_ICON[pack?.id ?? ''] ?? 'coins') });
     return h(
       'button', { type: 'button', class: 'dk-cq__reward dk-panel', 'data-reward': o.id, onClick: () => {
         ctx.services.audio.ui('confirm');
@@ -244,13 +247,13 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
     return [
       h('section', { class: 'dk-cq__spoils', 'aria-label': 'Choose a relic to leave behind' },
         h('h2', null, 'Choose a relic to leave behind'),
-        h('p', null, `Your champion can only carry three. To take the ${RELICS[o.id].name}, leave one of these.`),
-        h('div', { class: 'dk-cq__rewards' }, ...r.relics.map((id) => h(
+        h('p', null, `Your champion can only carry ${slots(r)} relics. To take the ${RELICS[o.id].name}, leave one of these.`),
+        h('div', { class: `dk-cq__rewards ${r.relics.length > 3 ? 'is-four' : ''}` }, ...r.relics.map((id) => h(
           'button', { type: 'button', class: 'dk-cq__reward dk-panel', 'data-leave': id, onClick: () => { extra = null; ctx.services.audio.ui('confirm'); ctx.hooks.takeReward(o, id); } },
           relicBadge(id, 'is-big'), h('b', null, RELICS[id].name), h('span', null, RELICS[id].desc)))),
         h('div', { class: 'dk-cq__swap' },
           Button({ label: 'Pick another relic', icon: 'back', variant: 'secondary', onClick: () => { extra = null; draw(); } }),
-          Button({ label: 'Keep all three', variant: 'secondary', onClick: () => { extra = null; ctx.hooks.takeReward(o, o.id); } }))),
+          Button({ label: 'Keep current relics', variant: 'secondary', onClick: () => { extra = null; ctx.hooks.takeReward(o, o.id); } }))),
       company(r),
     ];
   }

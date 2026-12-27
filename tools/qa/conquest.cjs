@@ -190,6 +190,7 @@ async function run(browser, name, options) {
     await over();
     await shot('bosswon');
     await press(page.getByRole('button', { name: 'Choose a reward' }));
+    await page.locator('.dk-cq__reward').first().waitFor();
     ok(/Reward 1 of 3/.test(await page.locator('.dk-cq__spoils').innerText()), 'first reward');
     await press(page.locator('.dk-cq__reward').first());
     ok((await page.locator('[data-leave]').count()) === 3, 'no choice of relic to leave');
@@ -209,6 +210,43 @@ async function run(browser, name, options) {
     ok((await stored()).defeats === 1, 'the boss took no defeat away');
     await page.waitForTimeout(400);
     await shot('nextstage');
+  });
+  await step('new rewards: a fourth relic, supplies, training, and four relics in battle', async () => {
+    const set = (over) => page.evaluate(([k, o]) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'crown', staged: true, lasting: true, won: ['wolfden', 'mudflats', 'saltcreek', 'borderkeep'], army: ['royal_guard', 'royal_guard', 'flanker'], decrees: ['drill', 'pikes', 'fury', 'feast', 'engineers', 'veterans', 'camps', 'builders', 'caravans', 'towers', 'oath'], relics: ['torch', 'collar', 'ruby', 'ram'], pouch: true, levels: 1, purse: { feed: 400, iron: 0 }, defeats: 1, pending: null, status: 'active', ...o })), [KEY, over]);
+    // Every kind of troop reward turns up on some seed. Look at the ones without a unit on the card.
+    const seen = new Set();
+    for (let seed = 1; seed <= 60 && seen.size < 6; seed++) {
+      await set({ seed, pouch: false, relics: ['mask'], pending: { place: 'borderkeep', step: 2 } });
+      await open();
+      const ids = await page.locator('.dk-cq__reward').evaluateAll((l) => l.map((e) => e.dataset.reward));
+      const fresh = ids.filter((i) => ['training', 'pouch', 'pardon', 'recruits', 'grain', 'ore'].includes(i) && !seen.has(i));
+      if (fresh.length < (seen.size < 4 ? 2 : 1)) continue;
+      fresh.forEach((i) => seen.add(i));
+      ok((await wide()) <= 1, 'scrolls sideways');
+      await shot(`extra${seen.size}`);
+    }
+    ok(seen.size >= 5, `only saw ${[...seen].join()}`);
+    await set({ pending: { place: 'borderkeep', step: 0 } });
+    await open();
+    await shot('newrelics');
+    await press(page.locator('.dk-cq__reward').first());
+    ok((await page.locator('[data-leave]').count()) === 4, 'four relics to choose from');
+    ok((await wide()) <= 1, 'scrolls sideways');
+    await page.waitForTimeout(400);
+    await shot('leavefour');
+    await set({});
+    await open();
+    ok(/Relics, 4 of 4/i.test(await page.locator('.dk-cq__company').innerText()), 'the fourth relic is missing');
+    ok(/400 extra feed every battle/.test(await page.locator('.dk-cq__company').innerText()), 'supplies');
+    await page.locator('.dk-cq__company').scrollIntoViewIfNeeded();
+    await shot('company4');
+    await press(page.getByRole('button', { name: /^Fight for/ }));
+    await inGame();
+    await page.waitForTimeout(1500);
+    ok((await page.locator('.hud-relic').count()) === 4, 'relic buttons');
+    const clash = await page.evaluate(() => { const a = document.querySelector('.hud-relics').getBoundingClientRect(); return a.left < 0 || a.right > innerWidth || a.bottom > innerHeight || [...document.querySelectorAll('.hud-hero, .hud-mm, .hud-selcol, .hud-cardcol, .hud-obj, .hud-ctl, .hud-tbtn')].some((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; }); });
+    ok(!clash, 'four relics cover something');
+    await shot('relics4');
   });
   await step('a Conquest from before there were stages keeps its one map', async () => {
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, seed: 7, realm: 'crown', lasting: false, won: ['redmill'], army: ['flanker'], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active' })), KEY);

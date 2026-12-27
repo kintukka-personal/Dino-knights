@@ -1,7 +1,9 @@
 // Relics on the ground and in the champion's hands: who drops one, who picks it up, what the slow ones do.
-import { DROP_REST, MAX_RELICS, PICKUP_RADIUS, RELIC, RELIC_IDS, RELICS, type RelicId } from '../data/relics';
+import { DROP_REST, FIRST_RELICS, PICKUP_RADIUS, RELIC, RELIC_IDS, RELICS, type RelicId } from '../data/relics';
 import { MT, TICK_RATE } from './core';
-import { distMT, rescaleHp, unitDef } from './entities';
+import { UNITS, type UnitDef } from '../data/defs';
+import { carriersOf, createEntity, distMT, rescaleHp, unitDef } from './entities';
+import { popCapOf, popUsed, spawnPoint } from './production';
 import { hasRelic, inAura } from './relicstate';
 import type { CommandResult, Entity, World } from './types';
 
@@ -17,7 +19,7 @@ function refit(world: World, owner: number, id: RelicId): void {
 
 export function giveRelic(world: World, owner: number, id: RelicId): boolean {
   const p = world.players[owner];
-  if (!p || p.relics.length >= MAX_RELICS || p.relics.includes(id)) return false;
+  if (!p || p.relics.length >= p.relicSlots || p.relics.includes(id)) return false;
   p.relics.push(id);
   refit(world, owner, id);
   return true;
@@ -26,8 +28,9 @@ export function giveRelic(world: World, owner: number, id: RelicId): boolean {
 /** A relic nobody has yet. Once every one is in play, any may turn up again. */
 function draw(world: World): RelicId {
   const used = new Set([...world.players.flatMap((p) => p.relics), ...world.relics.map((r) => r.relic)]);
-  const fresh = RELIC_IDS.filter((r) => !used.has(r));
-  const from = fresh.length > 0 ? fresh : RELIC_IDS;
+  const all = world.pool === 1 ? RELIC_IDS.slice(0, FIRST_RELICS) : RELIC_IDS;
+  const fresh = all.filter((r) => !used.has(r));
+  const from = fresh.length > 0 ? fresh : all;
   return from[world.rng.int(from.length)] as RelicId;
 }
 
@@ -80,11 +83,21 @@ function pickUp(world: World): void {
   }
 }
 
+/** The egg: one more Flanker beside the first base, if there is room for it. */
+function hatch(world: World, owner: number): void {
+  const base = carriersOf(world, owner).find((b) => b.state === 'planted');
+  const def = UNITS.flanker as UnitDef;
+  if (!base || popUsed(world, owner) + def.pop > popCapOf(world, owner)) return;
+  const at = spawnPoint(world, base, def);
+  createEntity(world, owner, def.id, at.x, at.y);
+}
+
 export function stepRelics(world: World): void {
   if (world.relics.length > 0 && world.tick % 5 === 0) pickUp(world);
   if (world.tick % TICK_RATE !== 0) return;
   for (const p of world.players) {
     if (p.relics.length === 0) continue;
+    if (world.tick > 0 && world.tick % (RELIC.egg * TICK_RATE) === 0 && hasRelic(world, p.id, 'egg')) hatch(world, p.id);
     const hero = heroOf(world, p.id);
     const heal = (e: Entity, share: number): void => {
       e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * share)));

@@ -1,9 +1,9 @@
 import { MAX_POP, REALMS, START_RESOURCES, UNITS, type Realm } from '../data/defs';
 import { DECREE_IDS } from '../data/decrees';
 import { BOON_IDS } from '../data/boons';
-import { RELIC_IDS } from '../data/relics';
+import { MAX_RELICS, RELIC_IDS } from '../data/relics';
 import { stepRelics } from './relics';
-import { stepStand } from './boons';
+import { stepBurn, stepStand } from './boons';
 import type { PlayerStats } from '../app/config';
 import { Hasher, Rng, TICK_RATE } from './core';
 import { stepChampions, stepRecovery } from './champion';
@@ -26,14 +26,14 @@ import { MT } from './core';
 export type { Command, CommandResult, Entity, EntityState, Order, Player, World } from './types';
 export { applyCommand } from './commands';
 export { createEntity, spawn, carriersOf } from './entities';
-export { canAfford, canTrain, trainCost, trainTicks, popUsed, popCapOf, incomeOf } from './production';
+export { canAfford, canTrain, trainCost, trainTicks, upgradeCost, upgradeTicks, popUsed, popCapOf, incomeOf } from './production';
 export { isEntityVisibleTo } from './vision';
 
 export const emptyStats = (): PlayerStats => ({
   unitsTrained: 0, unitsLost: 0, unitsKilled: 0, structuresDestroyed: 0, basesCaptured: 0, feedGathered: 0, ironGathered: 0, peakPopulation: 0,
 });
 
-const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'relics' | 'rival' | 'decreeTier' | 'landless'> => ({ champion: null, relics: [], rival: null, decrees: [], offer: null, decreeTier: 1, landless: false });
+const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'relics' | 'relicSlots' | 'rival' | 'decreeTier' | 'landless'> => ({ champion: null, relics: [], relicSlots: MAX_RELICS, rival: null, decrees: [], offer: null, decreeTier: 1, landless: false });
 
 export interface WorldOptions {
   seed: number;
@@ -77,7 +77,7 @@ export function createWorld(opts: WorldOptions): World {
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, relics: [], siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, relics: [], pool: 2, siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -149,6 +149,7 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   stepRelics(world);
   if (world.siege) stepSiege(world);
   if (world.stand) stepStand(world);
+  else stepBurn(world);
   if (world.tick % TICK_RATE === 0) {
     stepEconomy(world);
     stepRecovery(world);

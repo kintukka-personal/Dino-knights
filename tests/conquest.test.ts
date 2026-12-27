@@ -4,10 +4,10 @@ import { emptyProgress, recordConquest, recordGame, sanitizeProgress } from '../
 import { parseSave, snapshot } from '../src/app/savegame';
 import { conquestMission, missionFor } from '../src/conquest/battle';
 import { LAST, PLACES, ROADS, STAGES, canReach, currentStage, isOpen, openPlaces, placeOf, placesIn, postings } from '../src/conquest/map';
-import { MAX_DEFEATS, battleConfig, canFight, finishBattle, newRun, parseRun, paysFor, startLevel, takeReward, type ConquestRun } from '../src/conquest/run';
+import { MAX_DEFEATS, PACKS, slots, battleConfig, canFight, finishBattle, newRun, parseRun, paysFor, rewardsFor, startLevel, takeReward, type ConquestRun } from '../src/conquest/run';
 import type { PlaceId } from '../src/conquest/types';
 import { DECREES } from '../src/data/decrees';
-import { MAX_RELICS, RELICS, RELIC_IDS } from '../src/data/relics';
+import { RELICS, RELIC_IDS } from '../src/data/relics';
 import { BOSS, CAPTAINS, RIVALS } from '../src/data/rivals';
 import { UNITS } from '../src/data/defs';
 import { Game } from '../src/game';
@@ -93,7 +93,7 @@ describe('relics', () => {
   });
 
   it('describes every relic the way docs/VOICE.md asks', () => {
-    expect(RELIC_IDS).toHaveLength(12);
+    expect(RELIC_IDS).toHaveLength(24);
     for (const r of Object.values(RELICS)) expect(r.desc, r.id).toMatch(/^[A-Z][^!?]*\.$/);
   });
 });
@@ -248,7 +248,7 @@ describe('a Conquest run', () => {
             }
           }
           run = takeReward(run, run.pending.options[0]!, run.relics[0]);
-          expect(run.relics.length).toBeLessThanOrEqual(MAX_RELICS);
+          expect(run.relics.length).toBeLessThanOrEqual(slots(run));
         }
       }
       expect(run.status).toBe('won');
@@ -277,6 +277,36 @@ describe('a Conquest run', () => {
     expect(takeReward(run, drum, 'plow')).toBe(run);
     expect(takeReward(run, drum, 'bell').relics).toEqual(['horn', 'cup', 'drum']);
     expect(takeReward(run, drum, 'drum')).toMatchObject({ relics: ['horn', 'bell', 'cup'], pending: null });
+  });
+
+  it('troop rewards add units, supplies, training, room for a relic or a pardon', () => {
+    const run: ConquestRun = { ...newRun('crown', true, 3), army: ['flanker', 'royal_guard', 'royal_guard'], defeats: 2, won: ['oxbridge'] };
+    const take = (id: string): ConquestRun => takeReward({ ...run, pending: { place: 'oxbridge', step: 0, options: [{ kind: 'troops', id }] } }, { kind: 'troops', id });
+    expect(take('breachers').army).toEqual([...run.army, 'breacher', 'breacher']);
+    expect(take('recruits').army).toEqual([...run.army, 'royal_guard', 'royal_guard']);
+    expect(take('grain').purse).toEqual({ feed: 400, iron: 0 });
+    expect(take('ore').purse).toEqual({ feed: 0, iron: 300 });
+    expect(startLevel(take('training'))).toBe(startLevel(run) + 1);
+    expect(take('pardon').defeats).toBe(1);
+    const big = take('pouch');
+    expect(slots(big)).toBe(4);
+    const full: ConquestRun = { ...big, relics: ['horn', 'bell', 'cup', 'mask'] };
+    expect(parseRun(JSON.stringify(full))).toEqual(full);
+    const g = fight(full, openPlaces(full)[0]!);
+    expect(g.world.players[0]!.relics).toEqual(full.relics);
+    for (const p of PACKS) for (const u of p.units ?? []) expect(UNITS[u], u).toBeDefined();
+  });
+
+  it('never offers a troop reward that would do nothing', () => {
+    const offered = (over: Partial<ConquestRun>): Set<string> => {
+      const ids = new Set<string>();
+      for (let seed = 1; seed <= 150; seed++) for (const step of [2]) for (const r of rewardsFor({ ...newRun('crown', false, seed), ...over }, 'borderkeep', step)) ids.add(r.id);
+      return ids;
+    };
+    const all = offered({ lasting: true, defeats: 1 });
+    expect(PACKS.filter((p) => !all.has(p.id)).map((p) => p.id)).toEqual([]);
+    const none = offered({ levels: 4, pouch: true, army: [], defeats: 2 });
+    for (const id of ['training', 'pouch', 'recruits', 'pardon']) expect(none, id).not.toContain(id);
   });
 
   it('takes away one defeat for a boss in hardcore mode', () => {
@@ -375,7 +405,8 @@ describe('Conquest battles', () => {
   });
 
   it('can be won, and replay to the same state', () => {
-    const run = oldRun('marsh', false, 5);
+    // This bot wins Redmill about half the time. On this seed it won with twelve decrees in the pool and with all of them.
+    const run = oldRun('marsh', false, 2);
     for (const id of ['quarry', 'redmill'] as const) {
       const g = fight(run, id);
       drive(g, (x) => {

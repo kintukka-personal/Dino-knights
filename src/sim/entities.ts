@@ -1,7 +1,7 @@
 import { BASE_TIERS, REALMS, UNITS, type Layer, type UnitDef } from '../data/defs';
 import { MT, toMT } from './core';
 import { WATER, inBounds, tileIndex, terrainAt } from './map';
-import type { DecreeId } from '../data/decrees';
+import { DECREE, type DecreeId } from '../data/decrees';
 import { BOON } from '../data/boons';
 import { RELIC } from '../data/relics';
 import { hasRelic } from './relicstate';
@@ -47,7 +47,7 @@ export function inWater(world: World, e: Entity): boolean {
 
 export function baseMaxHp(world: World, e: Entity): number {
   const def = unitDef(e);
-  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp) * (hasDecree(world, e.owner, 'hides') ? 1.2 : 1) * (def.isChampion && hasBoon(world, e.owner, 'giant') ? 1 + BOON.giant.hp : 1) * (def.isChampion && hasRelic(world, e.owner, 'scale') ? 1 + RELIC.scale : 1));
+  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp) * (hasDecree(world, e.owner, 'hides') ? 1.2 : 1) * (def.isChampion && hasDecree(world, e.owner, 'oath') ? 1 + DECREE.oath : 1) * (def.isChampion && hasBoon(world, e.owner, 'giant') ? 1 + BOON.giant.hp : 1) * (def.isChampion && hasRelic(world, e.owner, 'scale') ? 1 + RELIC.scale : 1));
   const tier = BASE_TIERS[e.tier - 1];
   return Math.round(def.hp * (tier?.hpMultiplier ?? 1) * realmOf(world, e.owner).baseHpMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1));
 }
