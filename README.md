@@ -45,6 +45,7 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | `Tab` | Switch between the unit types you've selected |
 | `Ctrl+1..9`, `1..9` | Set and select control groups (press twice to center) |
 | `H` / `Space` | Jump to your base / to the last alert |
+| `M` | Hide or show the minimap |
 | Arrows, edge of screen, middle-drag, minimap | Pan. WASD is not used: it belongs to the command grid |
 | Mouse wheel | Zoom |
 | `+` / `-` | Game speed |
@@ -79,9 +80,9 @@ more damage. Beating 5, 10, 15 and 20 waves earns a medal for the realm you play
 **Weekly challenge.** A Last Stand with the same realm, map and twists for everyone, and every boon unlocked. It changes on
 Monday at midnight UTC. A wave is worth 100 points and a kill 5. **Share result** copies your score. It earns no medals.
 
-**Conquest.** Ten places on a map, joined by roads. Winning one opens the places next to it and lets you choose a relic, a decree or
-new troops, which you keep until the end. Win at Blackspire to finish. With **Lasting losses** on, units in your army that die
-stay dead, and three defeats end the Conquest.
+**Conquest.** Fight your way across a map to Blackspire. Each win gives you a relic, a decree or new troops, which you keep until the
+end, and then you choose which road to take. You can't go back, so every route is five or six battles long. In **hardcore mode**,
+units that die are gone for good, and three defeats end the Conquest.
 
 **Warlords.** Six enemy captains each fight in one way: Bram shells you, Ysolde charges, Skarn rushes, Gall raids, Mirelle steals
 bases and Skye attacks from the air. Overlord Mordane is the last battle of a Conquest. You can also choose any of them in a custom battle.
@@ -105,8 +106,8 @@ replay it exactly when it ends, at up to 8x.
 ## On phones and tablets
 
 Works in portrait and landscape. Tap a unit to select it, then tap the ground to move or an enemy to attack. Drag pans,
-pinch zooms, and holding a finger still then dragging draws a selection box. Buttons above the minimap jump to your base,
-select your army, queue orders, draw a box and clear the selection. Hold any button to read what it does.
+pinch zooms, and holding a finger still then dragging draws a selection box. Buttons along the bottom jump to your base,
+select your army, hide the minimap, queue orders, draw a box and clear the selection. Hold any button to read what it does.
 
 - `src/touch.ts`: the gesture recognizer. `src/ui/kit/touch.ts`: touch detection and "click" to "tap" wording.
 - The compact HUD is the last section of `src/ui/hud/hud.css`.

@@ -11,7 +11,7 @@ import type { PlaceId } from './types';
 
 const KEY = 'dino-knights.conquest.v1';
 export const MISSION_ID = 'conquest';
-/** With lasting losses, this many defeats end the Conquest. */
+/** In hardcore mode, this many defeats end the Conquest. */
 export const MAX_DEFEATS = 3;
 const START_COMPANY = ['flanker', 'flanker', 'royal_guard', 'royal_guard'];
 
@@ -38,7 +38,7 @@ export interface ConquestRun {
   v: 1;
   seed: number;
   realm: Realm;
-  /** units that die stay dead, and the third defeat ends it */
+  /** hardcore mode: units that die are gone, and the third defeat ends it */
   lasting: boolean;
   won: PlaceId[];
   army: string[];
@@ -55,8 +55,8 @@ export const newRun = (realm: Realm, lasting: boolean, seed: number): ConquestRu
   v: 1, seed, realm, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active',
 });
 
-/** Experience is kept as a head start: the champion begins one level higher for every two wins. */
-export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + Math.floor(run.won.length / 2));
+/** Experience is kept as a head start: the champion begins one level higher for every win. */
+export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + run.won.length);
 
 export const canFight = (run: ConquestRun, id: PlaceId): boolean => run.status === 'active' && !run.pending && isOpen(id, run.won);
 

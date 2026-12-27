@@ -2,7 +2,8 @@
 import { Container, GlProgram, Mesh, MeshGeometry, Shader, Sprite, Texture, UniformGroup } from 'pixi.js';
 import type { GameMap } from '../sim/map';
 import { fbmTile, valueNoiseTile } from './noise';
-import { paintTerrainPixels, type ArtDetails } from './terrain';
+import { BORDER, borderLight, edgeDistance, withBorder } from './border';
+import { paintTerrainPixels, type ArtDetails, type PaintedTerrain } from './terrain';
 
 export const TILE = 64;
 
@@ -94,9 +95,22 @@ function causticTexture(): Texture {
   return tex;
 }
 
+function groundSprite(p: PaintedTerrain, tilesW: number, tilesH: number): Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = p.width;
+  canvas.height = p.height;
+  (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(p.rgba as Uint8ClampedArray<ArrayBuffer>, p.width, p.height), 0, 0);
+  const tex = Texture.from(canvas);
+  tex.source.autoGenerateMipmaps = true;
+  tex.source.scaleMode = 'linear';
+  const s = new Sprite(tex);
+  s.width = tilesW * TILE;
+  s.height = tilesH * TILE;
+  return s;
+}
+
 export class TerrainLayer {
   readonly container = new Container();
-  private ground: Sprite | null = null;
   private water: Mesh<MeshGeometry, Shader> | null = null;
   private timeUniform: UniformGroup | null = null;
   private causticTex: Texture | null = null;
@@ -106,20 +120,11 @@ export class TerrainLayer {
   build(map: GameMap, art: ArtDetails): void {
     this.clear();
     const t0 = performance.now();
+    // The forest floor lies under the map and shows only past its edges. It needs far less detail.
+    const floor = groundSprite(paintTerrainPixels(withBorder(map), art, { ppt: 16, pad: BORDER, light: (x, y) => borderLight(edgeDistance(map, x, y)) }), map.width + BORDER * 2, map.height + BORDER * 2);
+    floor.position.set(-BORDER * TILE);
     const p = paintTerrainPixels(map, art);
-    const canvas = document.createElement('canvas');
-    canvas.width = p.width;
-    canvas.height = p.height;
-    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    g.putImageData(new ImageData(p.rgba as Uint8ClampedArray<ArrayBuffer>, p.width, p.height), 0, 0);
-    const tex = Texture.from(canvas);
-    tex.source.autoGenerateMipmaps = true;
-    tex.source.scaleMode = 'linear';
-    const ground = new Sprite(tex);
-    ground.width = map.width * TILE;
-    ground.height = map.height * TILE;
-    this.ground = ground;
-    this.container.addChild(ground);
+    this.container.addChild(floor, groundSprite(p, map.width, map.height));
 
     const mc = document.createElement('canvas');
     mc.width = p.maskW;
@@ -156,7 +161,6 @@ export class TerrainLayer {
 
   private clear(): void {
     this.container.removeChildren().forEach((c) => c.destroy());
-    this.ground = null;
     this.water = null;
   }
 }

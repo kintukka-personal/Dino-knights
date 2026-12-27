@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BORDER, borderLight, edgeDistance, scatterBorder, withBorder } from '../src/render/border';
 import { Camera } from '../src/render/camera';
 import { gaitFor, deformVertex, newPose } from '../src/render/gait';
 import { FOG_FADE_MS, fogAlpha, fogTarget, lerpFog } from '../src/render/fog';
@@ -191,6 +192,33 @@ describe('gait', () => {
   });
 });
 
+describe('the forest around the map', () => {
+  const map = generateMap(2024);
+  it('never puts anything on the map itself, and fades out at its far side', () => {
+    const trees = scatterBorder(map);
+    expect(trees.length).toBeGreaterThan(500);
+    expect(trees).toEqual(scatterBorder(generateMap(2024)));
+    for (const t of trees) expect(edgeDistance(map, t.x, t.y)).toBeGreaterThan(0);
+    // Tall trees south of the map stand back, so they don't hide the last row.
+    for (const t of trees) if (t.y > map.height && t.x > 0 && t.x < map.width && (t.kind === 'pine' || t.kind === 'oak')) expect(t.y - map.height).toBeGreaterThan(1.9);
+    expect(borderLight(0)).toBe(1);
+    expect(borderLight(BORDER)).toBe(0);
+  });
+  it('paints a floor that lines up with the map', () => {
+    const plain = paintTerrainPixels(map, {}, { ppt: 8 });
+    const wide = paintTerrainPixels(withBorder(map), {}, { ppt: 8, pad: BORDER });
+    expect(wide.width).toBe((map.width + BORDER * 2) * 8);
+    // The first row of the map is drawn by both, so the colors have to match.
+    let off = 0;
+    for (let x = 16; x < plain.width - 16; x++) {
+      const a = (4 * plain.width + x) * 4;
+      const b = ((4 + BORDER * 8) * wide.width + x + BORDER * 8) * 4;
+      for (let i = 0; i < 3; i++) off += Math.abs(plain.rgba[a + i]! - wide.rgba[b + i]!);
+    }
+    expect(off / (plain.width - 32) / 3).toBeLessThan(6);
+  });
+});
+
 describe('camera', () => {
   const cam = (): Camera => {
     const c = new Camera();
@@ -208,6 +236,25 @@ describe('camera', () => {
     expect(c.visibleTileRect().x0).toBe(0);
     const ctr = c.viewCentreTiles();
     expect(ctr.x).toBeGreaterThan(0);
+    expect(ctr.y).toBeGreaterThan(0);
+  });
+  it('brings every corner clear of the panels, and never shows past the forest on a map larger than the screen', () => {
+    for (const zoom of [0.35, 0.5, 0.75, 1, 1.6]) {
+      const c = cam();
+      c.setZoomNow(zoom);
+      for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]] as const) {
+        c.centerOnTile(x, y);
+        const at = { x: c.x + x * 64 * zoom, y: c.y + y * 64 * zoom };
+        const reach = Math.min(BORDER * 64 * zoom, 0.45 * 600);
+        if (zoom >= 0.75) {
+          // How far the corner sits from the edge of the screen it belongs to.
+          expect(y === 0 ? at.y : 600 - at.y, `${zoom} ${x} ${y}`).toBeCloseTo(reach, 3);
+          expect(x === 0 ? at.x : 1000 - at.x).toBeGreaterThanOrEqual(reach);
+        }
+        const [a, b] = [c.screenToTile(0, 0), c.screenToTile(1000, 600)];
+        if (64 * 64 * zoom >= 1000) for (const e of [-a.x, -a.y, b.x - 64, b.y - 64]) expect(e).toBeLessThanOrEqual(BORDER + 0.001);
+      }
+    }
   });
   it('eases zoom around the anchor point', () => {
     const c = cam();

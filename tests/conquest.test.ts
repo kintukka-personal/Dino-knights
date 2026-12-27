@@ -3,7 +3,7 @@ import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from '../src/app/co
 import { emptyProgress, recordConquest, recordGame, sanitizeProgress } from '../src/app/progress';
 import { parseSave, snapshot } from '../src/app/savegame';
 import { conquestMission, missionFor } from '../src/conquest/battle';
-import { LAST, PLACES, ROADS, isOpen, postings } from '../src/conquest/map';
+import { LAST, PLACES, ROADS, canReach, isOpen, openPlaces, postings } from '../src/conquest/map';
 import { MAX_DEFEATS, battleConfig, canFight, finishBattle, newRun, parseRun, replaced, startLevel, takeReward, type ConquestRun } from '../src/conquest/run';
 import type { PlaceId } from '../src/conquest/types';
 import { DECREES } from '../src/data/decrees';
@@ -120,11 +120,39 @@ describe('the Conquest map', () => {
     expect(postings(1)).not.toEqual(postings(2));
   });
 
-  it('opens a place once one next to it is won', () => {
-    expect(PLACES.filter((p) => isOpen(p.id, [])).map((p) => p.id)).toEqual(['redmill', 'quarry']);
-    expect(isOpen('gallow', ['redmill'])).toBe(true);
-    expect(isOpen('drowned', ['redmill'])).toBe(false);
-    expect(isOpen('redmill', ['redmill'])).toBe(false);
+  it('locks the player into the road they take', () => {
+    expect(openPlaces([])).toEqual(['redmill', 'quarry']);
+    // The other start closes, and so does everything only it leads to.
+    expect(openPlaces(['quarry'])).toEqual(['saltmarket', 'drowned']);
+    expect(isOpen('redmill', ['quarry'])).toBe(false);
+    expect(canReach('redmill', ['quarry'])).toBe(false);
+    expect(canReach('gallow', ['quarry'])).toBe(false);
+    // Passing a fork closes the side that wasn't taken.
+    expect(openPlaces(['quarry', 'saltmarket'])).toEqual(['stonebridge', 'cinder']);
+    expect(canReach('drowned', ['quarry', 'saltmarket'])).toBe(false);
+    expect(canReach(LAST, ['quarry', 'saltmarket'])).toBe(true);
+    expect(canFight({ ...newRun('crown', false, 1), won: ['quarry'] }, 'redmill')).toBe(false);
+  });
+
+  it('leads every possible route to Blackspire in five or six battles', () => {
+    const lengths = new Set<number>();
+    const walk = (won: PlaceId[]): void => {
+      if (won.includes(LAST)) return void lengths.add(won.length);
+      const next = openPlaces(won);
+      expect(next.length, won.join()).toBeGreaterThan(0);
+      for (const id of next) walk([...won, id]);
+    };
+    walk([]);
+    expect([...lengths].sort()).toEqual([5, 6]);
+  });
+
+  it('never strands a run from before the road was one-way', () => {
+    expect(openPlaces(['redmill', 'gallow', 'saltmarket', 'drowned', 'quarry'])).toEqual(['cinder']);
+    for (let bits = 1; bits < 2 ** 9; bits++) {
+      const won = PLACES.filter((p, i) => p.id !== LAST && bits & (1 << i)).map((p) => p.id);
+      expect(openPlaces(won).length, won.join()).toBeGreaterThan(0);
+      expect(openPlaces([...won].reverse()).length, won.join()).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -144,8 +172,10 @@ describe('a Conquest run', () => {
   it('never offers what the run already has, or a decree that pays out once', () => {
     for (let seed = 1; seed <= 40; seed++) {
       let run = newRun('horde', false, seed);
-      for (const p of PLACES.filter((x) => x.id !== LAST)) {
-        const next = finishBattle({ ...run, won: [...run.won] }, summary(run, p.id, 'victory'));
+      while (!isOpen(LAST, run.won) || run.won.length < 5) {
+        const roads = openPlaces(run.won).filter((x) => x !== LAST);
+        if (roads.length === 0) break;
+        const next = finishBattle(run, summary(run, roads[seed % roads.length]!, 'victory'));
         for (const o of next.pending!.options) {
           if (o.kind === 'relic') expect(run.relics).not.toContain(o.id);
           if (o.kind === 'decree') {
@@ -167,7 +197,7 @@ describe('a Conquest run', () => {
     expect(takeReward(run, { kind: 'relic', id: 'drum' }).relics).toEqual(['bell', 'cup', 'drum']);
   });
 
-  it('keeps the whole army normally, and only survivors with lasting losses', () => {
+  it('keeps the whole army normally, and only survivors in hardcore mode', () => {
     const soft = newRun('crown', false, 4);
     const hard = newRun('crown', true, 4);
     const left = { conquest: { army: ['flanker'], relics: [] } };
@@ -207,20 +237,20 @@ describe('a Conquest run', () => {
 });
 
 describe('Conquest battles', () => {
-  const rich = (seed: number): ConquestRun => ({ ...newRun('crown', false, seed), won: ['redmill', 'gallow', 'stonebridge', 'quarry', 'cinder'], army: ['royal_guard', 'flanker', 'tyrant_rider', 'skyback'], decrees: ['hides'], relics: ['horn', 'scale'], purse: { feed: 200, iron: 150 } });
+  const rich = (seed: number): ConquestRun => ({ ...newRun('crown', false, seed), won: ['redmill', 'gallow', 'stonebridge'], army: ['royal_guard', 'flanker', 'tyrant_rider', 'skyback'], decrees: ['hides'], relics: ['horn', 'scale'], purse: { feed: 200, iron: 150 } });
 
   it('start with exactly what the run holds', () => {
     const run = rich(8);
     const g = fight(run, 'ironfield');
     const w = g.world;
     expect(units(w, 0).filter((e) => e.defId !== 'champion').map((e) => e.defId)).toEqual(run.army);
-    expect(w.players[0]).toMatchObject({ relics: run.relics, decrees: run.decrees, champion: { level: 3 } });
+    expect(w.players[0]).toMatchObject({ relics: run.relics, decrees: run.decrees, champion: { level: 4 } });
     expect(w.players[1]!.rival).toBe(postings(8).ironfield.rival);
   });
 
   it('put three reachable camps on every hunt, and one relic', () => {
     for (let seed = 1; seed <= 25; seed++) {
-      const w = fight({ ...newRun('marsh', false, seed), won: ['redmill', 'saltmarket', 'quarry', 'stonebridge'] }, seed % 2 ? 'drowned' : 'caves').world;
+      const w = fight({ ...newRun('marsh', false, seed), won: seed % 2 ? ['quarry'] : ['redmill', 'gallow', 'stonebridge'] }, seed % 2 ? 'drowned' : 'caves').world;
       expect(w.map.camps, String(seed)).toHaveLength(3);
       expect(w.script['relics.left']).toBe(1);
     }
@@ -268,7 +298,7 @@ describe('Conquest battles', () => {
   }, 60000);
 
   it('save and come back exactly as they were', () => {
-    const g = fight(rich(12), 'drowned');
+    const g = fight(rich(12), 'caves');
     drive(g, (x) => build(x, ['royal_guard']), 0.5);
     const back = parseSave(JSON.stringify(snapshot(g)))!;
     const h = new Game({ config: back.config, mission: missionFor(back.config), aiFactory: createAi, resume: back });
@@ -280,7 +310,7 @@ describe('Conquest battles', () => {
 describe('movement', () => {
   it('two slow units that lean on each other still arrive', () => {
     // This battle used to freeze: two Powderbacks blocked each other at the edge of the map for good.
-    const run: ConquestRun = { ...newRun('horde', false, 1), won: ['redmill', 'quarry'], army: ['flanker', 'flanker', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider'] };
+    const run: ConquestRun = { ...newRun('horde', false, 1), won: ['redmill'], army: ['flanker', 'flanker', 'royal_guard', 'royal_guard', 'tyrant_rider', 'tyrant_rider'] };
     const g = fight(run, 'gallow');
     drive(g, (x) => {
       build(x, ['royal_guard', 'tyrant_rider', 'marsh_ranger', 'flanker', 'tyrant_rider'], [7, 14]);

@@ -25,7 +25,8 @@ const CAMP_MINUTES = [10, 10, 10, 10, 10];
 const CAMP_STRENGTH = [[2, 2, 3], [2, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]];
 /** by column: units the enemy starts with on top of the usual army, and its income */
 const FOE_ARMY = [0, 2, 4, 5, 5];
-const FOE_INCOME = [0.6, 0.75, 0.9, 1, 1];
+// Mordane has the best army and the sharpest play, so a smaller income keeps the fight fair for the four rewards a player can bring.
+const FOE_INCOME = [0.6, 0.75, 0.9, 1, 0.6];
 const FOE_LEVEL = [1, 1, 2, 2, 3];
 
 /** Three camps, spread out and reachable, whatever the map came with. */

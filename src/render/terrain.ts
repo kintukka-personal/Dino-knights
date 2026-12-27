@@ -186,11 +186,23 @@ const W_MID = [64, 142, 154];
 const W_DEEP = [38, 92, 118];
 const FOAM = [226, 238, 228];
 
+/** What lies past the forest: the renderer's background, #0c120a. */
+export const VOID = [12, 18, 10] as const;
+
 const mix = (a: number[], b: number[], t: number, i: number): number => (a[i] as number) + ((b[i] as number) - (a[i] as number)) * t;
 
-export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}): PaintedTerrain {
+export interface PaintOptions {
+  ppt?: number;
+  /** tiles of border around the real map; the noise lines up with the map painted without it */
+  pad?: number;
+  /** darkness by tile position, 1 for full light */
+  light?: (x: number, y: number) => number;
+}
+
+export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}, opts: PaintOptions = {}): PaintedTerrain {
   const { width: mw, height: mh } = map;
-  const ppt = pixelsPerTile(map);
+  const pad = opts.pad ?? 0;
+  const ppt = opts.ppt ?? pixelsPerTile(map);
   const W = mw * ppt;
   const H = mh * ppt;
   const rgba = new Uint8ClampedArray(W * H * 4);
@@ -228,14 +240,16 @@ export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}): PaintedT
   const artScale = (a: ArtDetail): number => a.size / (6 * ppt);
   const ca = Math.cos(0.55);
   const sa = Math.sin(0.55);
-  const seedOff = (map.width * 31 + map.height * 17 + (map.starts[0]?.x ?? 0) * 7) * 0.37;
+  const seedOff = ((mw - pad * 2) * 31 + (mh - pad * 2) * 17 + ((map.starts[0]?.x ?? pad) - pad) * 7) * 0.37;
 
   for (let py = 0; py < H; py++) {
-    const v = py / ppt - 0.5;
-    const ty = Math.min(mh - 1, Math.max(0, Math.floor(v + 0.5)));
+    const v = py / ppt - 0.5 - pad;
+    const ty = Math.min(mh - 1, Math.max(0, Math.floor(v + pad + 0.5)));
     for (let px = 0; px < W; px++) {
-      const u = px / ppt - 0.5;
-      const tx = Math.min(mw - 1, Math.max(0, Math.floor(u + 0.5)));
+      const u = px / ppt - 0.5 - pad;
+      const tx = Math.min(mw - 1, Math.max(0, Math.floor(u + pad + 0.5)));
+      // The map itself is drawn on top of this, so only the seam under its edge is needed.
+      if (pad > 0 && u > 1 && v > 1 && u < mw - pad * 2 - 2 && v < mh - pad * 2 - 2) continue;
       const isCalm = calm[ty * mw + tx] === 1;
       let dW = 0;
       let dC = 0;
@@ -245,9 +259,9 @@ export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}): PaintedT
       if (!isCalm) {
         wu = u + (fbm(u * 1.35 + seedOff, v * 1.35, 3) - 0.5) * 1.15;
         wv = v + (fbm(u * 1.35 + 41, v * 1.35 + seedOff + 13, 3) - 0.5) * 1.15;
-        dW = sampleField(water, mw, mh, wu, wv);
-        dC = sampleField(cliff, mw, mh, wu, wv);
-        dD = sampleField(dirt, mw, mh, wu, wv);
+        dW = sampleField(water, mw, mh, wu + pad, wv + pad);
+        dC = sampleField(cliff, mw, mh, wu + pad, wv + pad);
+        dD = sampleField(dirt, mw, mh, wu + pad, wv + pad);
       }
       blendWeights(dW, dC, wts);
 
@@ -338,7 +352,7 @@ export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}): PaintedT
         const lo = t < 0.5 ? ROCK_D : ROCK_M;
         const hi = t < 0.5 ? ROCK_M : ROCK_L;
         const k = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-        const dC2 = sampleField(cliff, mw, mh, wu + 0.14, wv + 0.14);
+        const dC2 = sampleField(cliff, mw, mh, wu + pad + 0.14, wv + pad + 0.14);
         const lit = clamp01(0.5 + (dC - dC2) * 5.5);
         let l = 0.62 + lit * 0.7 + (stroke2 - 0.5) * 0.2;
         const ra = art.rock;
@@ -385,6 +399,12 @@ export function paintTerrainPixels(map: GameMap, art: ArtDetails = {}): PaintedT
         b += wb * wts.water;
       }
 
+      if (opts.light) {
+        const k = opts.light(u + 0.5, v + 0.5);
+        r = lerp(VOID[0], r, k);
+        g = lerp(VOID[1], g, k);
+        b = lerp(VOID[2], b, k);
+      }
       const o = (py * W + px) * 4;
       rgba[o] = r;
       rgba[o + 1] = g;

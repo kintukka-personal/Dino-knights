@@ -1,7 +1,6 @@
 import { BASE_TIERS, DAMAGE_MATRIX, UNITS, type ArmorType, type DamageType, type Realm } from '../../data/defs';
 import { attachTooltip, type TooltipContent } from '../kit/tooltip';
 import { h } from '../kit/h';
-import { isTouch } from '../kit/touch';
 import type { IconName } from '../kit/icons';
 import { doAction } from './actions';
 import type { Component, HudCtx } from './component';
@@ -149,14 +148,6 @@ interface View {
   sig: string;
   root: HTMLElement;
   update(): void;
-}
-
-function buildEmpty(): View {
-  return {
-    sig: 'empty',
-    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' jumps to your base, ', h('b', null, '0'), ' selects your whole army.'])),
-    update() {},
-  };
 }
 
 function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
@@ -386,15 +377,21 @@ export function createSelection(ctx: HudCtx): Component {
       const ents = game.selectedEntities();
       const groups = buildSubgroups(ents);
       const active = activeSubgroup(game, groups);
-      let sig = 'empty';
+      // Nothing selected, nothing to show: the map keeps the space.
+      panel.hidden = ents.length === 0 || !active;
+      if (ents.length === 0 || !active) {
+        view = null;
+        return;
+      }
+      let sig = '';
       if (ents.length === 1) {
         const e = ents[0] as Entity;
         sig = `one:${e.id}:${e.rank}:${isBase(e) ? `b${e.tier}` : e.state === 'planting' ? 'p' : 'm'}`;
-      } else if (ents.length > 1 && active) {
+      } else {
         sig = `multi:${active.key}:${ents.map((e) => `${e.id}${isBase(e) ? 'b' : ''}`).join(',')}`;
       }
       if (!view || view.sig !== sig) {
-        view = ents.length === 0 || !active ? buildEmpty() : ents.length === 1 ? buildOne(ctx, ents[0] as Entity, sig) : buildMulti(ctx, groups, active, sig);
+        view = ents.length === 1 ? buildOne(ctx, ents[0] as Entity, sig) : buildMulti(ctx, groups, active, sig);
         panel.replaceChildren(view.root);
       }
       view.update();

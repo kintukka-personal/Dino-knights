@@ -102,7 +102,8 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | queue (an order), hold position | waypoint, chain, stance |
 | occupy (land, a spot), pack up | plant, deploy, unplant. The code still says `plant` |
 | Siege Corps (walking), base (on occupied land) | carrier, structure, "planted base" |
-| Conquest, place (on its map), army (the units you keep) | run, node, company, roguelike |
+| Conquest, battle (a stop on its map; use its name if you can), road, army (the units you keep) | run, node, place, company, roguelike |
+| hardcore mode | lasting losses, permadeath, ironman |
 | warlord, captain (the six), Overlord Mordane | rival, boss, commander |
 | relic (your champion carries it) | artifact, item, loot |
 | boon (chosen in Last Stand), twist (a weekly rule), medal | perk, buff, mutator, modifier, achievement |
@@ -128,13 +129,15 @@ These are the mistakes we made before. Look for them when you review.
 | Slogan where a fact helps | "Hit first. Hit hard." | "Faster training, cheaper units." |
 | Label from the code | "Damage dealt is base damage times the multiplier." | "Multiply the attack's damage by the number where they meet." |
 | Objective that needs the one above it | "Do it before the riders fill theirs" | "Finish before the enemy fills their barrels" |
+| Words only the designer uses | "Win a place next to it first." | "You haven't reached this battle yet." |
+| Description with no subject | "Attacks from the air with Skybacks, which fly over walls, water and cliffs." | "Skye attacks from the air. Skybacks fly straight over water and cliffs to reach you." |
 | Claim nobody checked | "Build a second base to double your income." | "Build a second base to gather from more places." |
 
 ## Where text lives
 
 - Story scenes, characters and choices: `src/campaign/story.ts`
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
-- Warlords and what they say: `src/data/rivals.ts`. Relics: `src/data/relics.ts`. Conquest places: `src/conquest/map.ts`
+- Warlords and what they say: `src/data/rivals.ts`. Relics: `src/data/relics.ts`. Conquest battles: `src/conquest/map.ts`
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
 - Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
 - Tagline: "Your fortress rides a dinosaur. Occupy good land, then take theirs." The README uses it too, so change both or neither.
@@ -142,7 +145,8 @@ These are the mistakes we made before. Look for them when you review.
 
 ## Before you commit
 
-1. Read each new line out loud, on the screen where it appears, at desktop and phone size.
+1. Read each new line out loud, on the screen where it appears, at desktop and phone size. The copy test only finds banned words
+   and wrong punctuation. It can't hear an awkward sentence, so a passing test doesn't replace this step.
 2. Cover everything around it. Does it still make sense?
 3. Find the code that makes it true.
 4. Run `npx vitest run tests/copy.test.ts tests/campaign.test.ts`.

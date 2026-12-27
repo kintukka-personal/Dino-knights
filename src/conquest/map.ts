@@ -17,16 +17,16 @@ export interface Place {
 }
 
 export const PLACES: readonly Place[] = [
-  { id: 'redmill', name: 'Redmill', x: 9, y: 30, col: 0, kind: 'assault', blurb: 'A farming village with an enemy base in its fields.' },
-  { id: 'quarry', name: 'Old Quarry', x: 9, y: 72, col: 0, kind: 'camps', blurb: 'Mercenaries have moved into the empty pits.' },
-  { id: 'gallow', name: 'Gallow Hill', x: 31, y: 16, col: 1, kind: 'hold', blurb: 'The best lookout in the region. Everyone wants it back.' },
-  { id: 'saltmarket', name: 'Saltmarket', x: 33, y: 50, col: 1, kind: 'assault', blurb: 'A rich trading town, and well defended.' },
-  { id: 'drowned', name: 'Drowned Wood', x: 31, y: 84, col: 1, kind: 'camps', blurb: 'A flooded forest full of mercenary camps.' },
-  { id: 'stonebridge', name: 'Stonebridge', x: 55, y: 30, col: 2, kind: 'assault', blurb: 'The only bridge for miles, held by one army.' },
-  { id: 'cinder', name: 'Cinder Pass', x: 57, y: 71, col: 2, kind: 'hold', blurb: 'A burned mountain road. Armies come through it from every side.' },
-  { id: 'caves', name: 'Tusk Caves', x: 76, y: 15, col: 3, kind: 'camps', blurb: 'Mercenaries keep their stolen goods in these caves.' },
-  { id: 'ironfield', name: 'Ironfield', x: 77, y: 62, col: 3, kind: 'assault', blurb: 'The mines that pay for Blackspire\'s armies.' },
-  { id: 'blackspire', name: 'Blackspire', x: 93, y: 34, col: 4, kind: 'boss', blurb: 'Overlord Mordane\'s fortress. Win here to win the Conquest.' },
+  { id: 'redmill', name: 'Redmill', x: 9, y: 30, col: 0, kind: 'assault', blurb: 'The enemy has built a base outside this farming village.' },
+  { id: 'quarry', name: 'Old Quarry', x: 9, y: 72, col: 0, kind: 'camps', blurb: 'Mercenaries have set up camp in this old stone quarry.' },
+  { id: 'gallow', name: 'Gallow Hill', x: 31, y: 16, col: 1, kind: 'hold', blurb: 'You can see for miles from this hill, so the enemy wants it back.' },
+  { id: 'saltmarket', name: 'Saltmarket', x: 33, y: 50, col: 1, kind: 'assault', blurb: 'A rich trading town with an enemy base at its gates.' },
+  { id: 'drowned', name: 'Drowned Wood', x: 31, y: 84, col: 1, kind: 'camps', blurb: 'Mercenaries are hiding out in this flooded forest.' },
+  { id: 'stonebridge', name: 'Stonebridge', x: 55, y: 30, col: 2, kind: 'assault', blurb: 'This is the only bridge for miles, and the enemy controls it.' },
+  { id: 'cinder', name: 'Cinder Pass', x: 57, y: 71, col: 2, kind: 'hold', blurb: 'This burned mountain pass is the quickest way to Ironfield. The enemy will try to push you out.' },
+  { id: 'caves', name: 'Tusk Caves', x: 76, y: 15, col: 3, kind: 'camps', blurb: 'Mercenaries hide their stolen goods in these caves.' },
+  { id: 'ironfield', name: 'Ironfield', x: 77, y: 62, col: 3, kind: 'assault', blurb: 'Mordane\'s army is paid for with iron from these mines.' },
+  { id: 'blackspire', name: 'Blackspire', x: 93, y: 34, col: 4, kind: 'boss', blurb: 'This is Overlord Mordane\'s fortress. Win here and you win the Conquest.' },
 ];
 
 export const ROADS: readonly (readonly [PlaceId, PlaceId])[] = [
@@ -74,7 +74,31 @@ export function postings(seed: number): Record<PlaceId, Posting> {
   return out;
 }
 
-export const isNextTo = (a: PlaceId, b: PlaceId): boolean => ROADS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+/** Where the roads out of a place lead. They only run toward Blackspire, apart from the one between two places equally far along. */
+const onward = (from: PlaceId): PlaceId[] => {
+  const col = (id: PlaceId): number => placeOf(id)?.col ?? 0;
+  return ROADS.flatMap(([a, b]) => (a === from ? [b] : b === from ? [a] : [])).filter((to) => col(to) >= col(from));
+};
 
-/** Both starting places are open. After that, a place opens when one next to it is yours. */
-export const isOpen = (id: PlaceId, won: readonly PlaceId[]): boolean => !won.includes(id) && (placeOf(id)?.col === 0 || won.some((w) => isNextTo(w, id)));
+/**
+ * The battles that can be fought next. The first is either start. After that, only the roads out of the last place won:
+ * the army marches on, and what it passed by is closed. Runs from before this rule may have used up those roads,
+ * so they carry on from the latest win that still leads somewhere.
+ */
+export function openPlaces(won: readonly PlaceId[]): PlaceId[] {
+  if (won.length === 0) return PLACES.filter((p) => p.col === 0).map((p) => p.id);
+  for (let i = won.length - 1; i >= 0; i--) {
+    const next = onward(won[i] as PlaceId).filter((id) => !won.includes(id));
+    if (next.length > 0) return next;
+  }
+  return [];
+}
+
+export const isOpen = (id: PlaceId, won: readonly PlaceId[]): boolean => openPlaces(won).includes(id);
+
+/** Can the army still get there, now or later? */
+export function canReach(id: PlaceId, won: readonly PlaceId[]): boolean {
+  const seen = new Set(openPlaces(won));
+  for (const at of seen) for (const next of onward(at)) if (!won.includes(next)) seen.add(next);
+  return seen.has(id);
+}

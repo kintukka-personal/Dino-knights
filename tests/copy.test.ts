@@ -38,6 +38,11 @@ describe('interface copy (docs/VOICE.md)', () => {
     expect(offenders(/\b(?:pop cap|population cap|warbands?|harvests?|food|the match|this match|damage matrix)\b/i)).toEqual([]);
   });
 
+  it('names Conquest battles and hardcore mode the way players would', () => {
+    // "Win a place" and "places won" came from the code. Nobody says that.
+    expect(offenders(/\b(?:lasting loss\w*|(?:win|won|hold|open|choose|take)s? (?:a|this|the) place|places? (?:won|next to)|later places)\b/i)).toEqual([]);
+  });
+
   it('says occupy, never plant', () => {
     expect(offenders(/\b(?:plant (?:a|an|the|your|it|here|there|another|land)|planted (?:enemy|base)|planting (?:takes|or)|(?:finish|isn't|already) plant\w*)\b/i)).toEqual([]);
   });

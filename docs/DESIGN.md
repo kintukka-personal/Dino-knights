@@ -86,10 +86,12 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   - **Weekly challenge.** The ISO week (UTC) picks the realm, the map seed and the twists. The boon pool is always the full one, so
     everyone plays the same battle. The score is 100 a wave and 5 a kill. There is no server: players share the text themselves.
   - Boons and twists sit in `GameConfig.stand` and `world.stand`, and choosing one is a command, so replays and saves repeat them.
-- **Conquest** (`src/conquest`). Ten places on a map joined by roads, each a short battle: assault, hold or hunt. Winning opens the
-  places next to it and offers a reward (relic, decree or troops). Blackspire is the last battle, against Overlord Mordane.
-  - The champion starts one level higher for every two wins. Relics, decrees and the army carry over.
-  - **Lasting losses.** Off by default. Units in the army that die are gone for the rest of the Conquest, and three defeats end it.
+- **Conquest** (`src/conquest`). Ten places on a map joined by roads, each a short battle: assault, hold or hunt. Winning offers a
+  reward (relic, decree or troops) and opens the roads out of that place. Blackspire is the last battle, against Overlord Mordane.
+  - **One way.** The first choice is one of two starts. After that only the roads out of the last win are open, and they never lead back
+    toward the start. Places passed by are closed. Every route takes five or six battles, so the choice of road is a choice of rewards.
+  - The champion starts one level higher for every win, up to five. Relics, decrees and the army carry over.
+  - **Hardcore mode** (`lasting` in the code). Off by default. Units in the army that die are gone for the rest of the Conquest, and three defeats end it.
     Restarting a battle counts as a defeat. With it off, a place can be tried any number of times.
   - A hunt has three camps, ten minutes and one relic. Assaults and holds have no camps, so relics arrive one at a time.
   - The run is saved in the browser (`dino-knights.conquest.v1`).
@@ -110,6 +112,10 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 - **Pathfinding**: A* over tiles, 8-way, no corner cutting, with a deterministic heap tiebreak, separate land,
   amphibious and air layers, and planted bases as obstacles. Units steer apart with deterministic separation.
 - **Rendering**: PixiJS, reads sim state only, interpolates between ticks.
+- **Map edge** (`src/render/border.ts`). Twelve tiles of forest surround the map and fade into the dark, so the camera can put any corner
+  of the map in the middle of the screen, clear of the HUD. It is only drawn: orders given out there go to the nearest tile on the map.
+- **HUD layout**: champion and shortcut buttons bottom left, the selected unit above them, minimap bottom right. `M` or the Map button
+  hides the minimap, and the choice is saved.
 - **Content** is data: `src/data/defs.ts` and the asset index built from `assets/`.
 
 ## Known gaps

@@ -134,7 +134,7 @@ export class GameRenderer {
 
   async init(): Promise<void> {
     await this.app.init({
-      resizeTo: window, background: '#161d0f', antialias: true, preference: 'webgl',
+      resizeTo: window, background: '#0c120a', antialias: true, preference: 'webgl',
       // Phones report 3x or more; drawing past 2x costs a lot and cannot be seen.
       resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, powerPreference: 'high-performance',
     });
@@ -143,7 +143,7 @@ export class GameRenderer {
     this.shadowTex = shadowTexture();
     this.world.addChild(
       this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.harvest.container, this.shadowLayer,
-      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.routes.g, this.relics.container, this.marks.container, this.pointer,
+      this.decor.back, this.entityLayer, this.decor.front, this.fx.air, this.atmosphere.clouds, this.fog.container, this.routes.g, this.relics.container, this.marks.container, this.pointer,
     );
     this.drawPointer();
     this.app.stage.addChild(this.world, this.atmosphere.screen, this.overlay);

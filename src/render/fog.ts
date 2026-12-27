@@ -1,7 +1,8 @@
 // Fog of war overlay. A per-tile visibility value eases toward its target each frame; the soft, organic
 // edge comes from upsampling the tile grid bilinearly and wobbling it with noise.
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Mesh, MeshGeometry, Texture } from 'pixi.js';
 import type { GameMap } from '../sim/map';
+import { BORDER } from './border';
 import { clamp01, lerp, smoothstep, valueNoise } from './noise';
 import { TILE } from './terrainLayer';
 
@@ -34,7 +35,7 @@ export function fogAlpha(f: number): number {
 
 export class FogLayer {
   readonly container = new Container();
-  private sprite = new Sprite();
+  private sheet: Mesh | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private tex: Texture | null = null;
   private cur = new Float32Array(0);
@@ -47,7 +48,6 @@ export class FogLayer {
   private wasEnabled = false;
 
   constructor() {
-    this.container.addChild(this.sprite);
     this.container.visible = false;
   }
 
@@ -65,9 +65,20 @@ export class FogLayer {
     this.tex?.destroy(true);
     this.tex = Texture.from(this.canvas);
     this.tex.source.scaleMode = 'linear';
-    this.sprite.texture = this.tex;
-    this.sprite.width = this.w * TILE;
-    this.sprite.height = this.h * TILE;
+    this.tex.source.addressMode = 'clamp-to-edge';
+    // The sheet covers the forest too. Past the edge it repeats the last tile, so the forest is as clear as the ground beside it.
+    const [bx, by] = [BORDER / this.w, BORDER / this.h];
+    const [l, t, r, b] = [-BORDER * TILE, -BORDER * TILE, (this.w + BORDER) * TILE, (this.h + BORDER) * TILE];
+    this.sheet?.destroy();
+    this.sheet = new Mesh({
+      geometry: new MeshGeometry({
+        positions: new Float32Array([l, t, r, t, r, b, l, b]),
+        uvs: new Float32Array([-bx, -by, 1 + bx, -by, 1 + bx, 1 + by, -bx, 1 + by]),
+        indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+      }),
+      texture: this.tex,
+    });
+    this.container.addChild(this.sheet);
     this.dirty = true;
     this.sinceUpload = 1e9;
   }

@@ -3,6 +3,7 @@ import { Game, SPEEDS } from '../src/game';
 import { setFootprint } from '../src/sim/entities';
 import { spawn } from '../src/sim/world';
 import { HOTKEY_TABLE, createHotkeys } from '../src/ui/hud/hotkeys';
+import { settings } from '../src/ui/kit/settings';
 import { hudState } from '../src/ui/hud/logic';
 
 type Cam = { centered: [number, number][] };
@@ -195,6 +196,17 @@ describe('hotkeys: base commands', () => {
 });
 
 describe('hotkeys: groups, camera, speed', () => {
+  it('M shows and hides the map', () => {
+    const t = setup();
+    expect(settings.get().showMap).toBe(true);
+    expect(t.key('m')).toBe(true);
+    expect(settings.get().showMap).toBe(false);
+    t.key('m', { repeat: true });
+    expect(settings.get().showMap).toBe(false);
+    t.key('m');
+    expect(settings.get().showMap).toBe(true);
+  });
+
   it('Ctrl+1 sets, 1 recalls, double tap centres', () => {
     const t = setup();
     const u = spawn(t.game.world, 0, 'flanker', 10, 10);
