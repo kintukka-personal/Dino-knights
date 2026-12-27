@@ -352,7 +352,7 @@
 .hud-tbtn[aria-pressed='true'] .dk-icon { color: var(--bg-0); }
 .hud-tbtn.is-off { opacity: 0.45; }
 
-.hud-tools { grid-area: tools; display: flex; flex-wrap: wrap-reverse; gap: 6px; align-items: flex-end; min-width: 0; }
+.hud-tools { grid-area: tools; display: flex; flex-wrap: wrap-reverse; gap: 6px; align-items: flex-start; min-width: 0; } /* wrap-reverse turns the row over, so its start is the bottom */
 
 /* ---------- champion ---------- */
 .hud-hero { --cut: 7px; display: flex; align-items: center; gap: 10px; padding: 7px 9px; }
@@ -528,7 +528,7 @@
   .hud-cardcol { align-items: stretch; }
   .hud-card { width: auto; }
   .hud-card .cmd { flex-basis: calc(20% - 4px); }
-  .hud-tools { flex-wrap: wrap; }
+  .hud-tools { flex-wrap: wrap; align-items: flex-end; }
   .hud-decree__cards { grid-template-columns: 1fr; }
   .hud-decree__card { display: grid; grid-template-columns: 32px 1fr; text-align: left; column-gap: 12px; row-gap: 2px; }
   .hud-decree__ic { grid-row: 1 / span 3; }

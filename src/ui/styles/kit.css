@@ -29,6 +29,7 @@
 }
 .dk-shell *, .dk-shell *::before, .dk-shell *::after, .dk-tip, .dk-tip * { box-sizing: border-box; }
 .dk-shell h1, .dk-shell h2, .dk-shell h3, .dk-shell h4, .dk-shell p, .dk-shell dl, .dk-shell dd, .dk-shell ul, .dk-shell ol { margin: 0; padding: 0; }
+.dk-tip :where(p, dl, dd) { margin: 0; }
 .dk-shell ul, .dk-shell ol { list-style: none; }
 :where(.dk-shell) button, :where(.dk-shell) input, :where(.dk-shell) select { font: inherit; color: inherit; }
 

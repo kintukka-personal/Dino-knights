@@ -36,13 +36,13 @@ export function speedOf(world: World, e: Entity): number {
   return Math.max(1, Math.round((s * MT) / TICK_RATE));
 }
 
-/** How close to its goal a unit on a longer plan has to come before it turns to the next order. */
+/** How close to its goal a unit with something to do next has to come before it turns to the next order. */
 const NEAR_ENOUGH = 3 * MT;
 
 /** The unit's legs are done: end the order, unless it is an attack-move that a fight cut short. */
 function arrive(e: Entity, gaveUp: boolean): void {
   const o = e.order;
-  const passed = o.type === 'attackMove' && e.plan.length > 0 && e.target === 0 && (gaveUp || dist(e.x, e.y, o.x ?? e.x, o.y ?? e.y) < NEAR_ENOUGH);
+  const passed = o.type === 'attackMove' && (e.plan.length > 0 || e.post) && e.target === 0 && (gaveUp || dist(e.x, e.y, o.x ?? e.x, o.y ?? e.y) < NEAR_ENOUGH);
   if (o.type === 'move' || passed) e.order = { type: 'none' };
 }
 

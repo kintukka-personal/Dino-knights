@@ -82,7 +82,7 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
       // Keep Space and Enter for the game, not for the last button clicked.
       b.blur();
     });
-    attachTooltip(b, () => ({ title: p.name, body: p.desc, hotkey: p.hotkey, stats: [{ label: 'Recharge', value: `${p.cooldown} s` }], note: (state()?.level ?? 1) < p.level ? `Unlocks at champion level ${p.level}.` : undefined }));
+    attachTooltip(b, () => ({ title: p.name, body: p.desc, hotkey: p.hotkey, stats: [{ label: 'Recharge', value: `${p.cooldown} seconds` }], note: (state()?.level ?? 1) < p.level ? `Unlocks at champion level ${p.level}.` : undefined }));
     return { p, i, b, sweep, cd, auto, cell: h('div', { class: 'hud-powcell' }, b, auto) };
   });
 

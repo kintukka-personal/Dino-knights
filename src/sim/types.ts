@@ -29,6 +29,7 @@ export interface PlannedOrder {
   y?: number;
   target?: number;
   pace?: number;
+  keepHold?: boolean;
 }
 
 export interface QueueItem {
@@ -59,6 +60,8 @@ export interface Entity {
   order: Order;
   /** what to do after the current order, first to last */
   plan: PlannedOrder[];
+  /** told to hold position: it holds again wherever its orders end, until it is told to stop */
+  post: boolean;
   /** current attack target id, or 0 */
   target: number;
   /** ticks until the next attack */
@@ -263,10 +266,11 @@ export interface World {
 
 export type Command =
   // `pace` holds everyone to one speed in tiles per second. It can only slow a unit down.
+  // `keepHold` lets a unit that was holding hold again when the order ends. Battles saved before it existed have orders without it.
   // `queue` adds the order after the ones a unit already has instead of replacing them.
-  | { type: 'move'; player: number; ids: number[]; x: number; y: number; pace?: number; queue?: boolean }
-  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number; pace?: number; queue?: boolean }
-  | { type: 'attack'; player: number; ids: number[]; target: number; pace?: number; queue?: boolean }
+  | { type: 'move'; player: number; ids: number[]; x: number; y: number; pace?: number; keepHold?: boolean; queue?: boolean }
+  | { type: 'attackMove'; player: number; ids: number[]; x: number; y: number; pace?: number; keepHold?: boolean; queue?: boolean }
+  | { type: 'attack'; player: number; ids: number[]; target: number; pace?: number; keepHold?: boolean; queue?: boolean }
   | { type: 'capture'; player: number; ids: number[]; target: number; queue?: boolean }
   | { type: 'hold'; player: number; ids: number[]; queue?: boolean }
   | { type: 'stop'; player: number; ids: number[] }

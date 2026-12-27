@@ -2,7 +2,7 @@
 import { DAMAGE_MATRIX, isRanged, type ArmorType, type DamageType, type Layer, type UnitDef } from '../../data/defs';
 import { h } from './h';
 import { iconEl, type IconName } from './icons';
-import { attachTooltip } from './tooltip';
+import { attachTooltip, type TooltipContent } from './tooltip';
 
 export const ARMOR_TYPES: readonly ArmorType[] = ['light', 'medium', 'heavy', 'structure'];
 export const DAMAGE_TYPES: readonly DamageType[] = ['slash', 'pierce', 'crush', 'blast'];
@@ -42,9 +42,27 @@ export function damageLine(type: DamageType, armor: ArmorType): string {
   return `${DAMAGE[type].label} attacks deal ${n === 0 ? 'normal damage' : `${Math.abs(n)}% ${n > 0 ? 'more' : 'less'} damage`} to ${target(armor)}.`;
 }
 
-export function KindBadge(kind: string, label: string, icon: IconName, hint?: string): HTMLElement {
-  const el = h('span', { class: `dk-badge dk-badge--kind is-${kind}` }, iconEl(icon), label);
-  if (hint) attachTooltip(el, { title: label, body: hint });
+/** What a type of damage does to each kind of armor. */
+export function damageTip(type: DamageType): TooltipContent {
+  return {
+    title: `${DAMAGE[type].label} damage`,
+    body: 'How much damage it deals to each type of armor.',
+    stats: ARMOR_TYPES.map((a) => ({ label: ARMOR[a].label, value: change(DAMAGE_MATRIX[type][a]), tone: ({ up: 'ok', down: 'danger', even: 'dim' } as const)[changeTone(DAMAGE_MATRIX[type][a])] })),
+  };
+}
+
+/** What each type of damage does to one kind of armor. Taking more is the bad news here. */
+export function armorTip(armor: ArmorType, title = ARMOR[armor].label): TooltipContent {
+  return {
+    title,
+    body: 'How much damage it takes from each type of attack.',
+    stats: DAMAGE_TYPES.map((t) => ({ label: DAMAGE[t].label, value: change(DAMAGE_MATRIX[t][armor]), tone: ({ up: 'danger', down: 'ok', even: 'dim' } as const)[changeTone(DAMAGE_MATRIX[t][armor])] })),
+  };
+}
+
+export function KindBadge(kind: string, label: string, icon: IconName, hint: string | TooltipContent): HTMLElement {
+  const el = h('span', { class: `dk-badge dk-badge--kind is-${kind}`, tabindex: 0 }, iconEl(icon), label);
+  attachTooltip(el, typeof hint === 'string' ? { title: label, body: hint } : hint);
   return el;
 }
 

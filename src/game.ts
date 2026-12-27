@@ -166,7 +166,8 @@ export class Game {
   /** The local player's command. Ignored during a replay. */
   issue(cmd: Command): void {
     if (this.isReplay || this.world.over) return;
-    this.queue.push(cmd);
+    // A unit told to hold goes back to holding after it has moved or attacked.
+    this.queue.push(cmd.type === 'move' || cmd.type === 'attackMove' || cmd.type === 'attack' ? { ...cmd, keepHold: true } : cmd);
   }
 
   onEvents(cb: (events: readonly SimEvent[]) => void): () => void {

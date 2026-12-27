@@ -37,7 +37,7 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | `Shift` + `Q W E` | Cast that power automatically. Right-clicking the power does the same |
 | `G` | March together: a group moves at the speed of its slowest unit |
 | `S` | Stop. Clears queued orders too |
-| `D` | Hold position: units attack enemies in reach but never chase them |
+| `D` | Hold position: units attack enemies in reach but never chase them, and hold again after a move |
 | `Shift` + right-click, `P` or `D` | Queue the order. Units finish one, then start the next |
 | `P` / `K` / `U` / `Y` | Siege Corps: occupy land / pack up / upgrade / set rally point |
 | `B` | Pause. Orders still work |

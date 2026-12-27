@@ -344,7 +344,7 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   const canAttack = sub.entities.some((e) => UNITS[e.defId]?.attack);
   slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'Nothing selected can attack. Select units that can fight.' }, game.commandMode === 'attackMove');
   slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
-  slots[2] = actionSlot(2, 'hold', 'D', { enabled: canAttack, reason: 'Nothing selected can hold position. Select units that can fight.' });
+  slots[2] = actionSlot(2, 'hold', 'D', { enabled: canAttack, reason: 'Nothing selected can hold position. Select units that can fight.' }, canAttack && sub.entities.every((e) => e.post || !UNITS[e.defId]?.attack));
   if (isInfiltrator(sub.defId)) slots[3] = actionSlot(3, 'capture', '', { enabled: true });
   return slots;
 }

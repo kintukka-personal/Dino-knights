@@ -1,5 +1,6 @@
-import { BASE_TIERS, DAMAGE_MATRIX, UNITS, type ArmorType, type DamageType, type Realm } from '../../data/defs';
+import { BASE_TIERS, UNITS, type Realm } from '../../data/defs';
 import { attachTooltip, type TooltipContent } from '../kit/tooltip';
+import { armorTip, damageTip } from '../kit/kinds';
 import { h } from '../kit/h';
 import type { IconName } from '../kit/icons';
 import { doAction } from './actions';
@@ -35,30 +36,6 @@ function spriteUrl(ctx: HudCtx, e: Entity): string | null {
     if (u) return u;
   }
   return ctx.services.spriteFor(e.defId, realm);
-}
-
-function armorTip(armor: ArmorType): TooltipContent {
-  const types = Object.keys(DAMAGE_MATRIX) as DamageType[];
-  return {
-    title: `${armor[0]?.toUpperCase()}${armor.slice(1)} armor`,
-    body: 'How much damage this armor takes from each type of attack.',
-    stats: types.map((t) => {
-      const m = DAMAGE_MATRIX[t][armor];
-      return { label: `Takes ${t}`, value: `x${m}`, tone: m < 1 ? ('ok' as const) : m > 1 ? ('danger' as const) : undefined };
-    }),
-  };
-}
-
-function damageTip(type: DamageType): TooltipContent {
-  const armors = Object.keys(DAMAGE_MATRIX[type]) as ArmorType[];
-  return {
-    title: `${type[0]?.toUpperCase()}${type.slice(1)} damage`,
-    body: 'How much of this damage gets through each type of armor.',
-    stats: armors.map((a) => {
-      const m = DAMAGE_MATRIX[type][a];
-      return { label: `vs ${a}`, value: `x${m}`, tone: m > 1 ? ('ok' as const) : m < 1 ? ('danger' as const) : undefined };
-    }),
-  };
 }
 
 /** One cell of the stat strip: small label, big value, and the unit or type underneath in plain words. */

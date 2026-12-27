@@ -3,7 +3,7 @@ import { BASE_TIERS, DAMAGE_MATRIX, REALMS, realmsOf, type Realm, type UnitDef }
 import { Card, Panel, StatBar, setSelected } from '../../kit/components';
 import { clear, fmt, h, type Child } from '../../kit/h';
 import { iconEl, realmIcon, type IconName } from '../../kit/icons';
-import { ARMOR, ARMOR_TYPES, change, changeTone, DAMAGE, DAMAGE_TYPES, damageLine, KindBadge, LAYER, reachBadge } from '../../kit/kinds';
+import { ARMOR, ARMOR_TYPES, change, changeTone, armorTip, DAMAGE, DAMAGE_TYPES, damageLine, damageTip, KindBadge, LAYER, reachBadge } from '../../kit/kinds';
 import { attachTooltip } from '../../kit/tooltip';
 import { costIn, dps, matchups, statMax, trainSeconds, unitsOf } from '../derive';
 import type { ShellServices } from '../types';
@@ -31,13 +31,15 @@ function armorCells(cells: { icon?: IconName; kind?: string; label: string; mult
   }));
 }
 
-function detailOf(services: ShellServices, u: UnitDef, realm: Realm): Child[] {
+type OpenUnit = (id: string, realm: Realm) => void;
+
+function detailOf(services: ShellServices, u: UnitDef, realm: Realm, openUnit: OpenUnit): Child[] {
   const src = services.spriteFor(u.id, realm);
   const atk = u.attack;
   const price = costIn(u, realm);
   const only = realmsOf(u.id).length === 1 && u.cls === 'special';
   const m = matchups(u, realm);
-  const list = (units: UnitDef[], extra?: Child) => h('div', { class: 'dk-chips' }, extra, ...units.map((x) => unitChip(services, x, drawnIn(x, realm))));
+  const list = (units: UnitDef[], extra?: Child) => h('div', { class: 'dk-chips' }, extra, ...units.map((x) => unitChip(services, x, drawnIn(x, realm), () => openUnit(x.id, drawnIn(x, realm)))));
   return [
     h('div', { class: 'dk-hero' },
       h('div', { class: 'dk-hero__stage' }, src ? h('img', { src, alt: `${u.name}, riding a ${u.dino}`, draggable: 'false' }) : iconEl('crown')),
@@ -47,10 +49,10 @@ function detailOf(services: ShellServices, u: UnitDef, realm: Realm): Child[] {
         h('p', { class: 'dk-hero__blurb' }, u.blurb),
         h('div', { class: 'dk-hero__badges' },
           reachBadge(u),
-          atk && KindBadge(atk.damageType, `${DAMAGE[atk.damageType].label} damage`, DAMAGE[atk.damageType].icon),
-          KindBadge('armor', u.isCarrier ? 'Base armor' : ARMOR[u.armor].label, 'shield'),
+          atk && KindBadge(atk.damageType, `${DAMAGE[atk.damageType].label} damage`, DAMAGE[atk.damageType].icon, damageTip(atk.damageType)),
+          KindBadge('armor', u.isCarrier ? 'Base armor' : ARMOR[u.armor].label, 'shield', armorTip(u.armor, u.isCarrier ? 'Base armor' : undefined)),
           KindBadge(u.layer, LAYER[u.layer].label, LAYER[u.layer].icon, LAYER[u.layer].hint),
-          only ? KindBadge('realm', `${REALMS[realm].name} only`, realmIcon(realm)) : null),
+          only ? KindBadge('realm', `${REALMS[realm].name} only`, realmIcon(realm), 'Other realms can\'t train this unit.') : null),
         h('ul', { class: 'dk-costs' },
           cost('wheat', 'Feed', fmt(price.feed)), cost('gem', 'Iron', fmt(price.iron)), cost('people', 'Population', fmt(u.pop)), cost('hourglass', 'Training', `${fmt(trainSeconds(u, realm))} seconds`), cost('house', 'Needs', a(tierName(u.minTier)))))),
     h('ul', { class: 'dk-traits' }, ...u.traits.map((t) => h('li', null, h('b', null, t.name), h('span', null, t.desc)))),
@@ -75,7 +77,7 @@ function detailOf(services: ShellServices, u: UnitDef, realm: Realm): Child[] {
   ];
 }
 
-export function unitsView(services: ShellServices, realm: Realm, selected: string, onPick: (id: string) => void): HTMLElement {
+export function unitsView(services: ShellServices, realm: Realm, selected: string, onPick: (id: string) => void, openUnit: OpenUnit): HTMLElement {
   const units = unitsOf(realm);
   const detail = h('div', { class: 'dk-unitdetail' });
   const rows = new Map<string, HTMLElement>();
@@ -85,7 +87,7 @@ export function unitsView(services: ShellServices, realm: Realm, selected: strin
       r.setAttribute('aria-selected', String(id === u.id));
     }
     clear(detail);
-    detail.append(...detailOf(services, u, realm).filter((x): x is Node => x instanceof Node));
+    detail.append(...detailOf(services, u, realm, openUnit).filter((x): x is Node => x instanceof Node));
     onPick(u.id);
   };
   const list = h('div', { class: 'dk-unitlist', role: 'listbox', 'aria-label': 'Units' });

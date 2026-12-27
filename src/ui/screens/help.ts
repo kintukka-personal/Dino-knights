@@ -34,7 +34,7 @@ const ORDERS: Group = {
     ['Double right click', 'Run there without stopping to fight'],
     ['Shift + Right click', 'Queue an order after the current one'],
     ['S', 'Stop, and clear queued orders'],
-    ['D', 'Hold position. Units attack enemies in reach but never chase them'],
+    ['D', 'Hold position. Units don\'t chase enemies, and hold again after you move them'],
     ['G', 'March together, at the speed of the slowest unit'],
     ['P', 'Occupy land with a Siege Corps'],
     ['Q, W, E', 'Use your champion\'s powers'],
