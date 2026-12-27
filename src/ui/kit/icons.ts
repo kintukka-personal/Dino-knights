@@ -50,7 +50,17 @@ import hammer_ from '@fortawesome/fontawesome-free/svgs/solid/hammer.svg?raw';
 import dragon_ from '@fortawesome/fontawesome-free/svgs/solid/dragon.svg?raw';
 import coins_ from '@fortawesome/fontawesome-free/svgs/solid/coins.svg?raw';
 import sword_ from '@fortawesome/fontawesome-free/svgs/solid/khanda.svg?raw';
+import blast_ from '@fortawesome/fontawesome-free/svgs/solid/explosion.svg?raw';
+import paw_ from '@fortawesome/fontawesome-free/svgs/solid/paw.svg?raw';
+import waves_ from '@fortawesome/fontawesome-free/svgs/solid/water.svg?raw';
+import wings_ from '@fortawesome/fontawesome-free/svgs/solid/dove.svg?raw';
+import fist_ from '@fortawesome/fontawesome-free/svgs/solid/hand-fist.svg?raw';
+import flask_ from '@fortawesome/fontawesome-free/svgs/solid/flask.svg?raw';
 import shieldhalf_ from '@fortawesome/fontawesome-free/svgs/solid/shield-halved.svg?raw';
+
+// Drawn for this game: three claw marks for slash, a spear for pierce.
+const slash_ = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M6.6.8C6.2 5 4.300 9 .8 12.200 5.600 10 8 5.600 6.600.8zM11.400 1.600C11 7 8.400 11.200 3.800 14.700 10 12.500 13.200 7.200 11.400 1.600zM15 5.400c-.6 4-2.500 7-6 9.800 4.800-1.700 7.300-5.400 6-9.800z"/></svg>';
+const pierce_ = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M15.400.6 9.200 2.800l1.500 1.500-9.900 9.900 1 1 9.900-9.900 1.500 1.500z"/></svg>';
 
 const RAW = {
   play: play_,
@@ -105,6 +115,14 @@ const RAW = {
   coins: coins_,
   sword: sword_,
   shieldhalf: shieldhalf_,
+  slash: slash_,
+  pierce: pierce_,
+  blast: blast_,
+  paw: paw_,
+  waves: waves_,
+  wings: wings_,
+  fist: fist_,
+  flask: flask_,
 } as const;
 
 export type IconName = keyof typeof RAW;

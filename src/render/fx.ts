@@ -605,7 +605,7 @@ export class Fx {
     if (!this.seen(e.x, e.y, e.owner) && !this.seen(e.tx, e.ty, e.owner)) return;
     const p = this.projectiles.find((q) => !q.active);
     if (!p) return;
-    const kind: Projectile['kind'] = e.splash ? 'ball' : e.defId === 'marsh_ranger' || e.defId === 'skyback' ? 'spear' : 'arrow';
+    const kind: Projectile['kind'] = e.splash ? 'ball' : ['marsh_ranger', 'skyback', 'venom_spitter', 'mender'].includes(e.defId) ? 'spear' : 'arrow';
     const sx = e.x * TILE;
     const sy = e.y * TILE - 36;
     const tx = e.tx * TILE;
@@ -626,7 +626,7 @@ export class Fx {
     p.body.visible = true;
     p.shadow.visible = kind === 'ball';
     p.body.texture = this.frames[kind === 'ball' ? F.BALL : F.LINE] as Texture;
-    p.body.tint = kind === 'ball' ? 0xffffff : kind === 'spear' ? 0xe6d3a0 : 0xd8c9a8;
+    p.body.tint = kind === 'ball' ? 0xffffff : e.defId === 'venom_spitter' ? 0xa6d94a : kind === 'spear' ? 0xe6d3a0 : 0xd8c9a8;
     p.body.scale.set(kind === 'ball' ? 0.34 : kind === 'spear' ? 0.9 : 0.62);
     if (kind === 'ball') {
       this.spawnAir({ x: sx, y: sy, life: 0.18, size0: 30, size1: 70, a0: 0.9, a1: 0, frame: F.GLOW, color: COL.ember, additive: true });

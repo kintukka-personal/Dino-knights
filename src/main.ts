@@ -21,6 +21,7 @@ import { RIVALS } from './data/rivals';
 import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
 import assetIndexJson from './data/assetIndex.json';
+import { spriteFile } from './data/sprites';
 import { DEFAULT_CONFIG } from './app/config';
 import { MEDALS, medalsFor, poolFor } from './data/boons';
 import { REALMS, type Realm } from './data/defs';
@@ -94,7 +95,7 @@ const services: ShellServices = {
     return f ? `${BASE}portraits/${f}` : null;
   },
   spriteFor: (unit, realm) => {
-    const f = assets.units[unit]?.[realm];
+    const f = spriteFile(unit, realm);
     return f ? `${BASE}sprites/${f}` : null;
   },
   tierSpriteFor: (tier, realm) => {

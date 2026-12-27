@@ -30,6 +30,8 @@ export interface GameConfig {
   startingResources: 'standard' | 'rich';
   /** which relics and decrees can turn up: 1 for the first twelve of each, 2 for all of them. Saves from before the rest existed have 1. */
   pool?: 1 | 2;
+  /** what each realm trains: 1 for the ten units everyone shared, 2 for a roster of its own. Saves from before the split have 1. */
+  roster?: 1 | 2;
   /** Last Stand: which boons can turn up, and the twists of a weekly challenge */
   stand?: StandSetup;
   /** the named warlord leading the first opponent */
@@ -52,6 +54,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   neutrals: true,
   startingResources: 'standard',
   pool: 2,
+  roster: 2,
 };
 
 export const MAX_OPPONENTS = 3;

@@ -1,3 +1,4 @@
+import { hasTrait } from '../data/defs';
 import { RELIC } from '../data/relics';
 import { hasRelic, inAura } from './relicstate';
 import { MT, TICK_RATE, dist } from './core';
@@ -22,7 +23,7 @@ function inStep(world: World, e: Entity): boolean {
 export function speedOf(world: World, e: Entity): number {
   const def = unitDef(e);
   let s = def.speed;
-  if (def.id === 'marsh_ranger' && inWater(world, e)) s *= 1.35;
+  if (hasTrait(def, 'swimmer') && inWater(world, e)) s *= 1.35;
   else if (def.layer === 'land' && realmOf(world, e.owner).wadeLandUnits && inWater(world, e)) s *= 0.7;
   if (inStep(world, e)) s = Math.min(s, e.pace);
   if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;

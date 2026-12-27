@@ -7,7 +7,7 @@ import type { Component, HudCtx } from './component';
 import { bar, img, kbd, setText, setWidth, toggle } from './dom';
 import { hudIcon, iconSpan, type HudIconName } from './icons';
 import {
-  activeSubgroup, baseActions, beats, buildSubgroups, captureFraction, fmtSecs, hudState, isBase, isCarrierDef, secs, setActiveSubgroup, stateLabel, tierName,
+  activeSubgroup, baseActions, beats, buildSubgroups, captureFraction, fmtSecs, hudState, isBase, isCarrierDef, rivalUnits, secs, setActiveSubgroup, stateLabel, tierName,
   unitStats, upgradeInfo, upgradeProgress, type Subgroup,
 } from './logic';
 import { CHAMPIONS, RANK_NAMES } from '../../data/champions';
@@ -17,6 +17,7 @@ import type { Entity } from '../../sim/types';
 const TRAIT_ICON: Record<string, IconName> = {
   flank: 'crosshair', brace: 'shield', charge: 'bolt', cloak: 'eye', capture: 'flag', swimmer: 'droplet', 'siege-fire': 'target',
   hero: 'crown', plant: 'house', ram: 'hammer', 'river-assault': 'droplet', 'far-sight': 'binoculars',
+  skyshot: 'pierce', bulwark: 'shield', finish: 'crosshair', daze: 'hammer', venom: 'flask', frenzy: 'bolt', shell: 'shield', mend: 'heart',
 };
 
 export function setHp(fill: HTMLElement, frac: number): void {
@@ -205,7 +206,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
       attachTooltip(el, { title: t.name, body: t.desc });
       traits.append(el);
     }
-    const good = def.isChampion ? [] : beats(def, 2);
+    const good = def.isChampion ? [] : beats(def, rivalUnits(game.world, e.owner), 2);
     if (good.length) traits.append(h('span', { class: 'hud-beats' }, h('b', null, 'Beats'), good.join(', ')));
   }
 

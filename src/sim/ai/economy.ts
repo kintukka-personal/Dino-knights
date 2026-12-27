@@ -1,5 +1,5 @@
 // Build order, tech schedule, expansion and unit choice.
-import { BASE_TIERS, DAMAGE_MATRIX, UNITS, type UnitDef } from '../../data/defs';
+import { BASE_TIERS, DAMAGE_MATRIX, UNITS, isInfiltrator, type UnitDef } from '../../data/defs';
 import { MT, TICK_RATE } from '../core';
 import { layerOf } from '../entities';
 import { GRASS, terrainAt, tileIndex } from '../map';
@@ -9,7 +9,7 @@ import type { Entity, World } from '../types';
 import { cmdMove, entValue, isMilitary, tdist, unitValue, type Issue, type Mind, type Pt } from './mind';
 
 const SPACING = 7;
-const ROLE_TYPES = new Set(['shade_agent']);
+const ROLE_TYPES = { has: isInfiltrator };
 
 /** Can a base be planted with its centre on tile (x, y)? Mirrors the checks in commands.ts. */
 export function plantable(world: World, x: number, y: number, known: Pt[]): boolean {
@@ -388,28 +388,29 @@ export function unitWeights(m: Mind, world: World, tier: number): Map<string, nu
     if (w <= 0) continue;
     const rel = Math.max(0.4, Math.min(2.4, (raw.get(d.id) ?? 1) / Math.max(0.1, mean)));
     w *= Math.pow(rel, p.counter);
-    if (mix.get('powderback') && d.id === 'flanker') w *= 1 + 0.5 * p.counter;
+    if (mix.get('powderback') && d.cls === 'raider') w *= 1 + 0.5 * p.counter;
     out.set(d.id, w);
   }
   const have = (id: string): number => m.snap.units.filter((u) => u.defId === id).length;
   const queued = (id: string): number => m.snap.bases.reduce((a, b) => a + b.queue.filter((q) => q.defId === id).length, 0);
   const owned = (id: string): number => have(id) + queued(id);
+  const [ranger, sky, agent] = [m.kind('marsh_ranger'), m.kind('skyback'), m.kind('shade_agent')];
   // Anti-air insurance when flyers show up.
   if (airValue >= 300) {
-    const aa = owned('marsh_ranger') + owned('skyback');
+    const aa = owned(ranger) + owned(sky);
     if (aa < 3 + Math.floor(airValue / 400)) {
-      if (tier >= 2) out.set('marsh_ranger', Math.max(out.get('marsh_ranger') ?? 0, 9));
-      if (tier >= 3 && p.realm === 'marsh') out.set('skyback', Math.max(out.get('skyback') ?? 0, 6));
+      if (tier >= 2) out.set(ranger, Math.max(out.get(ranger) ?? 0, 9));
+      if (tier >= 3 && p.realm === 'marsh') out.set(sky, Math.max(out.get(sky) ?? 0, 6));
     }
   }
   // A flyer to scout for the realm that likes them.
-  if (p.realm === 'marsh' && tier >= 3 && owned('skyback') === 0) out.set('skyback', 9);
-  // Shade Agents are a tool, not an army.
+  if (p.realm === 'marsh' && tier >= 3 && owned(sky) === 0) out.set(sky, 9);
+  // Infiltrators are a tool, not an army.
   const t = seconds(world);
   const wantAgents = p.shade > 0 && tier >= 2 && t >= p.shadeAt && (m.seenBases.size > 0 || t > p.shadeAt + 120) ? p.shade : 0;
-  if (owned('shade_agent') < wantAgents) out.set('shade_agent', 12);
-  else out.delete('shade_agent');
-  if (!(p.realm === 'marsh') && owned('skyback') >= 1 && airValue < 300) out.delete('skyback');
+  if (owned(agent) < wantAgents) out.set(agent, 12);
+  else out.delete(agent);
+  if (!(p.realm === 'marsh') && owned(sky) >= 1 && airValue < 300) out.delete(sky);
   return out;
 }
 
@@ -434,9 +435,9 @@ function pickUnit(m: Mind, world: World, base: Entity, b: Budget, reserve: Budge
   const ranked = [...weights.entries()]
     .map(([id, w]) => ({ id, deficit: w / wsum - (haveVal.get(id) ?? 0) / (total + 400) }))
     .sort((a, b2) => b2.deficit - a.deficit || (a.id < b2.id ? -1 : 1));
-  // Scouting needs a body: the very first purchase is a Flanker when none exists.
-  if (m.needScout(world.tick) && m.snap.units.every((u) => u.defId !== 'flanker' && u.defId !== 'skyback') && world.tick > 600) {
-    ranked.unshift({ id: 'flanker', deficit: 9 });
+  // Scouting needs a body: the very first purchase is a raider when none exists.
+  if (m.needScout(world.tick) && m.snap.units.every((u) => UNITS[u.defId]?.cls !== 'raider' && u.defId !== 'skyback') && world.tick > 600) {
+    ranked.unshift({ id: m.kind('flanker'), deficit: 9 });
   }
   const avail = { feed: b.feed - reserve.feed, iron: b.iron - reserve.iron };
   for (const r of ranked) {

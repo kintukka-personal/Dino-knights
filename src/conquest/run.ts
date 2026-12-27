@@ -2,7 +2,7 @@
 import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from '../app/config';
 import { MAX_LEVEL } from '../data/champions';
 import { DECREES, DECREE_IDS, type DecreeId } from '../data/decrees';
-import { UNITS, type Realm } from '../data/defs';
+import { UNITS, counterpart, type Realm } from '../data/defs';
 import { MAX_RELICS, RELICS, RELIC_IDS, type RelicId } from '../data/relics';
 import { RIVALS } from '../data/rivals';
 import { Rng } from '../sim/core';
@@ -17,8 +17,9 @@ const START_COMPANY = ['flanker', 'flanker', 'royal_guard', 'royal_guard'];
 
 export interface TroopPack {
   id: string;
-  name: string;
-  desc: string;
+  /** left out when the units say it all */
+  name?: string;
+  desc?: string;
   units?: string[];
   purse?: { feed: number; iron: number };
   /** more of whatever the army has most of */
@@ -27,27 +28,44 @@ export interface TroopPack {
   gift?: 'level' | 'pouch' | 'pardon';
 }
 
-const JOIN = 'They join your army for the rest of the Conquest.';
+const COUNT = ['', 'One', 'Two', 'Three', 'Four'];
+const plural = (name: string): string => (name.endsWith('s') ? name : `${name}s`);
 
+/** Units are named from the first roster. Every army gets its own unit of the same class. */
 export const PACKS: readonly TroopPack[] = [
-  { id: 'guards', name: 'Three Royal Guards', desc: 'They join your army for the rest of the Conquest.', units: ['royal_guard', 'royal_guard', 'royal_guard'] },
-  { id: 'riders', name: 'Two Tyrant Riders', desc: 'They join your army for the rest of the Conquest.', units: ['tyrant_rider', 'tyrant_rider'] },
-  { id: 'rangers', name: 'Three Marsh Rangers', desc: 'They join your army for the rest of the Conquest.', units: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger'] },
-  { id: 'flankers', name: 'Four Flankers', desc: 'They join your army for the rest of the Conquest.', units: ['flanker', 'flanker', 'flanker', 'flanker'] },
-  { id: 'guns', name: 'Two Powderbacks', desc: 'They join your army for the rest of the Conquest.', units: ['powderback', 'powderback'] },
+  { id: 'guards', units: ['royal_guard', 'royal_guard', 'royal_guard'] },
+  { id: 'riders', units: ['tyrant_rider', 'tyrant_rider'] },
+  { id: 'rangers', units: ['marsh_ranger', 'marsh_ranger', 'marsh_ranger'] },
+  { id: 'flankers', units: ['flanker', 'flanker', 'flanker', 'flanker'] },
+  { id: 'guns', units: ['powderback', 'powderback'] },
   { id: 'wagons', name: 'Supply wagons', desc: 'Start every battle with 200 more feed and 150 more iron.', purse: { feed: 200, iron: 150 } },
-  { id: 'breachers', name: 'Two Breachers', desc: JOIN, units: ['breacher', 'breacher'] },
-  { id: 'reapers', name: 'Two River Reapers', desc: JOIN, units: ['river_reaper', 'river_reaper'] },
-  { id: 'skybacks', name: 'Three Skybacks', desc: JOIN, units: ['skyback', 'skyback', 'skyback'] },
-  { id: 'agents', name: 'Two Shade Agents', desc: JOIN, units: ['shade_agent', 'shade_agent'] },
-  { id: 'patrol', name: 'Mixed patrol', desc: 'A Royal Guard, a Marsh Ranger and two Flankers join your army for the rest of the Conquest.', units: ['royal_guard', 'marsh_ranger', 'flanker', 'flanker'] },
-  { id: 'recruits', name: 'Fresh recruits', desc: 'You get two more of the unit you have most.', copies: 2 },
+  { id: 'breachers', units: ['breacher', 'breacher'] },
+  // The id is from when these were River Reapers. Now it's the unit only this realm has.
+  { id: 'reapers', units: ['warden', 'warden'] },
+  { id: 'skybacks', units: ['skyback', 'skyback', 'skyback'] },
+  { id: 'agents', units: ['shade_agent', 'shade_agent'] },
+  { id: 'patrol', name: 'Mixed patrol', units: ['royal_guard', 'marsh_ranger', 'flanker', 'flanker'] },
+  { id: 'recruits', name: 'Fresh recruits', copies: 2 },
   { id: 'grain', name: 'Grain wagons', desc: 'Start every battle with 400 more feed.', purse: { feed: 400, iron: 0 } },
   { id: 'ore', name: 'Iron wagons', desc: 'Start every battle with 300 more iron.', purse: { feed: 0, iron: 300 } },
   { id: 'training', name: 'Champion training', desc: `Your champion starts every battle one level higher, up to level ${MAX_LEVEL}.`, gift: 'level' },
   { id: 'pouch', name: 'Bigger saddlebag', desc: `Your champion can carry ${MAX_RELICS + 1} relics instead of ${MAX_RELICS}.`, gift: 'pouch' },
   { id: 'pardon', name: 'Second chance', desc: 'This takes away one of your defeats.', gift: 'pardon' },
 ];
+
+/** What a pack is called and what it does, for the army it is offered to. */
+export function packText(run: ConquestRun, pack: TroopPack): { name: string; desc: string } {
+  const units = packUnits(run, pack);
+  const nameOf = (id: string): string => UNITS[id]?.name ?? id;
+  const kinds = [...new Set(units)].map((id) => ({ id, n: units.filter((u) => u === id).length }));
+  if (pack.copies) return { name: pack.name ?? '', desc: `You get two more of the unit you have most: ${nameOf(units[0] ?? '')}.` };
+  if (kinds.length === 0) return { name: pack.name ?? '', desc: pack.desc ?? '' };
+  const [first] = kinds;
+  if (kinds.length === 1 && first) return { name: `${COUNT[first.n]} ${plural(nameOf(first.id))}`, desc: 'They join your army for the rest of the Conquest.' };
+  const parts = kinds.map((k) => (k.n === 1 ? `a ${nameOf(k.id)}` : `${COUNT[k.n]?.toLowerCase()} ${plural(nameOf(k.id))}`));
+  const all = `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return { name: pack.name ?? '', desc: `${all[0]?.toUpperCase()}${all.slice(1)} join your army for the rest of the Conquest.` };
+}
 
 export type Reward = { kind: 'relic'; id: RelicId } | { kind: 'decree'; id: DecreeId } | { kind: 'troops'; id: string };
 
@@ -74,8 +92,11 @@ export interface ConquestRun {
   status: 'active' | 'won' | 'lost';
 }
 
+/** An army in this realm's own units. Conquests from before the realms had their own are converted when they load. */
+const own = (realm: Realm, ids: readonly string[]): string[] => ids.map((id) => counterpart(id, realm));
+
 export const newRun = (realm: Realm, lasting: boolean, seed: number): ConquestRun => ({
-  v: 1, seed, realm, staged: true, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, levels: 0, pouch: false, pending: null, status: 'active',
+  v: 1, seed, realm, staged: true, lasting, won: [], army: own(realm, START_COMPANY), decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, levels: 0, pouch: false, pending: null, status: 'active',
 });
 
 /** Wins the champion needs for each level. */
@@ -123,7 +144,7 @@ export function mostCommon(run: ConquestRun): string | null {
 /** The units a pack brings to this army. */
 export function packUnits(run: ConquestRun, pack: TroopPack): string[] {
   const more = pack.copies ? mostCommon(run) : null;
-  return [...(pack.units ?? []), ...(more ? Array.from({ length: pack.copies ?? 0 }, () => more) : [])];
+  return [...own(run.realm, pack.units ?? []), ...(more ? Array.from({ length: pack.copies ?? 0 }, () => more) : [])];
 }
 
 /** Nothing on offer is ever worthless: no training at the highest level, no pardon without a defeat. */
@@ -196,11 +217,11 @@ export function finishBattle(run: ConquestRun, s: GameSummary): ConquestRun {
   if (s.outcome === 'defeat') {
     const next = countDefeat(run);
     // Whoever is still standing makes it home, even from a lost battle.
-    return run.lasting && s.conquest ? { ...next, army: [...s.conquest.army] } : next;
+    return run.lasting && s.conquest ? { ...next, army: own(run.realm, s.conquest.army) } : next;
   }
   const next: ConquestRun = {
     ...run, won: [...run.won, b.place], relics: [...(s.conquest?.relics ?? run.relics)],
-    army: run.lasting && s.conquest ? [...s.conquest.army] : run.army,
+    army: run.lasting && s.conquest ? own(run.realm, s.conquest.army) : run.army,
   };
   if (b.place === LAST) return { ...next, status: 'won' };
   // Beating a boss wins back one defeat, so a long hardcore run isn't decided by its first stage.
@@ -227,7 +248,7 @@ export function parseRun(text: string | null): ConquestRun | null {
       ...newRun(realm, r.lasting === true, r.seed as number),
       staged: r.staged === true,
       won: once(list<PlaceId>(r.won, isPlace)),
-      army: list(r.army, (id) => id in UNITS && id !== 'siege_corps' && id !== 'champion').slice(0, 80),
+      army: own(realm, list(r.army, (id) => id in UNITS && id !== 'siege_corps' && id !== 'champion').slice(0, 80)),
       decrees: once(list<DecreeId>(r.decrees, (id) => id in DECREES)),
       relics: once(list<RelicId>(r.relics, (id) => id in RELICS)).slice(0, MAX_RELICS + (r.pouch === true ? 1 : 0)),
       purse: { feed: whole(purse.feed, 9999), iron: whole(purse.iron, 9999) }, defeats: whole(r.defeats, 999),

@@ -2,7 +2,7 @@
 import { DROP_REST, FIRST_RELICS, PICKUP_RADIUS, RELIC, RELIC_IDS, RELICS, type RelicId } from '../data/relics';
 import { MT, TICK_RATE } from './core';
 import { UNITS, type UnitDef } from '../data/defs';
-import { carriersOf, createEntity, distMT, rescaleHp, unitDef } from './entities';
+import { carriersOf, createEntity, distMT, rescaleHp, unitDef, unitFor } from './entities';
 import { popCapOf, popUsed, spawnPoint } from './production';
 import { hasRelic, inAura } from './relicstate';
 import type { CommandResult, Entity, World } from './types';
@@ -83,10 +83,10 @@ function pickUp(world: World): void {
   }
 }
 
-/** The egg: one more Flanker beside the first base, if there is room for it. */
+/** The egg: one more raider beside the first base, if there is room for it. */
 function hatch(world: World, owner: number): void {
   const base = carriersOf(world, owner).find((b) => b.state === 'planted');
-  const def = UNITS.flanker as UnitDef;
+  const def = UNITS[unitFor(world, owner, 'flanker')] as UnitDef;
   if (!base || popUsed(world, owner) + def.pop > popCapOf(world, owner)) return;
   const at = spawnPoint(world, base, def);
   createEntity(world, owner, def.id, at.x, at.y);

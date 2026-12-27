@@ -90,13 +90,13 @@ describe('hotkeys: planted base trains', () => {
     expect(t.log().map((c) => (c.type === 'train' ? c.defId : c.type))).toEqual(['powderback', 'breacher', 'flanker']);
     expect(base.queue).toHaveLength(3);
   });
-  it('maps the full grid in UNIT_ORDER', () => {
+  it('maps the full grid to the realm\'s own roster', () => {
     const t = setup();
     plant(t.game);
     for (const k of ['q', 'w', 'e', 'r', 't']) t.key(k);
     t.flush();
     const b = t.game.carriers()[0]!;
-    expect(b.queue.map((q) => q.defId)).toEqual(['flanker', 'royal_guard', 'tyrant_rider', 'shade_agent', 'marsh_ranger']);
+    expect(b.queue.map((q) => q.defId)).toEqual(['flanker', 'royal_guard', 'tyrant_rider', 'shade_agent', 'crossbow_rider']);
   });
   it('Shift queues up to five', () => {
     const t = setup();

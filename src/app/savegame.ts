@@ -40,7 +40,7 @@ export function parseSave(text: string | null): SavedBattle | null {
     if (!isObject(r) || r.v !== VERSION || !isObject(r.config) || !Array.isArray(r.log)) return null;
     if (!Number.isInteger(r.tick) || (r.tick as number) < 0 || !Number.isInteger(r.hash)) return null;
     if (!r.log.every((l) => isObject(l) && Number.isInteger(l.tick) && isObject(l.cmd))) return null;
-    const config: GameConfig = { ...DEFAULT_CONFIG, pool: 1, ...(r.config as Partial<GameConfig>) };
+    const config: GameConfig = { ...DEFAULT_CONFIG, pool: 1, roster: 1, ...(r.config as Partial<GameConfig>) };
     if (config.mode === 'mission' && !missionFor(config)) return null;
     return { ...(r as unknown as SavedBattle), config, groups: Array.isArray(r.groups) ? (r.groups as SavedBattle['groups']) : [], view: isObject(r.view) ? (r.view as unknown as SavedBattle['view']) : null };
   } catch {

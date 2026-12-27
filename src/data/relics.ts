@@ -46,9 +46,9 @@ const LIST: RelicDef[] = [
   { id: 'mask', name: 'Death mask', kind: 'Champion', desc: 'Once per battle, a hit that would defeat your champion leaves them at half health instead.' },
   { id: 'whistle', name: 'Bone whistle', kind: 'Champion', desc: 'Every kill makes your champion\'s powers ready 1 second sooner.' },
   { id: 'flag', name: 'Battle flag', kind: 'Army', desc: 'Your units attack 15% faster within 6 tiles of your champion.' },
-  { id: 'spyglass', name: 'Old spyglass', kind: 'Army', desc: 'Your Marsh Rangers and Powderbacks shoot 1 tile farther within 6 tiles of your champion.' },
+  { id: 'spyglass', name: 'Old spyglass', kind: 'Army', desc: 'Your ranged units shoot 1 tile farther within 6 tiles of your champion.' },
   { id: 'songbook', name: 'Book of songs', kind: 'Army', desc: 'When your champion uses a power, your units within 6 tiles also heal 10% of their health.' },
-  { id: 'egg', name: 'Raptor egg', kind: 'Economy', desc: 'A free Flanker joins you at your base every 90 seconds, unless your population is full.' },
+  { id: 'egg', name: 'Speckled egg', kind: 'Economy', desc: 'A free raider joins you at your base every 90 seconds, unless your population is full.' },
   { id: 'coin', name: 'Lucky coin', kind: 'Economy', desc: 'Every kill earns 15 iron.' },
   { id: 'tools', name: 'Mason\'s tools', kind: 'Economy', desc: 'Upgrading a base costs 25% less.' },
 ];

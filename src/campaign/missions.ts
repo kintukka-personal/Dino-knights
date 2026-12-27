@@ -92,7 +92,7 @@ const firstSteps = [
     done: ({ world, player }: StepView) => topTier(world, player) >= 2 || plantedBases(world, player).some((b) => b.upgrading),
   },
   {
-    id: 'train', focus: 'train-flanker',
+    id: 'train', focus: 'train-raider',
     text: 'Train three Flankers. With your base selected, press Q three times or click the button.',
     done: (v: StepView) => flankersOrdered(v) >= 3 || campCleared(v),
   },
@@ -289,7 +289,7 @@ const theRaid: Mission = {
   config: { seed: 77, mapSize: 'small', fog: true, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   intro: [
     'The outpost has only a few guards, and they aren\'t expecting an attack.',
-    'Shade Agents can capture an enemy base, but you need a Keep to train them. Use your Flankers to lure the guards away, then send the agents in.',
+    'Shade Agents can capture an enemy base, but you need a Keep to train them. Use your Ravagers to lure the guards away, then send the agents in.',
     'Protect your Siege Corps. If it falls, the mission is over.',
   ],
   outro: 'The outpost is ours, Warchief! They never saw us coming.',
@@ -301,7 +301,7 @@ const theRaid: Mission = {
     },
     {
       when: (w) => mine(w, PLAYER, 'shade_agent').length >= 2,
-      text: 'Attack the guards with your Flankers and lead them away. Then send your agents to capture the base.',
+      text: 'Attack the guards with your Ravagers and lead them away. Then send your agents to capture the base.',
     },
     {
       atTick: minutes(8),
@@ -354,7 +354,7 @@ const theHunt: Mission = {
   ],
   outro: 'That\'s three camps down, Warchief. The rest are running.',
   hints: [
-    { atTick: 0, text: 'Occupy a spot for your base and train a few Flankers and Royal Guards. The camps closest to you are the weakest.' },
+    { atTick: 0, text: 'Occupy a spot for your base and train a few Ravagers and Skullcrackers. The camps closest to you are the weakest.' },
     { when: (w) => clearedCamps(w) >= 1, text: 'One camp down. Let your army heal at the base before you attack the next one.' },
     { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'You\'ve unlocked Battle cry. Press W in the middle of a fight to make your army attack and move faster.' },
     { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Attack with everything you have.' },
@@ -390,11 +390,11 @@ const citadelWar: Mission = {
     },
     {
       when: (w) => topTier(w, PLAYER) >= 3,
-      text: 'You can now train River Reapers, Breachers and Skybacks. Breachers are the best unit for destroying bases.',
+      text: 'You can now train River Reapers, Gatecrushers and Skybacks. Gatecrushers are the best unit for destroying bases.',
     },
     {
       when: (w) => (w.players[PLAYER]?.stats.basesCaptured ?? 0) === 0 && mine(w, PLAYER, 'shade_agent').length >= 2,
-      text: 'Your Shade Agents can capture enemy bases. Lure the defenders away first.',
+      text: 'Your Mist Walkers can capture enemy bases. Lure the defenders away first.',
     },
   ],
   objectives: [

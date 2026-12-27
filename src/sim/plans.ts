@@ -1,4 +1,5 @@
 // Queued orders: what a unit does after the order it is on. Shift-clicks end up here.
+import { isInfiltrator } from '../data/defs';
 import { validCaptureTarget } from './capture';
 import { canTarget } from './combat';
 import { applyCommand, formationOffset, movable } from './commands';
@@ -27,7 +28,7 @@ function forUnit(world: World, cmd: Queueable, e: Entity, i: number, n: number):
       return t && t.owner !== e.owner && def.attack && canTarget(e, t) ? { type: 'attack', target: cmd.target, pace: cmd.pace } : null;
     }
     case 'capture':
-      return e.defId === 'shade_agent' && validCaptureTarget(world, e, world.entities.get(cmd.target)) ? { type: 'capture', target: cmd.target } : null;
+      return isInfiltrator(e.defId) && validCaptureTarget(world, e, world.entities.get(cmd.target)) ? { type: 'capture', target: cmd.target } : null;
     case 'hold':
       return def.attack ? { type: 'hold' } : null;
     case 'plant':

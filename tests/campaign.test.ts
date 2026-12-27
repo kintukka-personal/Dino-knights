@@ -162,7 +162,7 @@ describe('First Roots', () => {
     expect(g.hint).toBeNull();
     g.issue({ type: 'upgrade', player: 0, id: base(g).id });
     run(30);
-    expect(g.guide?.focus).toBe('train-flanker');
+    expect(g.guide?.focus).toBe('train-raider');
   });
 
   it('fails when the last Siege Corps is gone', () => {
@@ -186,7 +186,7 @@ describe('The Raid', () => {
     expect(w.players[0]?.realm).toBe('horde');
   });
 
-  it('is won by a scripted raid: Keep, agents, a Flanker diversion, then Capture', () => {
+  it('is won by a scripted raid: Keep, agents, a Ravager diversion, then Capture', () => {
     const m = missionById('the-raid') as Mission;
     const g = newGame(m, true);
     const done = new Set<string>();
@@ -205,7 +205,7 @@ describe('The Raid', () => {
       const fb = foeBase();
       if (agents.length >= 3 && fb && fb.owner === 1 && w.tick % 20 === 0) {
         // Flankers make noise on the near side while the agents loop round to the far side, out of everyone's reach.
-        const flankers = units(w, 0, 'flanker');
+        const flankers = units(w, 0, 'ravager');
         if (flankers.length > 0 && flankers.some((f) => f.order.type === 'none')) game.issue({ type: 'attackMove', player: 0, ids: flankers.map((f) => f.id), x: fb.x - 9 * MT, y: fb.y + 8 * MT });
         const waiting = agents.filter((a) => a.order.type !== 'capture');
         const farSide = { x: fb.x + 5 * MT, y: fb.y - 3 * MT };

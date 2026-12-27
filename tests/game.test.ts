@@ -106,7 +106,7 @@ describe('Game', () => {
     advance(g, 100);
     expect(types.has('plantStart')).toBe(true);
     expect(types.has('planted')).toBe(true);
-    const foe = [...g.world.entities.values()].find((e) => e.owner === 1 && e.defId === 'flanker')!;
+    const foe = [...g.world.entities.values()].find((e) => e.owner === 1 && e.defId === 'ravager')!;
     const mine = g.carriers()[0]!;
     foe.x = mine.x + 2000;
     foe.y = mine.y;

@@ -51,7 +51,7 @@ const LIST: BoonDef[] = [
   define('ramparts', 'Stone', 'High towers', 'Your bases shoot 2 tiles farther.', { with: ['twinshot', 'firebaskets'] }),
   define('twinshot', 'Stone', 'Twin ballistas', 'Your bases shoot twice as fast.', { medals: 5, with: ['firebaskets', 'ramparts'] }),
   define('masonry', 'Stone', 'Night masons', 'Your bases repair 1% of their health every second, even under attack.', { with: ['bulwark'] }),
-  define('reserves', 'Army', 'Reserves', 'Two free Royal Guards join you after every wave you beat.', { with: ['martyrs', 'tents'] }),
+  define('reserves', 'Army', 'Reserves', 'Two free defenders join you after every wave you beat.', { with: ['martyrs', 'tents'] }),
   define('tents', 'Army', 'Extra tents', 'Your population limit goes up by 10.', { with: ['reserves'] }),
   define('firststrike', 'Army', 'First strike', 'Your units deal double damage to enemies at full health.', { medals: 6, with: ['embers'] }),
   define('giant', 'Champion', 'Giant\'s blood', 'Your champion has 40% more health and deals 30% more damage.', { with: ['secondwind', 'thorns'] }),

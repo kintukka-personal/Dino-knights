@@ -1,11 +1,11 @@
 // Keyboard scheme. The integrator calls onKeyDown from its global handler; a true return means "consumed".
-import { UNIT_ORDER } from '../../data/defs';
 import type { Game } from '../../game';
 import { SPEEDS } from '../../game';
 import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
 import type { PowerSlot } from '../../data/champions';
 import { championOf, sidePowers } from '../../sim/champion';
+import { rosterOf } from '../../sim/entities';
 import { castPower, doAction, selectArmy, showChip, toggleAuto, toggleMap, toggleMarch } from './actions';
 import { activeSubgroup, buildSubgroups, cycleSubgroup, GRID_KEYS, hudState, isBase, isCarrierDef, HUD_SPEEDS } from './logic';
 
@@ -209,7 +209,7 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     // Train grid wins only when a planted base is the active subgroup.
     if (sub && sub.kind === 'base') {
       const slot = GRID_KEYS.indexOf(k as (typeof GRID_KEYS)[number]);
-      const defId = slot >= 0 ? UNIT_ORDER[slot] : undefined;
+      const defId = slot >= 0 ? rosterOf(game.world, game.localPlayer)[slot] : undefined;
       if (defId) return result(doAction(game, 'train', sub, { defId, shift: ev.shiftKey }));
     }
     const slot = ['Q', 'W', 'E'].indexOf(k);

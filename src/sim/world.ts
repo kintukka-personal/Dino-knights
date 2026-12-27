@@ -21,6 +21,7 @@ import { refreshPopulation, stepEconomy, stepProduction } from './production';
 import { buildGrid } from './spatial';
 import type { Command, CommandResult, Entity, Player, World } from './types';
 import { updateVision } from './vision';
+import { stepMend } from './traits';
 import { MT } from './core';
 
 export type { Command, CommandResult, Entity, EntityState, Order, Player, World } from './types';
@@ -44,6 +45,8 @@ export interface WorldOptions {
   neutralRealm?: Realm | null;
   fog?: boolean;
   resources?: 'standard' | 'rich';
+  /** which units each realm has; the first ten by default */
+  roster?: 1 | 2;
 }
 
 /** The realm whose art the warbands use: one nobody plays, or failing that, one the player does not. */
@@ -77,7 +80,7 @@ export function createWorld(opts: WorldOptions): World {
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, relics: [], pool: 2, siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, relics: [], pool: 2, roster: opts.roster ?? 1, siege: null, stand: null, script: {}, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -153,6 +156,7 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   if (world.tick % TICK_RATE === 0) {
     stepEconomy(world);
     stepRecovery(world);
+    stepMend(world);
     stepDecrees(world);
   }
   if (world.tick % 4 === 0) updateVision(world);
@@ -228,6 +232,8 @@ export function hashWorld(world: World): number {
     h.add(e.frozenUntil);
     h.add(e.ralliedUntil);
     for (const until of [e.shieldedUntil, e.hastedUntil, e.miredUntil, e.hiddenUntil, e.burnUntil]) h.add(until);
+    // Only when it is in use, so that battles saved before venom existed keep their hash.
+    if (e.venomUntil > 0) h.add(e.venomUntil);
     h.add(e.risen ? 1 : 0);
     h.add(e.plan.length);
     for (const o of e.plan) for (const n of [orders.indexOf(o.type), o.x ?? -1, o.y ?? -1, o.target ?? 0]) h.add(n);

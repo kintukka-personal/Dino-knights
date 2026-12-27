@@ -1,4 +1,4 @@
-import { BASE_TIERS, UNITS } from '../data/defs';
+import { BASE_TIERS, UNITS, isInfiltrator } from '../data/defs';
 import { MT, TICK_RATE } from './core';
 import { castPower } from './champion';
 import { chooseDecree } from './decrees';
@@ -6,7 +6,7 @@ import { dropRelic } from './relics';
 import { chooseBoon } from './boons';
 import { canTarget } from './combat';
 import { validCaptureTarget } from './capture';
-import { baseMaxHp, carriersOf, distMT, layerOf, player, setFootprint, unitDef } from './entities';
+import { baseMaxHp, carriersOf, distMT, layerOf, player, setFootprint, unitDef, unitFor } from './entities';
 import { terrainAt, GRASS } from './map';
 import { findPath } from './pathfinding';
 import { planOrder } from './plans';
@@ -124,7 +124,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         .sort((a, b) => a.id - b.id);
       if (attackers.length === 0) {
         const air = unitDef(target).layer === 'air';
-        return { ok: false, reason: air ? 'Nothing selected can hit flyers. Use Marsh Rangers, Skybacks or your champion.' : 'Nothing selected can attack. Select units that can fight.' };
+        return { ok: false, reason: air ? 'Nothing selected can hit flyers. Use rangers, Skybacks or your champion.' : 'Nothing selected can attack. Select units that can fight.' };
       }
       for (const e of attackers) {
         e.plan = [];
@@ -139,9 +139,9 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       const target = world.entities.get(cmd.target);
       const agents = cmd.ids
         .map((id) => owned(world, cmd.player, id))
-        .filter((e): e is Entity => e !== null && e.defId === 'shade_agent' && movable(e))
+        .filter((e): e is Entity => e !== null && isInfiltrator(e.defId) && movable(e))
         .sort((a, b) => a.id - b.id);
-      if (agents.length === 0) return { ok: false, reason: 'Only Shade Agents can capture a base. Select some first.' };
+      if (agents.length === 0) return { ok: false, reason: 'Only infiltrators can capture a base. Select some first.' };
       if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Choose an enemy base to capture.' };
       for (const e of agents) {
         e.plan = [];
@@ -198,14 +198,15 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'train': {
       const base = owned(world, cmd.player, cmd.baseId);
       if (!base) return { ok: false, reason: 'You can only train units at your own base.' };
-      const check = canTrain(world, base.id, cmd.defId);
+      const defId = unitFor(world, cmd.player, cmd.defId);
+      const check = canTrain(world, base.id, defId);
       if (!check.ok) return check;
-      const cost = trainCost(world, cmd.player, cmd.defId);
+      const cost = trainCost(world, cmd.player, defId);
       p.feed -= cost.feed;
       p.iron -= cost.iron;
-      const ticks = trainTicks(world, base.id, cmd.defId);
-      base.queue.push({ defId: cmd.defId, remaining: ticks, total: ticks });
-      world.events.push({ type: 'queued', baseId: base.id, defId: cmd.defId, owner: cmd.player });
+      const ticks = trainTicks(world, base.id, defId);
+      base.queue.push({ defId, remaining: ticks, total: ticks });
+      world.events.push({ type: 'queued', baseId: base.id, defId, owner: cmd.player });
       return { ok: true };
     }
     case 'cancelTrain': {

@@ -445,10 +445,10 @@ describe('capture and elimination', () => {
     expect(w.winner).toBe(0);
     void a;
   });
-  it('only Shade Agents can capture, and only enemy planted bases', () => {
+  it('only infiltrators can capture, and only enemy planted bases', () => {
     const { w, b } = arena();
     const g = spawn(w, 0, 'royal_guard', 30, 30);
-    expect(applyCommand(w, { type: 'capture', player: 0, ids: [g.id], target: b.id }).reason).toBe('Only Shade Agents can capture a base. Select some first.');
+    expect(applyCommand(w, { type: 'capture', player: 0, ids: [g.id], target: b.id }).reason).toBe('Only infiltrators can capture a base. Select some first.');
     const s = spawn(w, 0, 'shade_agent', 30, 31);
     const foe = spawn(w, 1, 'royal_guard', 33, 31);
     expect(applyCommand(w, { type: 'capture', player: 0, ids: [s.id], target: foe.id }).reason).toBe('Choose an enemy base to capture.');

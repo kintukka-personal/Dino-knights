@@ -1,4 +1,5 @@
 import index from '../../data/assetIndex.json';
+import { spriteFile } from '../../data/sprites';
 import artIndex from '../../data/artIndex.json';
 import { DEFAULT_CONFIG, type AppHooks, type GameSummary } from '../../app/config';
 import type { Realm } from '../../data/defs';
@@ -61,7 +62,7 @@ const services: ShellServices = {
     return f ? `/portraits/${f}` : null;
   },
   spriteFor: (u, r) => {
-    const f = idx.units[u]?.[r];
+    const f = spriteFile(u, r);
     return f ? `/sprites/${f}` : null;
   },
   tierSpriteFor: (t, r) => {

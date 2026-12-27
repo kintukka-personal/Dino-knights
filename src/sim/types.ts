@@ -108,6 +108,8 @@ export interface Entity {
   frozenUntil: number;
   /** hits harder and runs faster before this tick (Banner) */
   ralliedUntil: number;
+  /** takes more damage until this tick (Venom) */
+  venomUntil: number;
   /** on fire until this tick, and who gets the credit */
   burnUntil: number;
   burnBy: number;
@@ -223,6 +225,8 @@ export interface Pending {
   /** blast radius in milli-tiles, 0 for none */
   splash: number;
   canHitAir: boolean;
+  /** leaves venom on whoever it hits */
+  venom?: boolean;
 }
 
 export interface World {
@@ -244,6 +248,8 @@ export interface World {
   relics: GroundRelic[];
   /** 1 for a battle saved when there were only twelve relics and twelve decrees: it keeps drawing from those */
   pool: 1 | 2;
+  /** 1: every realm trains the first ten units. 2: each has its own. */
+  roster: 1 | 2;
   siege: SiegeState | null;
   stand: StandState | null;
   /** numbers a mission script keeps between ticks: meters, timers, triggers already fired */

@@ -3,6 +3,7 @@
 import type { Difficulty } from '../../app/config';
 import { UNITS } from '../../data/defs';
 import { MT, Rng } from '../core';
+import { unitFor } from '../entities';
 import { isEntityVisibleTo } from '../vision';
 import type { Command, Entity, World } from '../types';
 import { makeProfile, type Profile } from './profile';
@@ -121,6 +122,8 @@ export class Mind {
   /** cost of living combat units, refreshed by the army think */
   armyValueHint = 0;
   firstThink = true;
+  /** this side's own unit for a job, named by a unit of the first roster */
+  readonly kind: (defId: string) => string;
   /** counters for tests and tuning */
   stats = { commands: 0, waves: 0, retreats: 0, camps: 0, captures: 0, expansions: 0, defences: 0 };
 
@@ -128,7 +131,8 @@ export class Mind {
     this.player = player;
     this.difficulty = difficulty;
     const realm = world.players[player]?.realm ?? 'crown';
-    this.profile = makeProfile(realm, difficulty, world.players[player]?.rival ?? null);
+    this.profile = makeProfile(realm, difficulty, world.players[player]?.rival ?? null, world.roster);
+    this.kind = (id) => unitFor(world, player, id);
     const dh = difficulty === 'recruit' ? 11 : difficulty === 'warlord' ? 23 : 37;
     this.rng = new Rng((world.seed ^ Math.imul(player + 1, 0x9e3779b1) ^ Math.imul(dh, 0x85ebca6b)) >>> 0);
     const starts = world.map.starts;
