@@ -151,7 +151,7 @@ async function run(browser, name, options) {
     await press(page.locator('[data-place="mudflats"]'));
     await press(page.getByRole('button', { name: 'Fight for Mudflats' }));
     await inGame();
-    await page.evaluate(() => { const w = window.__dk.game.world; const e = [...w.entities.values()].find((x) => x.owner === 0 && x.defId === 'royal_guard'); w.entities.delete(e.id); });
+    await page.evaluate(() => { const w = window.__dk.game.world; const e = [...w.entities.values()].find((x) => x.owner === 0 && x.defId === 'skullcracker'); w.entities.delete(e.id); });
     await page.waitForTimeout(600);
     // The first Escape clears the selection.
     await page.evaluate(() => window.__dk.game.selected.clear());

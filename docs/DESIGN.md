@@ -4,9 +4,9 @@
 
 1. **Occupy your land.** You begin with one Siege Corps Brachiosaurus. Where you set it down (`plant` in the code), and when you pick it up
    and move it, is the opening game.
-2. **Capture over destroy.** Shade Agents can flip a planted base; a flipped base keeps its tier and changes sides.
+2. **Capture over destroy.** Infiltrators can flip a planted base; a flipped base keeps its tier and changes sides.
 3. **Three layers.** Land, water (amphibious units) and air, each with its own movement and targeting rules.
-4. **One roster, three realms.** The same ten units, played differently by realm perks.
+4. **Same jobs, different dinosaurs.** Every realm fills nine shared jobs, often with its own unit, and has one unit nobody else has.
 5. **Gritty, painted world.** Vintage oil-painting fantasy art, a quiet war-table interface.
 
 ## Rules that matter
@@ -52,6 +52,10 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 ## Units
 
+The first ten are the units every realm shared before each got its own. Battles saved back then still use them (`world.roster === 1`),
+so their stats and tiers must not change. `ROSTER` in `src/data/defs.ts` says who trains what, and `counterpart()` finds the unit with the
+same class in another realm. Missions, the computer and Conquest name units from the first ten, and each side gets its own version.
+
 | Unit | Dinosaur | Role | Tier | Layer | Trait |
 |---|---|---|---|---|---|
 | Flanker | Raptor | Fast raider | Outpost | Land | Flank: +50% against a busy target |
@@ -64,6 +68,24 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 | Breacher | Triceratops | Wall breaker | Fortress | Land | Ram: +150% against planted bases |
 | River Reaper | Spinosaurus | Coastal heavy cavalry | Fortress | Amphibious | +25% damage in water |
 | Skyback | Pteranodon | Aerial scout | Fortress | Air | Sees 10 tiles, ignores terrain |
+| Crossbow Rider (Crown) | Iguanodon | Ranger | Keep | Land | Skyshot: +30% against flyers |
+| Warden (Crown) | Stegosaurus | Unique | Fortress | Land | Bulwark: units within 4 tiles take 15% less damage |
+| Ravager (Horde) | Carnotaurus | Fast raider | Outpost | Land | Finish: +50% below half health |
+| Skullcracker (Horde) | Pachycephalosaurus | Defender | Outpost | Land | Daze: hits halve speed for 1 second |
+| Venom Spitter (Horde) | Dilophosaurus | Ranger | Keep | Land | Venom: target takes 15% more damage for 3 seconds |
+| Gorehorn (Horde) | Styracosaurus | Wall breaker | Fortress | Land | Ram |
+| Berserker (Horde) | Therizinosaurus | Unique | Fortress | Land | Frenzy: attacks 60% faster below half health |
+| Reed Runner (Marsh) | Parasaurolophus | Fast raider | Outpost | Amphibious | Flank |
+| Shellguard (Marsh) | Archelon | Defender | Outpost | Amphibious | Thick shell: -35% from ranged attacks and bases |
+| Mist Walkers (Marsh) | Gallimimus | Infiltrator | Keep | Land | Cloak, and Capture |
+| Gatecrusher (Marsh) | Deinosuchus | Wall breaker | Fortress | Amphibious | Ram |
+| Mender (Marsh) | Maiasaura | Unique | Keep | Land | Mend: units within 4 tiles heal 6 a second |
+
+The River Reaper belongs to the Marsh Lords. The Crown and the Horde train the Tyrant Rider instead.
+
+**Crowds.** A unit that isn't getting anywhere heads for a later point on its path that it can see, slides along cliffs, and slips past units
+of its own side in a tight spot. This stops as soon as a unit is in a fight, so a unit holding a gap still holds it. Thirty units clear a
+one-tile gap in about 19 seconds (`tests/traffic.test.ts`).
 
 ## Modes
 
@@ -132,8 +154,6 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 ## Known gaps
 
-- Separation keeps units from stacking, but there is no group flow-field: a big army squeezing through a one-tile gap
-  will jam for a moment.
 - Only champions have powers to cast. Other units have passive traits.
 - No hotseat or network multiplayer, though the deterministic core is built for it.
 - Walk and run animation is procedural deformation of a single painted pose, not authored frames.
@@ -175,5 +195,6 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 1. **Done: control and variety.** Save and resume, queued orders, hold position, champion powers by realm.
 2. **Done: Last Stand with builds.** 22 boons, medals, permanent unlocks and a weekly challenge.
 3. **Done: Conquest, warlords and champion relics.** Now with three stages and a boss for each.
+4. **Done: a roster for each realm,** the collection, and big armies that get through narrow gaps.
 
 Later, because they need a server: online battles and a worldwide leaderboard.

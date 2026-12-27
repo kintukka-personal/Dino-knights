@@ -106,8 +106,8 @@ const log = (...a) => console.log(...a);
     await page.waitForTimeout(400);
     await shot('27-campaign-later');
     await begin('the-long-road');
-    const s = await page.evaluate(() => { const w = window.__dk.game.world; return [w.players[0].feed, [...w.entities.values()].filter((e) => e.owner === 0 && e.defId === 'flanker').length, window.__dk.game.markers.length]; });
-    if (s[0] < 900 || s[1] !== 5 || s[2] < 1) throw new Error('feed, flankers, markers: ' + s);
+    const s = await page.evaluate(() => { const w = window.__dk.game.world; return [w.players[0].feed, [...w.entities.values()].filter((e) => e.owner === 0 && ['flanker', 'ravager'].includes(e.defId)).length, window.__dk.game.markers.length]; });
+    if (s[0] < 900 || s[1] !== 5 || s[2] < 1) throw new Error('feed, riders, markers: ' + s);
   });
   await step('characters speak during a mission with no base', async () => {
     await begin('a-loud-night');

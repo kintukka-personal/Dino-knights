@@ -15,7 +15,7 @@ export interface HotkeyRow {
   note?: string;
 }
 
-/** The user-facing contract. The Help screen renders this table. */
+/** Every hotkey the game answers to. Tests check it. The Help screen has its own shorter wording. */
 export const HOTKEY_TABLE: readonly HotkeyRow[] = [
   { keys: '0', action: 'Select your whole army' },
   { keys: 'C', action: 'Select your champion', note: 'Press twice to center the camera.' },

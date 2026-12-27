@@ -112,6 +112,12 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 | march together, automatic (powers) | formation speed, autocast |
 | Outpost, Keep, Fortress, Citadel | tier 1 to 4 |
 | defeat (units), destroy or capture (bases) | bring down, take out |
+| raider, defender, heavy cavalry, infiltrator, ranger, artillery, wall breaker, flying scout, base carrier (a job, when the realm isn't known) | a unit name such as "Flanker", which only one realm trains |
+| Ranged, Melee | Hits flyers, Ground only |
+| 25% more damage, +25% (in a table) | ×1.25, multiplier |
+| damage per second | DPS |
+| Land, Amphibious, Air | layer |
+| new units go to (a spot) | rally point |
 
 ## Habits that make text awkward
 
@@ -131,6 +137,10 @@ These are the mistakes we made before. Look for them when you review.
 | Label from the code | "Damage dealt is base damage times the multiplier." | "Multiply the attack's damage by the number where they meet." |
 | Objective that needs the one above it | "Do it before the riders fill theirs" | "Finish before the enemy fills their barrels" |
 | Words only the designer uses | "Win a place next to it first." | "You haven't reached this battle yet." |
+| Code notation in a table | "splash 1.2 t", "2 per s", "×0.35" | "2 a second", "−65%" |
+| Saying one fact twice | "Slash deals ×1.25 to light armor" under a "×1.25" label | A single "+25%" under "Light" |
+| Keys joined that aren't pressed together | "Q + W + E" | Q, W and E as separate keys |
+| A number that forgets a bonus | The same cost in all three realms | What this realm really pays |
 | Description with no subject | "Attacks from the air with Skybacks, which fly over walls, water and cliffs." | "Skye attacks from the air. Skybacks fly straight over water and cliffs to reach you." |
 | Claim nobody checked | "Build a second base to double your income." | "Build a second base to gather from more places." |
 
@@ -139,6 +149,8 @@ These are the mistakes we made before. Look for them when you review.
 - Story scenes, characters and choices: `src/campaign/story.ts`
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
 - Warlords and what they say: `src/data/rivals.ts`. Relics: `src/data/relics.ts`. Conquest battles: `src/conquest/map.ts`
+- Damage types, armor and layers in the interface: `src/ui/kit/kinds.ts`. One name, icon and color each.
+- Text that names the player's units: write `{breacher}s` and let `nameUnits` fill in the realm's own unit.
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
 - Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
 - Tagline: "Your fortress rides a dinosaur. Occupy good land, then take theirs." The README uses it too, so change both or neither.
