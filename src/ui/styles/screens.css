@@ -634,7 +634,10 @@
 .dk-boon.is-big { width: 64px; height: 64px; }
 .dk-boon.is-big .dk-icon { width: 32px; height: 32px; }
 .dk-cq { display: grid; gap: 18px; }
-.dk-cq__how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.dk-shell .dk-cq__head { margin-bottom: 12px; font: 600 18px/1.2 var(--font-display); color: var(--brass-hi); }
+.dk-cq__setup { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
+.dk-panel.dk-cq__rules, .dk-panel.dk-cq__start { --cut: 10px; padding: 18px 22px 20px; }
+.dk-cq__how { display: grid; gap: 12px; }
 .dk-cq__how li { display: flex; gap: 12px; font-size: 16px; line-height: 1.35; color: var(--ink-dim); }
 .dk-cq__how .dk-icon { width: 24px; height: 24px; color: var(--brass-hi); }
 .dk-cq__how b, .dk-cq__facts b { display: block; font: 600 16px/1.3 var(--font-display); color: var(--ink); }
@@ -644,10 +647,41 @@
 .dk-cq__realm { flex-direction: column; padding: 0; overflow: hidden; }
 .dk-cq__realmart { height: 210px; overflow: hidden; background: var(--bg-0); }
 .dk-cq__realmart img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; }
+/* The realm you chose is in full color with a bright frame. The others step back until you point at them. */
+.dk-cq__realmart img { transition: filter var(--t-mid) var(--ease); }
+.dk-cq__realm:not(.is-selected):not(:hover):not(:focus-visible) .dk-cq__realmart img { filter: brightness(0.6) saturate(0.7); }
+.dk-cq__realm.is-selected { --frame: linear-gradient(180deg, var(--realm-hi), var(--realm)); }
+.dk-cq__realm.is-selected .dk-cq__realmtext { background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 28%, transparent), transparent); }
 .dk-cq__realmtext { display: grid; gap: 4px; padding: 12px 16px 16px; font-size: 16px; line-height: 1.35; color: var(--ink-dim); }
 .dk-cq__realmtext b { font: 600 20px/1.2 var(--font-display); color: var(--ink); }
 .dk-cq__realmtext em { font-style: normal; color: var(--brass-hi); }
-.dk-cq__start { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
+.dk-cq__start { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+.dk-cq__hard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.dk-cq__hard > span .dk-icon { width: 30px; height: 30px; color: var(--ink-faint); transition: color var(--t-mid) var(--ease), filter var(--t-mid) var(--ease); }
+.dk-cq__hard .dk-toggle { align-items: flex-start; padding: 0; }
+.dk-cq__hard .dk-toggle__label { font: 600 18px/1.3 var(--font-display); color: var(--ink); }
+.dk-cq__hard .dk-toggle__hint { margin-top: 4px; font-size: 16px; line-height: 1.35; }
+.dk-cq__hard .dk-switch { margin-top: 2px; }
+/* The button cuts its own corners, so the glow has to come from the box around it. */
+.dk-cq__go .dk-btn { width: 100%; min-height: 54px; }
+/* hardcore mode is on */
+.dk-panel.dk-cq__start.is-hard {
+  --frame: linear-gradient(180deg, #e0603f, var(--danger) 45%, #5c1d12);
+  --surface: radial-gradient(110% 90% at 50% 110%, #7a241580, transparent 70%), linear-gradient(180deg, #2a130d, #1b0d08);
+}
+.is-hard .dk-cq__hard > span .dk-icon { color: #ff7a52; filter: drop-shadow(0 0 8px #ff5a2e99); }
+.is-hard .dk-toggle__label { color: #ffb59c; }
+.is-hard .dk-switch[aria-checked='true'] { border-color: #e0603f; background: linear-gradient(180deg, #4a170e, #7a2415); }
+.is-hard .dk-switch[aria-checked='true'] .dk-switch__knob { background: linear-gradient(180deg, #ff9a75, var(--danger)); }
+.is-hard .dk-cq__go { animation: cq-ember 2.4s ease-in-out infinite; }
+.is-hard .dk-btn--primary {
+  --frame: linear-gradient(180deg, #ff9a75, #d9502f 60%, #7a2415);
+  --surface: radial-gradient(120% 140% at 50% 120%, #ff7a3d55, transparent 60%), linear-gradient(180deg, #ae3822, #7d2416 60%, #5c1a10);
+  color: #fff0e2; text-shadow: 0 1px 2px #000a;
+}
+.is-hard.is-lit .dk-btn--primary::after { animation: cq-flare 700ms var(--ease); }
+@keyframes cq-ember { 0%, 100% { filter: drop-shadow(0 0 5px #ff5a2e55); } 50% { filter: drop-shadow(0 0 14px #ff5a2eb0); } }
+@keyframes cq-flare { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 .dk-cq__board { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: stretch; }
 .dk-panel.dk-cq__map { --cut: 12px; display: block; padding: 34px 30px 52px; background: radial-gradient(70% 90% at 88% 34%, #5a1f1466, transparent 70%), radial-gradient(60% 80% at 12% 50%, color-mix(in srgb, var(--realm) 26%, transparent), transparent 70%), linear-gradient(160deg, #2a2213, #14100a); }
 .dk-cq__field { position: relative; height: 100%; min-height: 400px; }
@@ -713,16 +747,17 @@
 .dk-cq__end.is-won > span .dk-icon { color: #ffc558; }
 .dk-cq__end p { max-width: 52ch; }
 @media (max-width: 900px) {
-  .dk-cq__board { grid-template-columns: minmax(0, 1fr); }
+  .dk-cq__board, .dk-cq__setup { grid-template-columns: minmax(0, 1fr); }
   .dk-cq__field { min-height: 340px; }
 }
 @media (max-width: 640px) {
-  .dk-cq__how { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .dk-cq__realms { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dk-panel.dk-cq__rules, .dk-panel.dk-cq__start { padding: 16px; }
+  .dk-cq__go .dk-btn { padding: 0 10px; font-size: 14px; letter-spacing: 0.02em; }
   .dk-cq__realm { flex-direction: row; }
+  .dk-cq__realmtext { flex: 1; align-content: center; }
   .dk-cq__realmart { width: 104px; height: auto; min-height: 112px; flex: none; position: relative; }
   .dk-cq__realmart img { position: absolute; inset: 0; }
-  .dk-cq__start { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .dk-panel.dk-cq__map { padding: 34px 34px 40px; }
   .dk-cq__field { min-height: 600px; }
   .dk-cq__roads.is-tall { display: block; }
@@ -733,3 +768,4 @@
   .dk-conquest .dk-screen__actions .dk-btn__label { font-size: 13px; }
 }
 .dk-rivalpick { margin-top: 14px; }
+@media (max-width: 350px) { .dk-cq__go .dk-btn { font-size: 13px; letter-spacing: 0; } }

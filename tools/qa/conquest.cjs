@@ -35,6 +35,16 @@ async function run(browser, name, options) {
     ok((await page.locator('.dk-cq__realm').count()) === 3, 'realms');
     ok((await wide()) <= 1, 'scrolls sideways');
     await shot('new');
+    const flip = page.getByRole('switch', { name: 'Hardcore mode' });
+    await press(flip);
+    ok((await page.getByRole('button', { name: 'Start hardcore Conquest' }).count()) === 1, 'the button ignores hardcore mode');
+    await page.waitForTimeout(900);
+    ok((await wide()) <= 1, 'scrolls sideways in hardcore mode');
+    ok(await page.locator('.dk-cq__go .dk-btn__label').evaluate((e) => e.scrollWidth <= e.clientWidth), 'the button label is cut off');
+    await page.locator('.dk-cq__start').scrollIntoViewIfNeeded();
+    await shot('hardcore');
+    await press(flip);
+    ok((await page.getByRole('button', { name: 'Start Conquest' }).count()) === 1, 'the button stays hardcore');
   });
   await step('a new run shows the map, and locked places say why', async () => {
     await press(page.locator('.dk-cq__realm[data-realm="horde"]'));

@@ -65,15 +65,36 @@ export function createConquestScreen(ctx: ScreenContext): ScreenInstance {
           n > 0 ? h('em', null, n === 1 ? 'Won once' : `Won ${n} times`) : null),
       );
     });
+    // Hardcore mode changes the panel and the button, so nobody starts it by accident.
+    const label = (): string => (lasting ? 'Start hardcore Conquest' : 'Start Conquest');
+    const start = Button({ label: label(), icon: 'play', variant: 'primary', size: 'lg', onClick: () => { picked = null; ctx.hooks.startConquest(realm, lasting); } });
+    const panel = h('section', { class: 'dk-cq__start dk-panel', 'aria-label': 'Start' },
+      h('div', { class: 'dk-cq__hard' },
+        iconEl('skull'),
+        Toggle({
+          label: 'Hardcore mode',
+          hint: `When a unit in your army dies, it's gone for good. If you lose three battles, the Conquest is over.${hardWins > 0 ? ` You've won in hardcore mode ${hardWins === 1 ? 'once' : `${hardWins} times`}.` : ''}`,
+          checked: lasting,
+          onChange: (v) => { lasting = v; paint(); panel.classList.toggle('is-lit', v); },
+        }).el),
+      h('div', { class: 'dk-cq__go' }, start));
+    const paint = (): void => {
+      panel.classList.toggle('is-hard', lasting);
+      start.replaceChildren(iconEl(lasting ? 'skull' : 'play'), h('span', { class: 'dk-btn__label' }, label()));
+    };
+    paint();
     return [
-      h('ol', { class: 'dk-cq__how' },
-        h('li', null, iconEl('map'), h('div', null, h('b', null, 'Pick your path'), 'Win a battle, then choose which road to take next. You can\'t go back, and battles get harder as you go.')),
-        h('li', null, iconEl('gem'), h('div', null, h('b', null, 'Build your army'), 'Each win gives you a relic, a decree or new troops. They stay with you for the whole Conquest.')),
-        h('li', null, iconEl('crown'), h('div', null, h('b', null, 'Capture Blackspire'), `${RIVALS.mordane.name} is waiting at the end of the road. Win that battle and you win the Conquest.`))),
-      h('div', { class: 'dk-cq__realms', role: 'radiogroup', 'aria-label': 'Your realm' }, ...cards),
-      h('div', { class: 'dk-cq__start' },
-        Toggle({ label: 'Hardcore mode', hint: `When a unit in your army dies, it's gone for good. If you lose three battles, the Conquest is over.${hardWins > 0 ? ` You've won in hardcore mode ${hardWins === 1 ? 'once' : `${hardWins} times`}.` : ''}`, checked: lasting, onChange: (v) => (lasting = v) }).el,
-        Button({ label: 'Start Conquest', icon: 'play', variant: 'primary', size: 'lg', onClick: () => { picked = null; ctx.hooks.startConquest(realm, lasting); } })),
+      h('section', { class: 'dk-cq__pick' },
+        h('h2', { class: 'dk-cq__head' }, 'Choose your realm'),
+        h('div', { class: 'dk-cq__realms', role: 'radiogroup', 'aria-label': 'Your realm' }, ...cards)),
+      h('div', { class: 'dk-cq__setup' },
+        h('section', { class: 'dk-cq__rules dk-panel' },
+          h('h2', { class: 'dk-cq__head' }, 'How it works'),
+          h('ol', { class: 'dk-cq__how' },
+            h('li', null, iconEl('map'), h('div', null, h('b', null, 'Pick your path'), 'Win a battle, then choose which road to take next. You can\'t go back, and battles get harder as you go.')),
+            h('li', null, iconEl('gem'), h('div', null, h('b', null, 'Build your army'), 'Each win gives you a relic, a decree or new troops. They stay with you for the whole Conquest.')),
+            h('li', null, iconEl('crown'), h('div', null, h('b', null, 'Capture Blackspire'), `${RIVALS.mordane.name} is waiting at the end of the road. Win that battle and you win the Conquest.`)))),
+        panel),
     ];
   }
 
