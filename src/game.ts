@@ -4,7 +4,7 @@ import type { PowerSlot } from './data/champions';
 import { AUTO_CAST_TICKS, autoPower } from './autocast';
 import { BOONS } from './data/boons';
 import { DECREES } from './data/decrees';
-import { MAX_RELICS, RELICS } from './data/relics';
+import { RELICS } from './data/relics';
 import { applyPerks, NO_RUN, shiftDifficulty } from './campaign/run';
 import { rivalChatter } from './campaign/taunts';
 import { carriedOut } from './conquest/battle';
@@ -300,7 +300,8 @@ export class Game {
     else if (e.type === 'boon' && e.owner === me) this.toast?.(`Boon chosen: ${BOONS[e.boon].name}.`, 'ok');
     else if (e.type === 'relicDrop' && e.owner < 0 && this.sees(e.x, e.y)) this.toast?.(`${RELICS[e.relic].name} dropped. Walk any unit over it to pick it up.`, 'info');
     else if (e.type === 'relicTaken' && e.owner === me) this.toast?.(`${RELICS[e.relic].name}: ${RELICS[e.relic].desc}`, 'ok');
-    else if (e.type === 'relicFull' && e.owner === me) this.toast?.(`Your champion already carries ${MAX_RELICS} relics. Drop one to take the ${RELICS[e.relic].name}.`, 'info');
+    else if (e.type === 'relicFull' && e.owner === me) this.toast?.(`Your champion already carries ${this.world.players[me]?.relicSlots ?? 0} relics. Drop one to take the ${RELICS[e.relic].name}.`, 'info');
+    else if (e.type === 'championSaved' && e.owner === me) this.toast?.('The Death mask saved your champion. It won\'t work again in this battle.', 'ok');
     else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }
 

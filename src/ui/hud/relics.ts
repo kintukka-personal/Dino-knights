@@ -1,5 +1,5 @@
 // What the champion carries, next to their portrait. One press arms a relic, a second one drops it.
-import { MAX_RELICS, RELICS, type RelicId } from '../../data/relics';
+import { RELICS, type RelicId } from '../../data/relics';
 import { h } from '../kit/h';
 import { relicBadge } from '../kit/relics';
 import { attachTooltip } from '../kit/tooltip';
@@ -31,7 +31,7 @@ export function createRelics({ game, sfx }: HudCtx): Component {
       sfx('click');
       if (isTouch()) game.toast?.(`${r.name}: ${r.desc} Tap again to drop it.`, 'info');
     });
-    attachTooltip(b, { title: r.name, body: r.desc, note: `Click twice to drop it. Your champion can carry ${MAX_RELICS} relics.` });
+    attachTooltip(b, { title: r.name, body: r.desc, note: `Click twice to drop it. Your champion can carry ${game.world.players[game.localPlayer]?.relicSlots ?? 0} relics.` });
     return b;
   };
 

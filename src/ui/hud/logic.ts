@@ -3,7 +3,7 @@ import { BASE_TIERS, DAMAGE_MATRIX, REALMS, UNITS, UNIT_ORDER, type Cost, type D
 import type { Game } from '../../game';
 import { SPEEDS } from '../../game';
 import { TICK_RATE } from '../../sim/core';
-import { canAfford, canTrain, popUsed, trainCost, trainTicks } from '../../sim/world';
+import { canAfford, canTrain, popUsed, trainCost, trainTicks, upgradeCost, upgradeTicks } from '../../sim/world';
 import type { Entity, QueueItem, World } from '../../sim/types';
 
 export const QUEUE_SLOTS = 5;
@@ -120,10 +120,10 @@ export function queueEta(queue: readonly QueueItem[]): number {
   return secs(t);
 }
 
-export function upgradeProgress(base: Entity): number {
+export function upgradeProgress(world: World, base: Entity): number {
   const next = BASE_TIERS[base.tier];
   if (!base.upgrading || !next) return 0;
-  const total = next.upgradeTime * TICK_RATE;
+  const total = upgradeTicks(world, base.owner, base.tier);
   return total <= 0 ? 1 : Math.min(1, Math.max(0, 1 - base.timer / total));
 }
 
@@ -236,19 +236,20 @@ export interface UpgradeInfo {
 
 export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
   const next = BASE_TIERS[base.tier];
-  if (!next || !next.upgradeCost) {
+  const cost = upgradeCost(world, base.owner, base.tier);
+  if (!next || !cost) {
     return { nextTier: null, name: 'Citadel', cost: null, seconds: 0, unlocks: [], popCap: 0, blurb: '', enabled: false, reason: 'This base is fully upgraded.' };
   }
   const unlocks = Object.values(UNITS).filter((u) => u.minTier === next.tier && !u.isChampion).map((u) => u.name);
   const info: UpgradeInfo = {
-    nextTier: next.tier, name: next.name, cost: next.upgradeCost, seconds: next.upgradeTime, unlocks,
+    nextTier: next.tier, name: next.name, cost, seconds: upgradeTicks(world, base.owner, base.tier) / TICK_RATE, unlocks,
     popCap: next.popCap, blurb: next.blurb, enabled: true,
   };
   const p = world.players[base.owner];
   if (base.state !== 'planted') return { ...info, enabled: false, reason: 'Occupy land first.' };
   if (base.upgrading) return { ...info, enabled: false, reason: 'This base is already upgrading.' };
-  if (p && !canAfford(p, next.upgradeCost)) {
-    return { ...info, enabled: false, reason: `Needs ${next.upgradeCost.feed} feed and ${next.upgradeCost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
+  if (p && !canAfford(p, cost)) {
+    return { ...info, enabled: false, reason: `Needs ${cost.feed} feed and ${cost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
   }
   return info;
 }

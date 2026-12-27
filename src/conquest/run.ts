@@ -21,7 +21,13 @@ export interface TroopPack {
   desc: string;
   units?: string[];
   purse?: { feed: number; iron: number };
+  /** more of whatever the army has most of */
+  copies?: number;
+  /** something for the champion, or a defeat taken away */
+  gift?: 'level' | 'pouch' | 'pardon';
 }
+
+const JOIN = 'They join your army for the rest of the Conquest.';
 
 export const PACKS: readonly TroopPack[] = [
   { id: 'guards', name: 'Three Royal Guards', desc: 'They join your army for the rest of the Conquest.', units: ['royal_guard', 'royal_guard', 'royal_guard'] },
@@ -30,6 +36,17 @@ export const PACKS: readonly TroopPack[] = [
   { id: 'flankers', name: 'Four Flankers', desc: 'They join your army for the rest of the Conquest.', units: ['flanker', 'flanker', 'flanker', 'flanker'] },
   { id: 'guns', name: 'Two Powderbacks', desc: 'They join your army for the rest of the Conquest.', units: ['powderback', 'powderback'] },
   { id: 'wagons', name: 'Supply wagons', desc: 'Start every battle with 200 more feed and 150 more iron.', purse: { feed: 200, iron: 150 } },
+  { id: 'breachers', name: 'Two Breachers', desc: JOIN, units: ['breacher', 'breacher'] },
+  { id: 'reapers', name: 'Two River Reapers', desc: JOIN, units: ['river_reaper', 'river_reaper'] },
+  { id: 'skybacks', name: 'Three Skybacks', desc: JOIN, units: ['skyback', 'skyback', 'skyback'] },
+  { id: 'agents', name: 'Two Shade Agents', desc: JOIN, units: ['shade_agent', 'shade_agent'] },
+  { id: 'patrol', name: 'Mixed patrol', desc: 'A Royal Guard, a Marsh Ranger and two Flankers join your army for the rest of the Conquest.', units: ['royal_guard', 'marsh_ranger', 'flanker', 'flanker'] },
+  { id: 'recruits', name: 'Fresh recruits', desc: 'You get two more of the unit you have most.', copies: 2 },
+  { id: 'grain', name: 'Grain wagons', desc: 'Start every battle with 400 more feed.', purse: { feed: 400, iron: 0 } },
+  { id: 'ore', name: 'Iron wagons', desc: 'Start every battle with 300 more iron.', purse: { feed: 0, iron: 300 } },
+  { id: 'training', name: 'Champion training', desc: `Your champion starts every battle one level higher, up to level ${MAX_LEVEL}.`, gift: 'level' },
+  { id: 'pouch', name: 'Bigger saddlebag', desc: `Your champion can carry ${MAX_RELICS + 1} relics instead of ${MAX_RELICS}.`, gift: 'pouch' },
+  { id: 'pardon', name: 'Second chance', desc: 'This takes away one of your defeats.', gift: 'pardon' },
 ];
 
 export type Reward = { kind: 'relic'; id: RelicId } | { kind: 'decree'; id: DecreeId } | { kind: 'troops'; id: string };
@@ -48,21 +65,28 @@ export interface ConquestRun {
   relics: RelicId[];
   purse: { feed: number; iron: number };
   defeats: number;
+  /** champion levels from training, on top of the ones from wins */
+  levels: number;
+  /** the champion can carry one more relic */
+  pouch: boolean;
   /** a win whose reward has not been chosen yet. A boss pays several, one after the other: `step` counts the ones already chosen. */
   pending: { place: PlaceId; step: number; options: Reward[] } | null;
   status: 'active' | 'won' | 'lost';
 }
 
 export const newRun = (realm: Realm, lasting: boolean, seed: number): ConquestRun => ({
-  v: 1, seed, realm, staged: true, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, pending: null, status: 'active',
+  v: 1, seed, realm, staged: true, lasting, won: [], army: [...START_COMPANY], decrees: [], relics: [], purse: { feed: 0, iron: 0 }, defeats: 0, levels: 0, pouch: false, pending: null, status: 'active',
 });
 
 /** Wins the champion needs for each level. */
 export const winsPerLevel = (run: ConquestRun): number => (run.staged ? 3 : 1);
 /** Experience is kept as a head start. With three stages the levels are spread out, so the last one arrives just before Blackspire. */
-export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + Math.floor(run.won.length / winsPerLevel(run)));
+export const startLevel = (run: ConquestRun): number => Math.min(MAX_LEVEL, 1 + run.levels + Math.floor(run.won.length / winsPerLevel(run)));
 /** Wins until the next one. */
 export const winsToLevel = (run: ConquestRun): number => winsPerLevel(run) - (run.won.length % winsPerLevel(run));
+
+/** How many relics the champion can carry. */
+export const slots = (run: ConquestRun): number => MAX_RELICS + (run.pouch ? 1 : 0);
 
 export const canFight = (run: ConquestRun, id: PlaceId): boolean => run.status === 'active' && !run.pending && isOpen(id, run);
 
@@ -81,6 +105,7 @@ export function battleConfig(run: ConquestRun, id: PlaceId): GameConfig | null {
     conquest: {
       place: id, kind: place.kind, ...(post.rival ? { rival: post.rival } : {}), army: [...run.army], decrees: [...run.decrees],
       relics: [...run.relics], level: startLevel(run), purse: { ...run.purse }, lasting: run.lasting,
+      ...(run.pouch ? { relicSlots: slots(run) } : {}),
       ...(run.staged ? { stage: place.stage } : {}), ...(post.army ? { favor: RIVALS[post.army].favor } : {}),
     },
   };
@@ -88,6 +113,27 @@ export function battleConfig(run: ConquestRun, id: PlaceId): GameConfig | null {
 
 /** What a win pays, in order. A boss pays one of everything. */
 export const paysFor = (run: ConquestRun, id: PlaceId): RewardKind[] => (placeOf(id)?.kind === 'boss' ? ['relic', 'decree', 'troops'] : [postings(run)[id].reward]);
+
+/** The unit the army has most of. The one that joined first wins a tie. */
+export function mostCommon(run: ConquestRun): string | null {
+  const n = (id: string): number => run.army.filter((u) => u === id).length;
+  return run.army.reduce<string | null>((best, id) => (best === null || n(id) > n(best) ? id : best), null);
+}
+
+/** The units a pack brings to this army. */
+export function packUnits(run: ConquestRun, pack: TroopPack): string[] {
+  const more = pack.copies ? mostCommon(run) : null;
+  return [...(pack.units ?? []), ...(more ? Array.from({ length: pack.copies ?? 0 }, () => more) : [])];
+}
+
+/** Nothing on offer is ever worthless: no training at the highest level, no pardon without a defeat. */
+function useful(run: ConquestRun, pack: TroopPack): boolean {
+  if (pack.copies) return run.army.length > 0;
+  if (pack.gift === 'level') return startLevel(run) < MAX_LEVEL;
+  if (pack.gift === 'pouch') return !run.pouch;
+  if (pack.gift === 'pardon') return run.lasting && run.defeats > 0;
+  return true;
+}
 
 /** Three rewards of the kind a win pays, drawn from what the run doesn't have yet. */
 export function rewardsFor(run: ConquestRun, id: PlaceId, step = 0): Reward[] {
@@ -102,11 +148,11 @@ export function rewardsFor(run: ConquestRun, id: PlaceId, step = 0): Reward[] {
   if (kind === 'relic') return draw(RELIC_IDS.filter((r) => !run.relics.includes(r))).map((r) => ({ kind, id: r }));
   // One-time decrees would only pay out in the first battle.
   if (kind === 'decree') return draw(DECREE_IDS.filter((d) => DECREES[d].kind !== 'One-time' && !run.decrees.includes(d))).map((d) => ({ kind, id: d }));
-  return draw(PACKS.map((p) => p.id)).map((p) => ({ kind: 'troops', id: p }));
+  return draw(PACKS.filter((p) => useful(run, p)).map((p) => p.id)).map((p) => ({ kind: 'troops', id: p }));
 }
 
 /** The champion can't carry another relic, so taking one means leaving one. */
-export const handsFull = (run: ConquestRun): boolean => run.relics.length >= MAX_RELICS;
+export const handsFull = (run: ConquestRun): boolean => run.relics.length >= slots(run);
 
 /** The next reward still to choose after a win, if there is one. */
 function nextReward(run: ConquestRun, place: PlaceId, step: number): ConquestRun['pending'] {
@@ -128,7 +174,10 @@ export function takeReward(run: ConquestRun, r: Reward, leave?: RelicId): Conque
   } else if (r.kind === 'decree') next.decrees = [...run.decrees, r.id];
   else {
     const pack = PACKS.find((p) => p.id === r.id);
-    next.army = [...run.army, ...(pack?.units ?? [])];
+    next.army = [...run.army, ...(pack ? packUnits(run, pack) : [])];
+    if (pack?.gift === 'level') next.levels = run.levels + 1;
+    if (pack?.gift === 'pouch') next.pouch = true;
+    if (pack?.gift === 'pardon') next.defeats = Math.max(0, run.defeats - 1);
     next.purse = { feed: run.purse.feed + (pack?.purse?.feed ?? 0), iron: run.purse.iron + (pack?.purse?.iron ?? 0) };
   }
   next.pending = nextReward(next, run.pending.place, run.pending.step + 1);
@@ -180,8 +229,9 @@ export function parseRun(text: string | null): ConquestRun | null {
       won: once(list<PlaceId>(r.won, isPlace)),
       army: list(r.army, (id) => id in UNITS && id !== 'siege_corps' && id !== 'champion').slice(0, 80),
       decrees: once(list<DecreeId>(r.decrees, (id) => id in DECREES)),
-      relics: once(list<RelicId>(r.relics, (id) => id in RELICS)).slice(0, MAX_RELICS),
+      relics: once(list<RelicId>(r.relics, (id) => id in RELICS)).slice(0, MAX_RELICS + (r.pouch === true ? 1 : 0)),
       purse: { feed: whole(purse.feed, 9999), iron: whole(purse.iron, 9999) }, defeats: whole(r.defeats, 999),
+      levels: whole(r.levels, MAX_LEVEL - 1), pouch: r.pouch === true,
       status: r.status === 'won' || r.status === 'lost' ? r.status : 'active',
     };
     const pending = r.pending as { place?: unknown; step?: unknown } | null | undefined;

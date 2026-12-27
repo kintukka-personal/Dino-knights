@@ -13,8 +13,20 @@ import shield from '@fortawesome/fontawesome-free/svgs/solid/shield-halved.svg?r
 import drum from '@fortawesome/fontawesome-free/svgs/solid/drum.svg?raw';
 import bell from '@fortawesome/fontawesome-free/svgs/solid/bell.svg?raw';
 import plow from '@fortawesome/fontawesome-free/svgs/solid/seedling.svg?raw';
+import torch from '@fortawesome/fontawesome-free/svgs/solid/fire-flame-curved.svg?raw';
+import collar from '@fortawesome/fontawesome-free/svgs/solid/certificate.svg?raw';
+import ruby from '@fortawesome/fontawesome-free/svgs/solid/gem.svg?raw';
+import ram from '@fortawesome/fontawesome-free/svgs/solid/gavel.svg?raw';
+import mask from '@fortawesome/fontawesome-free/svgs/solid/masks-theater.svg?raw';
+import whistle from '@fortawesome/fontawesome-free/svgs/solid/bone.svg?raw';
+import flag from '@fortawesome/fontawesome-free/svgs/solid/flag.svg?raw';
+import spyglass from '@fortawesome/fontawesome-free/svgs/solid/binoculars.svg?raw';
+import songbook from '@fortawesome/fontawesome-free/svgs/solid/music.svg?raw';
+import egg from '@fortawesome/fontawesome-free/svgs/solid/egg.svg?raw';
+import coin from '@fortawesome/fontawesome-free/svgs/solid/coins.svg?raw';
+import tools from '@fortawesome/fontawesome-free/svgs/solid/toolbox.svg?raw';
 
-const RAW: Record<RelicId, string> = { scale, sword, saddle, cup, hourglass, feather, fang, horn, shield, drum, bell, plow };
+const RAW: Record<RelicId, string> = { scale, sword, saddle, cup, hourglass, feather, fang, horn, shield, drum, bell, plow, torch, collar, ruby, ram, mask, whistle, flag, spyglass, songbook, egg, coin, tools };
 
 export const relicSvg = (id: RelicId): string =>
   RAW[id].replace(/<!--[\s\S]*?-->/g, '').replace(/ (width|height)="[^"]*"/g, '').replace('<svg ', '<svg class="dk-icon" aria-hidden="true" focusable="false" ');

@@ -70,7 +70,7 @@ against, and at least one trait: Flank, Brace, Charge, Cloak and Capture, Swimme
 three powers, and return to base after falling. Rook has Stomp, Banner and Shield wall. Ash has Rampage, Battle cry and Roar.
 Thorn has Mire, Healing rain and Mist.
 
-**Decrees.** The first time you reach each new tier you choose one of three bonuses. Most last the whole
+**Decrees.** The first time you reach each new tier you choose one of three bonuses, out of 24. Most last the whole
 battle. A few give you resources or units once.
 
 **Last Stand.** Waves come until you lose your last base. After every second wave you choose one of three boons. There are
@@ -88,7 +88,7 @@ battles long. In **hardcore mode**, units that die are gone for good and three d
 **Warlords.** Six enemy captains each fight in one way: Bram shells you, Ysolde charges, Skarn rushes, Gall raids, Mirelle steals
 bases and Skye attacks from the air. Overlord Mordane is the last battle of a Conquest. You can also choose any of them in a custom battle.
 
-**Relics.** A cleared mercenary camp drops one of twelve. Walk any unit over it and your champion carries it, up to three at once.
+**Relics.** A cleared mercenary camp drops one of 24. Walk any unit over it and your champion carries it, up to three at once.
 
 **Veterans and healing.** Units rank up after two, five and nine kills. They heal near a base when they are out of combat.
 

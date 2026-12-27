@@ -749,6 +749,7 @@
 .dk-cq__spoils h2, .dk-cq__end h2 { font: 700 32px/1.15 var(--font-display); color: var(--brass-hi); }
 .dk-shell .dk-cq__spoils p, .dk-shell .dk-cq__end p { font-size: 18px; color: var(--ink-dim); }
 .dk-cq__rewards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 900px; margin-top: 14px; }
+.dk-cq__rewards.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1100px; }
 .dk-cq__reward { --cut: 10px; display: grid; justify-items: center; align-content: start; gap: 10px; padding: 24px 18px; color: var(--ink); text-align: center; cursor: pointer; font-size: 17px; line-height: 1.35; transition: transform var(--t-fast) var(--ease), border-color var(--t-fast); }
 .dk-shell .dk-cq__reward { font-family: var(--font-body); }
 .dk-cq__reward:hover, .dk-cq__reward:focus-visible { transform: translateY(-3px); border-color: var(--brass-hi); }
@@ -782,7 +783,7 @@
   .dk-cq__roads.is-tall { display: block; }
   .dk-cq__roads.is-wide { display: none; }
   .dk-cq__place { left: var(--y); top: var(--x); width: 96px; }
-  .dk-cq__rewards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dk-cq__rewards, .dk-cq__rewards.is-four { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .dk-cq__reward { padding: 16px; }
   .dk-conquest .dk-screen__actions .dk-btn__label { font-size: 13px; }
 }

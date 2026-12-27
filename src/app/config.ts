@@ -28,6 +28,8 @@ export interface GameConfig {
   /** neutral mercenary warbands guarding resource nodes */
   neutrals: boolean;
   startingResources: 'standard' | 'rich';
+  /** which relics and decrees can turn up: 1 for the first twelve of each, 2 for all of them. Saves from before the rest existed have 1. */
+  pool?: 1 | 2;
   /** Last Stand: which boons can turn up, and the twists of a weekly challenge */
   stand?: StandSetup;
   /** the named warlord leading the first opponent */
@@ -49,6 +51,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   fog: true,
   neutrals: true,
   startingResources: 'standard',
+  pool: 2,
 };
 
 export const MAX_OPPONENTS = 3;

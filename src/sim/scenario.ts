@@ -63,6 +63,7 @@ export function createSkirmish(config: GameConfig): World {
     fog: config.fog,
     resources: config.startingResources,
   });
+  world.pool = config.pool ?? 1;
   const { starts, width, height } = world.map;
   realms.forEach((_, id) => {
     const at = starts[id];

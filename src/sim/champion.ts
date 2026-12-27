@@ -126,8 +126,9 @@ export function castPower(world: World, owner: number, power: PowerId): CommandR
     for (const e of hit) damageEntity(world, e, unitDef(e).isCarrier ? Math.round(damage / 2) : damage, hero.id, owner);
     return hit;
   };
-  if (hasBoon(world, owner, 'warsongs'))
-    for (const e of world.entities.values()) if (e.owner === owner && !unitDef(e).isCarrier && distMT(e, hero) <= BOON.warsongs.radius * MT) heal(e, BOON.warsongs.heal);
+  const song = (hasBoon(world, owner, 'warsongs') ? BOON.warsongs.heal : 0) + (hasRelic(world, owner, 'songbook') ? RELIC.songbook : 0);
+  if (song > 0)
+    for (const e of world.entities.values()) if (e.owner === owner && !unitDef(e).isCarrier && distMT(e, hero) <= BOON.warsongs.radius * MT) heal(e, song);
   switch (power) {
     case 'stomp':
       quake(STOMP.damage + STOMP.perLevel * (c.level - 1));

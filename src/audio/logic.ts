@@ -113,6 +113,7 @@ export const EVENT_RULES: Record<SimEventType, EventRule> = {
   championDown: { handler: 'championDown', scope: 'local', spacing: 1 },
   championBack: { handler: 'championBack', scope: 'local', spacing: 1 },
   decreeOffer: { handler: 'none', scope: 'none', spacing: 0 }, // the choice dialog makes its own sound
+  championSaved: { handler: 'decree', scope: 'local', spacing: 0.5 },
   decree: { handler: 'decree', scope: 'local', spacing: 0.5 },
   boonOffer: { handler: 'none', scope: 'none', spacing: 0 },
   boon: { handler: 'decree', scope: 'local', spacing: 0.5 },

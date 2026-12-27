@@ -197,6 +197,8 @@ export interface Player {
   offer: DecreeId[] | null;
   /** carried by the champion, in the order they were found */
   relics: RelicId[];
+  /** how many the champion can carry */
+  relicSlots: number;
   /** the named warlord leading this side, if any */
   rival: RivalId | null;
   /** highest base tier already rewarded with an offer */
@@ -240,6 +242,8 @@ export interface World {
   /** player id of the neutral warbands, or -1 */
   neutral: number;
   relics: GroundRelic[];
+  /** 1 for a battle saved when there were only twelve relics and twelve decrees: it keeps drawing from those */
+  pool: 1 | 2;
   siege: SiegeState | null;
   stand: StandState | null;
   /** numbers a mission script keeps between ticks: meters, timers, triggers already fired */

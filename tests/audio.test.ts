@@ -100,6 +100,7 @@ describe('event mapping', () => {
     championDown: { type: 'championDown', owner: 0, seconds: 30, x: 50, y: 50 },
     championBack: { type: 'championBack', id: 1, owner: 0, x: 50, y: 50 },
     decreeOffer: { type: 'decreeOffer', owner: 0 },
+    championSaved: { type: 'championSaved', id: 1, owner: 0, x: 50, y: 50 },
     decree: { type: 'decree', owner: 0, decree: 'sharp' },
     boonOffer: { type: 'boonOffer', owner: 0 },
     boon: { type: 'boon', owner: 0, boon: 'embers' },

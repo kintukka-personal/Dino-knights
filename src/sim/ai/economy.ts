@@ -4,7 +4,7 @@ import { MT, TICK_RATE } from '../core';
 import { layerOf } from '../entities';
 import { GRASS, terrainAt, tileIndex } from '../map';
 import { findPath, nearestPassable } from '../pathfinding';
-import { canAfford, canTrain, popCapOf, popUsed, trainCost } from '../production';
+import { canAfford, canTrain, popCapOf, popUsed, trainCost, upgradeCost } from '../production';
 import type { Entity, World } from '../types';
 import { cmdMove, entValue, isMilitary, tdist, unitValue, type Issue, type Mind, type Pt } from './mind';
 
@@ -302,7 +302,7 @@ function handleUpgrade(m: Mind, world: World, issue: Issue, b: Budget): void {
   const top = planted.reduce((a, x) => (x.tier > a.tier ? x : a), planted[0] as Entity);
   const want = wantedTier(m, world, top.tier, b.pop);
   if (want <= top.tier || top.tier >= 4) return;
-  const cost = BASE_TIERS[top.tier]?.upgradeCost;
+  const cost = upgradeCost(world, m.player, top.tier);
   if (!cost) return;
   // Start saving shortly before the schedule says go, so units do not eat the money.
   if (b.feed >= cost.feed && b.iron >= cost.iron) {
@@ -525,7 +525,7 @@ export function thinkEconomy(m: Mind, world: World, issue: Issue): void {
   const top = planted.reduce((a, x) => Math.max(a, x.tier), 0);
   if (top > 0 && top < 4 && !planted.some((x) => x.upgrading)) {
     const due = m.profile.tierAt[top - 1] ?? 9999;
-    const cost = BASE_TIERS[top]?.upgradeCost;
+    const cost = upgradeCost(world, m.player, top);
     if (cost && t >= due - 12) m.saving = { feed: cost.feed, iron: cost.iron };
   }
   handleUpgrade(m, world, issue, b);

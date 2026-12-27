@@ -98,6 +98,8 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
     built over ten battles destroys the base in the first two minutes.
   - The champion starts one level higher for every three wins, up to five just before Blackspire. Relics, decrees and the army carry over.
     With three relics, taking another means choosing one to leave.
+  - Troop rewards (`PACKS` in `src/conquest/run.ts`) also include supplies, champion training, room for a fourth relic and, in
+    hardcore mode, a pardon for one defeat. A reward that would do nothing is never offered.
   - **Older runs.** A Conquest from before there were stages has no `staged` flag. It keeps its single map, seeds and strengths, because its
     saves and replays are rebuilt from them. Don't change `oldPostings` or `OLD_STRENGTH`.
   - **Hardcore mode** (`lasting` in the code). Off by default. Units in the army that die are gone for the rest of the Conquest, and three defeats end it.
@@ -147,10 +149,12 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   | The Horde | Rampage: the champion heals and fights faster | Battle cry: allies attack and move faster | Roar: freezes enemies |
   | The Marsh Lords | Mire: damages and slows enemies | Healing rain: heals 40% | Mist: hides allies, even while they fight |
 
-- **Relics** (`src/data/relics.ts`, `src/sim/relics.ts`). Twelve. A cleared mercenary camp drops one, any unit picks it up by walking
-  over it, and the champion carries up to three. Picking up and dropping happen in the sim, so replays and saves repeat them.
+- **Relics** (`src/data/relics.ts`, `src/sim/relics.ts`). Twenty-four. A cleared mercenary camp drops one, any unit picks it up by walking
+  over it, and the champion carries up to three (four with the Bigger saddlebag from a Conquest). Picking up and dropping happen in the sim, so replays and saves repeat them.
 - **Decrees** (`src/data/decrees.ts`, `src/sim/decrees.ts`). Three choices at each new tier. The sim draws the offer from its
-  own RNG and the choice is a command, so replays hold. The computer player chooses too.
+  own RNG and the choice is a command, so replays hold. The computer player chooses too. There are twenty-four.
+  New relics and decrees go at the end of their lists. A battle saved before there were more than twelve has `pool: 1` and keeps
+  drawing from the first twelve, because a different draw would change the rest of the battle.
 - **Veterans and recovery.** Two, five and nine kills give ranks. Units out of combat heal beside a planted base.
 - **Waves** (`src/sim/siege.ts`). A budget that grows per wave, spent on a roster that widens.
 - **Guide** (`src/campaign/advice.ts`). One instruction at a time, a ring on the button it means and an arrow in the world.

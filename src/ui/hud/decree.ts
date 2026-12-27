@@ -13,6 +13,8 @@ import { tierName } from './logic';
 export const DECREE_ICON: Record<DecreeId, HudIconName | IconName> = {
   sharp: 'sword', hides: 'shield', swift: 'speed', harvest: 'feed', muster: 'hourglass', thrift: 'coins',
   walls: 'bricks', mending: 'heart', warcry: 'roar', spoils: 'skull', windfall: 'iron', levy: 'people',
+  drill: 'bolt', pikes: 'target', fury: 'rampage', feast: 'trophy', engineers: 'hammer', veterans: 'award',
+  camps: 'house', builders: 'upgrade', caravans: 'wheat', towers: 'tower', oath: 'crown', riders: 'dragon',
 };
 /** Ignore keys for a moment so a player mid-fight does not choose by accident. */
 const GUARD_MS = 450;

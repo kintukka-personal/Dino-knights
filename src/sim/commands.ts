@@ -10,7 +10,7 @@ import { baseMaxHp, carriersOf, distMT, layerOf, player, setFootprint, unitDef }
 import { terrainAt, GRASS } from './map';
 import { findPath } from './pathfinding';
 import { planOrder } from './plans';
-import { canAfford, canTrain, trainCost, trainTicks } from './production';
+import { canAfford, canTrain, trainCost, trainTicks, upgradeCost, upgradeTicks } from './production';
 import type { Command, CommandResult, Entity, World } from './types';
 
 /** Minimum gap between two planted bases, in tiles. */
@@ -183,14 +183,15 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       if (e.state !== 'planted') return { ok: false, reason: 'Occupy land first.' };
       if (e.upgrading) return { ok: false, reason: 'This base is already upgrading.' };
       const next = BASE_TIERS[e.tier];
-      if (!next || !next.upgradeCost) return { ok: false, reason: 'This base is fully upgraded.' };
-      if (!canAfford(p, next.upgradeCost)) {
-        return { ok: false, reason: `Needs ${next.upgradeCost.feed} feed and ${next.upgradeCost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
+      const price = upgradeCost(world, cmd.player, e.tier);
+      if (!next || !price) return { ok: false, reason: 'This base is fully upgraded.' };
+      if (!canAfford(p, price)) {
+        return { ok: false, reason: `Needs ${price.feed} feed and ${price.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
       }
-      p.feed -= next.upgradeCost.feed;
-      p.iron -= next.upgradeCost.iron;
+      p.feed -= price.feed;
+      p.iron -= price.iron;
       e.upgrading = true;
-      e.timer = next.upgradeTime * TICK_RATE;
+      e.timer = upgradeTicks(world, cmd.player, e.tier);
       world.events.push({ type: 'upgradeStart', id: e.id, owner: e.owner, tier: next.tier });
       return { ok: true };
     }
